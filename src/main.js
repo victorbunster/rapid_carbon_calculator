@@ -18,6 +18,10 @@ import {
     USES,
 } from "./massing.js";
 import { ROOF_COLOR, Viewer } from "./viewer.js";
+import { applyLocationToSite, siteLocation } from "./location/location.js";
+import { createLocationMap } from "./location/locationMap.js";
+import { createLocationPicker } from "./location/locationPicker.js";
+import { createAutoLocationService } from "./location/autoService.js";
 
 const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
@@ -273,7 +277,34 @@ function field(def, value, onChange) {
 /** Rows of the selected building's form, by parameter key. */
 let formRows = {};
 
+// ---------- UI: site ----------
+
+/** The site's location picker; created once, then shown the current project's site. */
+let locationPicker = null;
+
+function renderSiteLocation() {
+    const loc = siteLocation(state.project.site);
+    if (locationPicker) return locationPicker.setValue(loc);
+    const box = foldGroup("Location");
+    $("site-location").append(box);
+    locationPicker = createLocationPicker(box, {
+        value: loc,
+        service: createAutoLocationService(),
+        createMap: createLocationMap,
+        onChange: (l) => {
+            if (!l) return;
+            applyLocationToSite(state.project.site, l);
+            viewer.setSite(state.project.site);
+            persist();
+            setStatus(`Site location: ${l.label}`);
+            // For other modules (e.g. climate data): the site's Location, as in location.js.
+            window.dispatchEvent(new CustomEvent("sitelocationchange", { detail: l }));
+        },
+    });
+}
+
 function renderSiteForm() {
+    renderSiteLocation();
     const form = $("site-form");
     form.replaceChildren();
     for (const def of SITE_PARAMS) {

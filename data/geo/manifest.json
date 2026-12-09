@@ -1,0 +1,150 @@
+{
+  "downloads": {
+    "map/fonts/LICENSE-OpenSans.txt": {
+      "bytes": 11323,
+      "retrieved": "2026-12-09T12:05:23+00:00",
+      "sha256": "283ea6cc2997a1a70da0049e09adf9317bb60ca1b51279b65196b83a69e1996b",
+      "url": "https://raw.githubusercontent.com/openmaptiles/fonts/master/open-sans/Apache%20License.txt"
+    },
+    "map/fonts/Open Sans Regular/0-255.pbf": {
+      "bytes": 74696,
+      "retrieved": "2026-12-09T12:05:21+00:00",
+      "sha256": "0c8bdb284f2ad6f69bbb434a0208393f3a517bc8bf7ed1eccc4ac4791ebbcbfe",
+      "url": "https://raw.githubusercontent.com/openmaptiles/fonts/gh-pages/Open%20Sans%20Regular/0-255.pbf"
+    },
+    "map/fonts/Open Sans Regular/1024-1279.pbf": {
+      "bytes": 122545,
+      "retrieved": "2026-12-09T12:05:23+00:00",
+      "sha256": "36d60967995aa49522f4c6466550ef75c0c7255fa5ee414b928db238a4d97e86",
+      "url": "https://raw.githubusercontent.com/openmaptiles/fonts/gh-pages/Open%20Sans%20Regular/1024-1279.pbf"
+    },
+    "map/fonts/Open Sans Regular/256-511.pbf": {
+      "bytes": 66481,
+      "retrieved": "2026-12-09T12:05:22+00:00",
+      "sha256": "9962ad38d064edbeb226a6c7dcf1d58e7678508a805f980d2fe81bb3178ba68a",
+      "url": "https://raw.githubusercontent.com/openmaptiles/fonts/gh-pages/Open%20Sans%20Regular/256-511.pbf"
+    },
+    "map/fonts/Open Sans Regular/512-767.pbf": {
+      "bytes": 3653,
+      "retrieved": "2026-12-09T12:05:22+00:00",
+      "sha256": "2a7c191141c66e209d08d834df530a06a234224d48ae97d69f1bde1b1b5db404",
+      "url": "https://raw.githubusercontent.com/openmaptiles/fonts/gh-pages/Open%20Sans%20Regular/512-767.pbf"
+    },
+    "map/fonts/Open Sans Regular/768-1023.pbf": {
+      "bytes": 33767,
+      "retrieved": "2026-12-09T12:05:22+00:00",
+      "sha256": "fea6a1c8e1be55d9725520627b108d425723b2dc189b7dddfe56abd7d8238ea9",
+      "url": "https://raw.githubusercontent.com/openmaptiles/fonts/gh-pages/Open%20Sans%20Regular/768-1023.pbf"
+    },
+    "raw/geonames/admin1CodesASCII.txt": {
+      "bytes": 151571,
+      "retrieved": "2026-12-09T12:05:12+00:00",
+      "sha256": "2e4867f5397acb056ea26377601b57af37cb4c81399770225018e9e439e91ad3",
+      "url": "https://download.geonames.org/export/dump/admin1CodesASCII.txt"
+    },
+    "raw/geonames/admin2Codes.txt": {
+      "bytes": 2371543,
+      "retrieved": "2026-12-09T12:05:16+00:00",
+      "sha256": "2ba983fe7b9896e3afbc0a7178d3e9a323bb59b6bcde8d85487ce26026a9dc6d",
+      "url": "https://download.geonames.org/export/dump/admin2Codes.txt"
+    },
+    "raw/geonames/cities1000.zip": {
+      "bytes": 11116758,
+      "retrieved": "2026-12-09T12:05:09+00:00",
+      "sha256": "6d71954daa2f133922369877d63f3b89f556e711e98d988dc8937f4491ef2a0f",
+      "url": "https://download.geonames.org/export/dump/cities1000.zip"
+    },
+    "raw/geonames/countryInfo.txt": {
+      "bytes": 32112,
+      "retrieved": "2026-12-09T12:05:17+00:00",
+      "sha256": "79f8f59ea01cbb40438bf1856dd6c2ff201f03f8fc72d0530b2646aaf603ef04",
+      "url": "https://download.geonames.org/export/dump/countryInfo.txt"
+    },
+    "raw/naturalearth/ne_10m_populated_places_simple.geojson": {
+      "bytes": 4932147,
+      "retrieved": "2026-12-09T12:05:21+00:00",
+      "sha256": "fd3fa867a320cbd5c5b6bb5bc550afeec2939fb2cef688e508007282a55ac42f",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_10m_populated_places_simple.geojson"
+    },
+    "raw/naturalearth/ne_50m_admin_0_countries.geojson": {
+      "bytes": 3083490,
+      "retrieved": "2026-12-09T12:05:18+00:00",
+      "sha256": "3e458fc036ad0a66411f2c1e6cac49c5d7bfb81cb1123bc513b22511a2b7fdeb",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_0_countries.geojson"
+    },
+    "raw/naturalearth/ne_50m_admin_1_states_provinces_lines.geojson": {
+      "bytes": 882513,
+      "retrieved": "2026-12-09T12:05:20+00:00",
+      "sha256": "72cca93c850d412628a5da4bc5ebfe21ba4d376eb34611bde6b623ee73f0fdcf",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_admin_1_states_provinces_lines.geojson"
+    },
+    "raw/naturalearth/ne_50m_coastline.geojson": {
+      "bytes": 1640858,
+      "retrieved": "2026-12-09T12:05:19+00:00",
+      "sha256": "271f1c4c1908312bac6b29d158ea1356544beafc129f260005300913aa5ea283",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_coastline.geojson"
+    },
+    "raw/naturalearth/ne_50m_lakes.geojson": {
+      "bytes": 876018,
+      "retrieved": "2026-12-09T12:05:19+00:00",
+      "sha256": "d350b75978b26fe839b797c2c529b2fb8f47fb3983c03f4964e36d5df9378a52",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_lakes.geojson"
+    },
+    "raw/naturalearth/ne_50m_rivers_lake_centerlines.geojson": {
+      "bytes": 827318,
+      "retrieved": "2026-12-09T12:05:20+00:00",
+      "sha256": "f286e0ce978fde999ca2d7a78c764be08542e19b63cded52b05c12d5173ccc51",
+      "url": "https://raw.githubusercontent.com/nvkelso/natural-earth-vector/v5.1.2/geojson/ne_50m_rivers_lake_centerlines.geojson"
+    }
+  },
+  "map": {
+    "built": "2026-12-09",
+    "fonts": {
+      "ranges": [
+        "0-255",
+        "256-511",
+        "512-767",
+        "768-1023",
+        "1024-1279"
+      ],
+      "stack": "Open Sans Regular"
+    },
+    "layers": {
+      "coastline": {
+        "features": 1428,
+        "from": "ne_50m_coastline"
+      },
+      "countries": {
+        "features": 242,
+        "from": "ne_50m_admin_0_countries"
+      },
+      "country_labels": {
+        "features": 242,
+        "from": "ne_50m_admin_0_countries"
+      },
+      "lakes": {
+        "features": 412,
+        "from": "ne_50m_lakes"
+      },
+      "places": {
+        "features": 7342,
+        "from": "ne_10m_populated_places_simple"
+      },
+      "rivers": {
+        "features": 461,
+        "from": "ne_50m_rivers_lake_centerlines"
+      },
+      "states": {
+        "features": 581,
+        "from": "ne_50m_admin_1_states_provinces_lines"
+      }
+    },
+    "naturalearth": "v5.1.2",
+    "scale": "50m"
+  },
+  "places": {
+    "built": "2026-12-09",
+    "names": 991559,
+    "places": 172371
+  }
+}

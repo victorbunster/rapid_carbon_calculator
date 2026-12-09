@@ -16,6 +16,10 @@ carbon factors that you can extend.
   compiled to WebAssembly), shown with three.js.
 - **Quantities from the solid model.** GFA by use, volume, façade and window
   area by orientation, roof area, plot ratio and site coverage.
+- **Site location.** Search about 172,000 cities, towns and suburbs worldwide
+  (GeoNames), or click a map (MapLibre over Natural Earth). Search and map are
+  self-hosted: no geocoding API or tile service. The site records the place's
+  coordinates, elevation, region and country, ready for a climate-data module.
 - **Sun and orientation.** Set the site location and true north. The shadows
   show the noon sun at the equinox.
 - **Embodied carbon factors.** All 122 factors of the NABERS National material
@@ -33,15 +37,57 @@ carbon factors that you can extend.
 
 ## Run
 
-The app has no build step and no Node.js dependency. Serve the folder over HTTP,
-because ES modules and the `.wasm` file cannot load from `file://`:
+The app has no build step and no Node.js dependency; the tools need only Python 3.10+
+and its standard library. Once, build the place search index (downloads about 14 MB
+from GeoNames and takes about 15 seconds; see [`data/geo/`](data/geo/README.md)):
 
 ```powershell
-python -m http.server 8173
+python tools/geodata.py update --only geonames
+```
+
+(The map layers are in the repository already.) Then start the app's server, which serves the folder plus the place search API:
+
+```powershell
+python tools/serve.py
 ```
 
 Then open http://localhost:8173. To start from the scene in the image above, click
 **Open…** and choose `docs/example-project.json`.
+
+A plain static server (`python -m http.server 8173`) also runs the app. Place search then
+uses the static index in `data/geo/search/` if you have built it (see below); without it you
+can still type coordinates or click the map.
+
+## Host on GitHub Pages
+
+GitHub Pages serves only files, so place search there runs in the browser. The app searches a
+static copy of the place index: JSON files split by name prefix, with the same ranking and the
+same results as the server. The app uses the server when it runs, and the static index otherwise.
+
+`.github/workflows/pages.yml` publishes the site on every push to `main`. It runs the tests,
+downloads GeoNames and builds the static index (about 70 MB, so it is not committed), assembles
+the site with `tools/build_site.py`, and deploys it. Nothing is requested from GeoNames while
+the site is used. To set it up once: in the repository, open **Settings → Pages**, and under
+**Build and deployment** set **Source** to **GitHub Actions**. To refresh the GeoNames data, run
+the workflow again from the **Actions** tab.
+
+To try the Pages build locally:
+
+```powershell
+python tools/geodata.py build --only static
+```
+
+```powershell
+python tools/build_site.py _site
+```
+
+```powershell
+python -m http.server 8180 --directory _site
+```
+
+Then open http://localhost:8180. A typical search downloads one name file (under 1 KB to
+140 KB) and the place files of its results (about 10 KB each). The first search also loads a
+216 KB index.
 
 ## What you can model
 
@@ -67,7 +113,7 @@ keeping 2 m from other buildings. Then select it and change any parameter:
 
 **Site.** The site panel holds:
 
-- the location (a name, plus latitude and longitude in decimal degrees)
+- the location, set with the location picker (see [Site location](#site-location))
 - **North:** the bearing of true north, clockwise from the model's +Y axis
   (0° means +Y is north)
 - the site width and depth, which drive plot ratio and site coverage
@@ -78,10 +124,65 @@ North does three things:
 - with the latitude, places the sun
 
 The shadows show the sun at solar noon on an equinox: elevation 90° − |latitude|,
-coming from the equator side. The longitude is stored for later analysis but
-doesn't affect the model yet.
+coming from the equator side. The longitude and elevation are stored for later
+analysis but don't affect the model yet.
 
 The site defaults to latitude 45°, longitude 0°, so set your own location.
+
+## Site location
+
+The **Location** group on the Site tab sets where the site is:
+
+- **Search** for a city, town or suburb by name, in any spelling GeoNames knows
+  (`São Paulo`, `Sao Paulo`, `Москва`, `Muenchen`). Add a region or country to narrow it
+  down: `Richmond, Victoria`, `Richmond VIC`, `Paris Texas`, `Springfield, IL, USA`.
+  Use ↑ ↓ and Enter, or click a suggestion.
+- **Type coordinates** in the search box (`-37.81, 144.96`, `37.81 S 144.96 E`,
+  `37°48′49″S 144°57′47″E`) or in the latitude and longitude fields.
+- **Click the map**, or drag the marker. The pin is named after the nearest place within
+  10 km, and takes that place's region and country.
+
+The panel then shows the place's region and country, its coordinates, its elevation and a
+link to its GeoNames record. A searched place's elevation comes from GeoNames: surveyed where
+known, else from a terrain model (SRTM). A pin or typed coordinates have no elevation until
+you enter one. You can rename the location; the name is only a label.
+
+The location is saved with the project in `site`: `name`, `latitude`, `longitude` and
+`elevation`, plus a `place` object with the GeoNames id, country, region, time zone and how
+the location was chosen. Projects saved earlier keep their name and coordinates.
+
+### For other modules
+
+Location search, the map and climate data are separate modules with small interfaces, so
+other parts of the app can reuse them:
+
+| Module | Interface |
+| --- | --- |
+| `src/location/location.js` | the `Location` object (JSDoc typedef) and coordinate handling: validate, wrap, parse and format coordinates; `siteLocation(site)`, `applyLocationToSite(site, location)` |
+| `src/location/locationService.js` | `createLocationService()` → `search(text)`, `get(id)`, `nearest(lat, lon)`, `status()`: the client of `/api/location/*` |
+| `src/location/staticSearch.js` | `createStaticLocationService()`: the same interface over the static index in `data/geo/search/`, for static hosts |
+| `src/location/autoService.js` | `createAutoLocationService()`: the server's search when it runs, else the static one; what the app uses |
+| `src/location/locationMap.js` | `createLocationMap(element, { onPick })` → `setLocation(location)`, `destroy()`: MapLibre over the Natural Earth layers |
+| `src/location/locationPicker.js` | `createLocationPicker(element, { service, createMap, onChange })`: the whole picker; knows nothing about projects |
+| `src/climate/climate.js` | `climateQuery(location)` and `createClimateService().summary(query)`, which returns a `ClimateSummary` (HDD, CDD, temperatures) |
+| `tools/locations.py`, `tools/climate.py` | the same search and climate interfaces in Python, behind `tools/serve.py` |
+
+When the site's location changes, the app sends a `sitelocationchange` event on `window` with the
+`Location` as `detail`. A climate panel can listen for it:
+
+```js
+import { climateQuery, createClimateService } from "./climate/climate.js";
+const climate = createClimateService();
+window.addEventListener("sitelocationchange", async (e) => {
+    const summary = await climate.summary(climateQuery(e.detail)); // HDD, CDD, … from ERA5-Land
+});
+```
+
+**Climate data is not implemented yet.** `GET /api/climate?lat=&lon=&elevation=` checks its input
+and answers `501 climate_not_available`, and `summary()` rejects with `ClimateUnavailableError`.
+The ERA5-Land reader goes in `tools/climate.py` (`Era5LandProvider`), with its data in
+`data/climate/era5-land/`. The response format it must return is documented there and in
+`src/climate/climate.js`.
 
 **Roof angle and height.** Both can be edited. They describe the same roof,
 so whichever one you change last drives it (it is highlighted with a •), and
@@ -239,6 +340,33 @@ Pitched-roof quantities come from a copy of the roof built without the eave
 overhang, so they describe the building envelope. The overhang is drawn and
 exported, but it is not counted in the metrics.
 
+## Tests
+
+```powershell
+python -m unittest discover -s tests
+```
+
+These Python tests build a place database from a 30-place GeoNames sample in `tests/fixtures/`.
+They cover search ranking, qualifiers, alternate names, coordinates, elevation and
+nearest-place lookup across the antimeridian. They also check every API endpoint, its input
+validation and the climate stub, rebuilding the database while the server runs, and the
+committed map layers.
+
+`test_static.py` checks the static index: every key can be found where the browser looks for
+it, and the committed fixture index and fold test vectors in `tests/fixtures/static/` are up to
+date. After changing the exporter or `fold()`, regenerate them with `python tests/test_static.py --write`.
+
+The browser modules have their own tests. With `python tools/serve.py` running, open
+http://localhost:8173/tests/browser/. They cover coordinate parsing and the `Location` model,
+the API and climate clients, the map style, and the picker component. They also load the
+map with the real data, and run the app in a frame to set the site from a search. The page
+title ends in PASS or FAIL. The app test restores your saved project afterwards.
+
+The static search gets the same checks as the Python search, on the fixture index. Its
+`fold()` must give the same key as Python's for over a thousand names in many scripts. When
+`data/geo/search/` has been built, it must also return exactly what the server returns for
+about 70 queries and 15 map points.
+
 ## Code layout
 
 ```
@@ -254,13 +382,22 @@ src/factorPanel.js  carbon factor library dialog: browse, add, override, import/
 src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)
 src/assemblyPanel.js assembly library dialog: browse, layer editor, import/export
 src/sectionDiagram.js SVG section of an assembly
+src/location/       site location: Location model and coordinates, API client, static-index search (staticSearch.js),
+                    choice between the two (autoService.js), MapLibre map, map style, picker UI
+src/climate/        climate-data interface (client of /api/climate; not implemented on the server yet)
 data/carbon/        factor database as JSON: NABERS 2026.3 (generated), estimates.json (EPD-based estimates), custom.json (hand-edited),
                     NCC 2025 density / conductivity; see its README
 data/assemblies/    assemblies as JSON: example library + custom.json, linked to the factors; see its README
-tools/              import_nabers.py (workbook → JSON), carbon_db.py and assembly_db.py (Python loaders and `check` validators)
+tools/              import_nabers.py (workbook → JSON), carbon_db.py and assembly_db.py (Python loaders and `check` validators),
+                    serve.py (app server + location/climate API), geodata.py (download and build data/geo/),
+                    locations.py (place search), climate.py (climate interface), build_site.py (static site for Pages)
+data/geo/           place search index and its static copy (both built), Natural Earth map layers and glyphs; see its README
+.github/workflows/  pages.yml: test, build the static index, deploy to GitHub Pages
+tests/              Python tests (unittest) and browser tests (tests/browser/)
 docs/               example project and README images
 vendor/chili3d/     prebuilt chili-wasm.js/.wasm from Chili3D (commit a7a176b)
 vendor/three/       three.js r187 (module build + OrbitControls)
+vendor/maplibre/    MapLibre GL JS 6.21.0 (ES module build, worker and CSS)
 ```
 
 To add a parameter, add an entry to `BUILDING_PARAMS` in `src/massing.js`. The
@@ -290,7 +427,16 @@ panel builds itself from that list. Then use the new value in `generateBuilding`
 The Chili3D kernel files in `vendor/chili3d/` are **AGPL-3.0**. Their licence
 text is in `vendor/chili3d/LICENSE`. If you distribute this app, or let others
 use it over a network, AGPL obligations apply to the combined work, including
-publishing its source. three.js is MIT-licensed.
+publishing its source. three.js is MIT-licensed. MapLibre GL JS is BSD-3-Clause
+(`vendor/maplibre/LICENSE.txt`).
+
+Geographic data in `data/geo/` (details in [its README](data/geo/README.md)):
+
+- **Places:** from [GeoNames](https://www.geonames.org/), licensed
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Credit GeoNames wherever its data
+  is shown or redistributed; the map's attribution and each place's GeoNames link do this in the app.
+- **Map layers:** [Natural Earth](https://www.naturalearthdata.com/), public domain.
+- **Map label glyphs:** Open Sans, Apache License 2.0 (`data/geo/map/fonts/LICENSE-OpenSans.txt`).
 
 Data in `data/carbon/`:
 

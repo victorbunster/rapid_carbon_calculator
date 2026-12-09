@@ -420,3 +420,50 @@ table.carbon-table { margin-top: 10px; }
 table.carbon-table th:first-child { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 table.carbon-table tr.unset td { color: var(--warn); }
 table.carbon-table tr.total td { font-weight: 650; color: var(--text); border-bottom: 0; }
+
+/* ---------- location picker (src/location/locationPicker.js) ---------- */
+
+.loc-picker { display: flex; flex-direction: column; gap: 8px; margin-bottom: 6px; }
+.loc-search { position: relative; }
+.loc-search input, .loc-current .loc-name, .loc-coords input {
+    font: inherit;
+    width: 100%;
+    padding: 5px 7px;
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    background: #fff;
+}
+.loc-search input:focus, .loc-current .loc-name:focus, .loc-coords input:focus { outline: 2px solid var(--accent-soft); border-color: var(--accent); }
+.loc-results {
+    position: absolute;
+    z-index: 20;
+    top: calc(100% + 2px);
+    left: 0;
+    right: 0;
+    max-height: 300px;
+    overflow-y: auto;
+    margin: 0;
+    padding: 3px 0;
+    list-style: none;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(16, 24, 40, 0.12);
+}
+.loc-results li[role="option"] { display: grid; grid-template-columns: 1fr auto; column-gap: 6px; padding: 5px 9px; cursor: pointer; }
+.loc-results li[aria-selected="true"], .loc-results li[role="option"]:hover { background: var(--accent-soft); }
+.loc-r-name { font-weight: 600; grid-column: 1; }
+.loc-r-sub { grid-column: 1; color: var(--muted); font-size: 11.5px; }
+.loc-r-meta { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--muted); font-size: 11px; text-align: right; }
+.loc-r-empty { padding: 6px 9px; color: var(--muted); }
+.loc-note { margin: 0; color: var(--warn); background: #fffaeb; border-radius: 6px; padding: 6px 8px; font-size: 11.5px; }
+.loc-map { position: relative; height: 230px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #cfe1ef; }
+.loc-map-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; color: var(--muted); font-size: 12px; }
+.loc-map .maplibregl-ctrl-attrib { font-size: 10px; }
+.loc-current .loc-name { font-weight: 600; }
+.loc-sub { color: var(--text); margin: 4px 2px 0; }
+.loc-meta { color: var(--muted); font-size: 11.5px; margin: 2px 2px 0; font-variant-numeric: tabular-nums; }
+.loc-meta a { color: inherit; }
+.loc-coords { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 6px; }
+.loc-coords label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 11px; }
+.loc-coords input { padding: 3px 5px; font-variant-numeric: tabular-nums; }

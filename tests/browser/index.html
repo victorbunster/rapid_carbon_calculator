@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <title>Running…</title>
+    <script type="importmap">
+        { "imports": { "maplibre-gl": "../../vendor/maplibre/maplibre-gl.mjs" } }
+    </script>
+    <style>
+        body { font: 13px system-ui, sans-serif; margin: 20px; color: #1d2228; }
+        h1 { font-size: 16px; }
+        .pass { color: #1e7b45; }
+        .fail { color: #c0392b; }
+        li { margin: 3px 0; }
+        small { color: #6b7480; }
+        pre { white-space: pre-wrap; color: #c0392b; font-size: 11px; }
+        #sandbox { position: absolute; left: -10000px; top: 0; width: 1200px; }
+    </style>
+</head>
+<body>
+    <div id="results">Running the browser tests… Serve the app with <code>python tools/serve.py</code> and open this page there.</div>
+    <div id="sandbox"></div>
+    <script type="module">
+        import { run } from "./harness.js";
+        import "./location.test.js";
+        import "./services.test.js";
+        import "./picker.test.js";
+        import "./static.test.js";
+        run();
+    </script>
+</body>
+</html>

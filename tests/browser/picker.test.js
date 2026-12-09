@@ -1,0 +1,255 @@
+// The location picker component on its own (fake service and map), the real map module,
+// and the picker inside the app (the app loaded in an iframe, using the real server).
+
+import { createLocationMap } from "../../src/location/locationMap.js";
+import { createLocationPicker } from "../../src/location/locationPicker.js";
+import { assert, describe, test, until } from "./harness.js";
+
+const sandbox = () => document.getElementById("sandbox");
+
+const PLACES = [
+    { id: "geonames:2151649", geonameId: 2151649, name: "Richmond", countryCode: "AU", country: "Australia", admin1: "Victoria", admin2: "Yarra", latitude: -37.81819, longitude: 145.00176, elevation: 20, elevationSource: "dem", population: 28587, source: "geonames" },
+    { id: "geonames:4781708", geonameId: 4781708, name: "Richmond", countryCode: "US", country: "United States", admin1: "Virginia", latitude: 37.55376, longitude: -77.46026, elevation: 64, elevationSource: "geonames", population: 226610, source: "geonames" },
+];
+
+function fakeService({ available = true } = {}) {
+    const calls = { search: [], nearest: [] };
+    return {
+        calls,
+        status: async () => (available ? { available: true } : { available: false, message: "Place search needs the app's server: run python tools/serve.py" }),
+        search: async (q) => {
+            calls.search.push(q);
+            return /^rich/i.test(q) ? PLACES.map((p) => ({ ...p, label: `${p.name}, ${p.admin1}, ${p.country}` })) : [];
+        },
+        nearest: async (lat, lon) => {
+            calls.nearest.push([lat, lon]);
+            return { ...PLACES[0], distanceKm: 3.2 };
+        },
+    };
+}
+
+function fakeMap() {
+    const m = { created: 0, located: [], onPick: null };
+    m.create = async (el, opts) => {
+        m.created++;
+        m.onPick = opts.onPick;
+        m.initial = opts.location;
+        return { setLocation: (l) => m.located.push(l), resize() {}, destroy() {}, loaded: Promise.resolve() };
+    };
+    return m;
+}
+
+function mount(opts) {
+    const el = document.createElement("div");
+    el.style.width = "300px";
+    sandbox().append(el);
+    const changes = [];
+    const picker = createLocationPicker(el, { debounceMs: 0, onChange: (l) => changes.push(l), ...opts });
+    return { el, picker, changes, $: (s) => el.querySelector(s), $$: (s) => [...el.querySelectorAll(s)] };
+}
+
+const type = (input, text) => {
+    input.value = text;
+    input.dispatchEvent(new Event("input"));
+};
+const key = (input, k) => input.dispatchEvent(new KeyboardEvent("keydown", { key: k, bubbles: true }));
+
+describe("picker", () => {
+    test("typing shows suggestions as a listbox; Enter picks the active one", async () => {
+        const svc = fakeService();
+        const map = fakeMap();
+        const { picker, changes, $, $$ } = mount({ service: svc, createMap: map.create });
+        const input = $(".loc-search input");
+        type(input, "rich");
+        await until(() => $$("[role=option]").length === 2, { what: "suggestions" });
+        assert.equal(input.getAttribute("aria-expanded"), "true");
+        assert.equal($$("[role=option]")[0].getAttribute("aria-selected"), "true");
+        assert.ok($$("[role=option]")[1].textContent.includes("Virginia"));
+        key(input, "ArrowDown");
+        assert.equal(input.getAttribute("aria-activedescendant"), $$("[role=option]")[1].id);
+        key(input, "Enter");
+        assert.equal(changes.length, 1);
+        assert.equal(changes[0].admin1, "Virginia");
+        assert.equal(picker.getValue().geonameId, 4781708);
+        assert.ok($(".loc-results").hidden);
+        assert.equal(input.value, "");
+        assert.ok($(".loc-sub").textContent.includes("Virginia, United States"));
+        assert.equal($(".loc-coords [data-k=latitude]").value, "37.55376");
+        assert.equal($(".loc-coords [data-k=elevation]").value, "64");
+        picker.destroy();
+    });
+
+    test("clicking a suggestion selects it and dispatches locationchange", async () => {
+        const { el, changes, $, $$, picker } = mount({ service: fakeService() });
+        let event = null;
+        el.addEventListener("locationchange", (e) => (event = e.detail));
+        type($(".loc-search input"), "richmond");
+        await until(() => $$("[role=option]").length === 2);
+        $$("[role=option]")[0].click();
+        assert.equal(changes[0].geonameId, 2151649);
+        assert.equal(event.geonameId, 2151649);
+        picker.destroy();
+    });
+
+    test("typed coordinates are offered first and become a manual location named after the nearest place", async () => {
+        const svc = fakeService();
+        const { changes, $, $$, picker } = mount({ service: svc });
+        type($(".loc-search input"), "-37.82, 145.0");
+        await until(() => $$("[role=option]").length >= 1);
+        assert.ok($$("[role=option]")[0].textContent.includes("Use coordinates"));
+        key($(".loc-search input"), "Enter");
+        await until(() => changes.length === 2, { what: "nearest place" });
+        assert.equal(changes[0].source, "manual");
+        assert.equal(changes[0].latitude, -37.82);
+        assert.equal(changes[1].name, "Richmond");
+        assert.equal(changes[1].near.distanceKm, 3.2);
+        assert.equal(changes[1].elevation, null, "a typed position has no known elevation");
+        picker.destroy();
+    });
+
+    test("a map pick becomes a pin; editing the coordinates keeps the name", async () => {
+        const svc = fakeService();
+        const map = fakeMap();
+        const { changes, $, picker } = mount({ service: svc, createMap: map.create });
+        await until(() => map.created === 1, { what: "map creation" });
+        await map.onPick({ latitude: -37.8, longitude: 145.01 });
+        await until(() => changes.length === 2);
+        assert.equal(changes[1].source, "map");
+        assert.equal(changes[1].name, "Richmond");
+        $(".loc-name").value = "Our site";
+        $(".loc-name").dispatchEvent(new Event("change"));
+        assert.equal(picker.getValue().name, "Our site");
+        const lat = $(".loc-coords [data-k=latitude]");
+        lat.value = "-37.9";
+        lat.dispatchEvent(new Event("change"));
+        await until(() => svc.calls.nearest.length === 2);
+        await until(() => picker.getValue().near && picker.getValue().latitude === -37.9);
+        assert.equal(picker.getValue().name, "Our site");
+        assert.equal(picker.getValue().source, "manual");
+        picker.destroy();
+    });
+
+    test("an entered elevation is kept and marked as entered", async () => {
+        const { $, picker, changes } = mount({ service: fakeService(), value: PLACES[0] });
+        const el = $(".loc-coords [data-k=elevation]");
+        el.value = "35";
+        el.dispatchEvent(new Event("change"));
+        assert.equal(changes.at(-1).elevation, 35);
+        assert.equal(changes.at(-1).elevationSource, "manual");
+        assert.equal(changes.at(-1).geonameId, 2151649);
+        picker.destroy();
+    });
+
+    test("invalid coordinates are refused with a message", async () => {
+        const { $, picker, changes } = mount({ service: fakeService() });
+        $(".loc-coords [data-k=latitude]").value = "123";
+        $(".loc-coords [data-k=longitude]").value = "10";
+        $(".loc-coords [data-k=longitude]").dispatchEvent(new Event("change"));
+        await new Promise((r) => setTimeout(r, 20));
+        assert.equal(changes.length, 0);
+        assert.ok(!$(".loc-note").hidden && /outside/.test($(".loc-note").textContent));
+        picker.destroy();
+    });
+
+    test("without the search service the picker explains why and still takes coordinates", async () => {
+        const { $, $$, picker, changes } = mount({ service: fakeService({ available: false }) });
+        await until(() => !$(".loc-note").hidden, { what: "note" });
+        assert.ok($(".loc-note").textContent.includes("tools/serve.py"));
+        type($(".loc-search input"), "51.5, -0.12");
+        await until(() => $$("[role=option]").length === 1);
+        key($(".loc-search input"), "Enter");
+        await until(() => changes.length === 1);
+        assert.equal(changes[0].longitude, -0.12);
+        picker.destroy();
+    });
+
+    test("setValue shows a location without reporting a change", () => {
+        const { $, picker, changes } = mount({ service: fakeService() });
+        picker.setValue(PLACES[0]);
+        assert.equal($(".loc-name").value, "Richmond");
+        assert.equal(changes.length, 0);
+        picker.setValue(null);
+        assert.equal($(".loc-sub").textContent, "No location set");
+        picker.destroy();
+    });
+
+    test("the map is created only once the picker is visible", async () => {
+        const map = fakeMap();
+        const holder = document.createElement("div");
+        holder.style.display = "none";
+        sandbox().append(holder);
+        const picker = createLocationPicker(holder, { service: fakeService(), createMap: map.create, value: PLACES[0] });
+        await new Promise((r) => setTimeout(r, 50));
+        assert.equal(map.created, 0);
+        holder.style.display = "";
+        await until(() => map.created === 1, { what: "map creation after showing" });
+        assert.equal(map.initial.geonameId, 2151649);
+        picker.destroy();
+        holder.remove();
+    });
+});
+
+describe("map", () => {
+    test("MapLibre renders the self-hosted Natural Earth style and places the marker", async () => {
+        const el = document.createElement("div");
+        el.style.cssText = "width:320px;height:220px";
+        sandbox().append(el);
+        const picks = [];
+        const ctl = await createLocationMap(el, { location: PLACES[0], onPick: (c) => picks.push(c) });
+        await ctl.loaded;
+        const style = ctl.map.getStyle();
+        assert.ok(style.layers.some((l) => l.id === "land"));
+        await until(() => ctl.map.isSourceLoaded("countries") && ctl.map.isSourceLoaded("places"), { what: "sources" });
+        // Self-hosted: the page's own requests stay on this server, the glyphs come from it, and the
+        // features come from data/geo/map/ (fetched in MapLibre's worker, so not in the page's resource list).
+        const external = performance.getEntriesByType("resource").map((e) => e.name).filter((u) => !u.startsWith(location.origin) && !u.startsWith("blob:") && !u.startsWith("data:"));
+        assert.deepEqual(external, [], "requests to other hosts");
+        assert.ok(style.glyphs.startsWith(`${location.origin}/data/geo/map/fonts/`), style.glyphs);
+        assert.ok(ctl.map.querySourceFeatures("countries").some((f) => f.properties.name === "Australia"), "Australia in the countries layer");
+        const c = ctl.map.getCenter();
+        assert.close(c.lat, -37.81819, 1e-3);
+        assert.close(c.lng, 145.00176, 1e-3);
+        assert.ok(el.querySelector(".maplibregl-marker"), "marker");
+        ctl.map.fire("click", { lngLat: { lat: -33.87, lng: 511.21 }, originalEvent: new MouseEvent("click") });
+        assert.deepEqual(picks, [{ latitude: -33.87, longitude: 151.21 }]);
+        ctl.destroy();
+        el.remove();
+    });
+});
+
+describe("app", () => {
+    test("the Site tab's picker sets the project's site location", async () => {
+        // The app saves to localStorage: keep the user's own project and restore it afterwards.
+        const keys = ["rcc.project.v1", "rcc.ui.v1"];
+        const saved = Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]));
+        localStorage.setItem("rcc.ui.v1", JSON.stringify({ tab: "site", folds: {} }));
+        localStorage.removeItem("rcc.project.v1");
+        const frame = document.createElement("iframe");
+        frame.style.cssText = "width:1200px;height:800px";
+        try {
+            frame.src = "../../index.html";
+            sandbox().append(frame);
+            const doc = await until(() => frame.contentDocument?.querySelector(".loc-picker") && frame.contentDocument, { timeout: 15000, what: "app" });
+            const w = frame.contentWindow;
+            let event = null;
+            w.addEventListener("sitelocationchange", (e) => (event = e.detail));
+            const input = doc.querySelector(".loc-search input");
+            input.value = "richmond, victoria";
+            input.dispatchEvent(new w.Event("input"));
+            await until(() => doc.querySelectorAll(".loc-results [role=option]").length > 0, { timeout: 5000, what: "server search results" });
+            input.dispatchEvent(new w.KeyboardEvent("keydown", { key: "Enter" }));
+            const site = JSON.parse(localStorage.getItem("rcc.project.v1")).site;
+            assert.equal(site.name, "Richmond");
+            assert.equal(site.place.geonameId, 2151649);
+            assert.equal(site.place.admin1, "Victoria");
+            assert.close(site.latitude, -37.81819, 1e-4);
+            assert.equal(typeof site.elevation, "number");
+            assert.equal(event?.geonameId, 2151649);
+            assert.ok(doc.getElementById("status").textContent.includes("Richmond, Victoria, Australia"));
+            await until(() => doc.querySelector(".loc-map .maplibregl-canvas"), { timeout: 10000, what: "map canvas" });
+        } finally {
+            frame.remove();
+            for (const [k, v] of Object.entries(saved)) (v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v));
+        }
+    });
+});

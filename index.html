@@ -6,7 +6,12 @@
     <title>Rapid Carbon Calculator — building massing and embodied carbon</title>
     <link rel="stylesheet" href="src/style.css" />
     <script type="importmap">
-        { "imports": { "three": "./vendor/three/three.module.js" } }
+        {
+            "imports": {
+                "three": "./vendor/three/three.module.js",
+                "maplibre-gl": "./vendor/maplibre/maplibre-gl.mjs"
+            }
+        }
     </script>
 </head>
 <body>
@@ -34,6 +39,7 @@
             <button role="tab" data-tab="constructions" title="Walls, windows, roof and floors of the selected building, and their embodied carbon">Constructions</button>
         </nav>
         <section class="for-site">
+            <div id="site-location"></div>
             <div id="site-form" class="form"></div>
         </section>
         <section class="for-buildings">

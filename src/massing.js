@@ -61,18 +61,18 @@ export const BUILDING_PARAMS = [
     { group: "Podium (optional)", key: "towerSetback", label: "Upper setback", unit: "m", min: 0, max: 20, step: 0.5, visible: hasPodium },
 ];
 
-/** Site: geographic location, orientation of true north, and extent. */
+/**
+ * Site: orientation of true north, and extent. The geographic location (name, latitude,
+ * longitude, elevation, place) is set with the location picker; see src/location/location.js.
+ */
 export const SITE_PARAMS = [
-    { key: "name", label: "Location", type: "text" },
-    { key: "latitude", label: "Latitude", unit: "°", min: -90, max: 90, step: 0.0001 },
-    { key: "longitude", label: "Longitude", unit: "°", min: -180, max: 180, step: 0.0001 },
     // Bearing of true north, clockwise from the model's +Y axis (0 = +Y is north).
     { key: "north", label: "North", unit: "°", min: -180, max: 180, step: 1 },
     { key: "width", label: "Site width", unit: "m", min: 10, max: 400, step: 1 },
     { key: "depth", label: "Site depth", unit: "m", min: 10, max: 400, step: 1 },
 ];
 
-export const DEFAULT_SITE = { name: "", latitude: 45, longitude: 0, north: 0, width: 60, depth: 40 };
+export const DEFAULT_SITE = { name: "", latitude: 45, longitude: 0, elevation: null, place: null, north: 0, width: 60, depth: 40 };
 
 function mapLabels(obj) {
     return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v.label]));

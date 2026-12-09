@@ -4,8 +4,14 @@
     {
       "name": "rapid-carbon-calculator",
       "runtimeExecutable": "python",
-      "runtimeArgs": ["-m", "http.server", "8173", "--bind", "127.0.0.1"],
+      "runtimeArgs": ["tools/serve.py", "--port", "8173"],
       "port": 8173
+    },
+    {
+      "name": "static-site",
+      "runtimeExecutable": "python",
+      "runtimeArgs": ["-m", "http.server", "8180", "--bind", "127.0.0.1", "--directory", "_site"],
+      "port": 8180
     }
   ]
 }
