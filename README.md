@@ -1,13 +1,17 @@
 # Rapid Carbon Calculator
 
 A browser app for early-stage building massing and embodied carbon. You model
-the buildings on a site parametrically, and the app reports the quantities an
-embodied-carbon estimate needs. Next to the model is a database of embodied
-carbon factors that you can extend.
+the buildings on a site parametrically, give each one walls, windows, roofs and
+floors from an assembly library, and the app reports the areas and the embodied
+carbon (A1–A3) of the scheme as you change it. It runs entirely in the browser,
+with no account, no install and no external services.
 
-![The app with an example project: an office tower on a retail podium, a courtyard housing block, a round hotel, an L-shaped school and three gabled houses on a Melbourne site. Site, building list and parameters are on the left; site summary, GFA by use and the selected building's quantities are on the right.](docs/images/hero.png)
+**Try it:** https://victorbunster.github.io/rapid_carbon_calculator/
 
-*The example project in [`docs/example-project.json`](docs/example-project.json). To load it, click **Open…** in the app.*
+![The app with a Melbourne city block: a 15-storey office tower on a two-storey retail podium beside an L-shaped, seven-storey apartment block over ground-floor shops. On the left, the Site tab with the place search and a map of Melbourne; on the right, the site summary, embodied carbon per element and GFA by use.](docs/images/hero.png)
+
+*Part of a city block in Melbourne: an office tower on a retail podium, and apartments over shops in CLT. The project is
+[`docs/example-project.json`](docs/example-project.json); to load it, click **Open…** in the app.*
 
 - **Parametric massing.** Six footprint types, five roof types, podiums with
   setbacks, and a window-to-wall ratio. Six uses, each with its own colour.
@@ -37,8 +41,11 @@ carbon factors that you can extend.
 
 ## Run
 
-The app has no build step and no Node.js dependency; the tools need only Python 3.10+
-and its standard library. Once, build the place search index (downloads about 14 MB
+The app is published on [GitHub Pages](https://victorbunster.github.io/rapid_carbon_calculator/)
+(see [Host on GitHub Pages](#host-on-github-pages)).
+
+To run it locally you need only Python 3.10+ and its standard library: the app has no
+build step and no Node.js dependency. Once, build the place search index (downloads about 14 MB
 from GeoNames and takes about 15 seconds; see [`data/geo/`](data/geo/README.md)):
 
 ```powershell
