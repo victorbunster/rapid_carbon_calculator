@@ -1,14 +1,31 @@
 # Rapid Carbon Calculator
 
-A minimal browser app for parametric building massing. It uses the
-[Chili3D](https://github.com/xiangechen/chili3d) geometry kernel (OpenCascade
-compiled to WebAssembly) for the solids and three.js for the 3D view.
+A browser app for early-stage building massing and embodied carbon. You model
+the buildings on a site parametrically, and the app reports the quantities an
+embodied-carbon estimate needs. Next to the model is a database of embodied
+carbon factors that you can extend.
 
-You describe the site (location, orientation of north, extent) and add
-buildings. Each new building starts as a 15 × 30 m, two-storey block with a
-flat roof, and every parameter can be changed from there. The massing
-regenerates live. Areas, volumes, façade and window quantities come straight
-from the BRep model. They are the inputs a later embodied-carbon calculation needs.
+![The app with an example project: an office tower on a retail podium, a courtyard housing block, a round hotel, an L-shaped school and three gabled houses on a Melbourne site. Site, building list and parameters are on the left; site summary, GFA by use and the selected building's quantities are on the right.](docs/images/hero.png)
+
+*The example project in [`docs/example-project.json`](docs/example-project.json). To load it, click **Open…** in the app.*
+
+- **Parametric massing.** Six footprint types, five roof types, podiums with
+  setbacks, and a window-to-wall ratio. Six uses, each with its own colour.
+  The model regenerates live on the
+  [Chili3D](https://github.com/xiangechen/chili3d) geometry kernel (OpenCascade
+  compiled to WebAssembly), shown with three.js.
+- **Quantities from the solid model.** GFA by use, volume, façade and window
+  area by orientation, roof area, plot ratio and site coverage.
+- **Sun and orientation.** Set the site location and true north. The shadows
+  show the noon sun at the equinox.
+- **Embodied carbon factors.** All 122 factors of the NABERS National material
+  emission factors database 2026.3 (A1–A3). 62 of them also have density and
+  thermal conductivity from NCC 2025 Specification 36. Your own factors can be
+  added in the app or in JSON.
+- **Exports.** Project JSON, a STEP file of every solid, and a metrics CSV.
+
+The carbon factors are not linked to the massing quantities yet; that is the
+next step.
 
 ## Run
 
@@ -19,7 +36,8 @@ because ES modules and the `.wasm` file cannot load from `file://`:
 python -m http.server 8173
 ```
 
-Then open http://localhost:8173.
+Then open http://localhost:8173. To start from the scene in the image above, click
+**Open…** and choose `docs/example-project.json`.
 
 ## What you can model
 
@@ -99,8 +117,10 @@ your browser's `localStorage`.
 ## Carbon factors
 
 **Carbon factors** in the top bar opens the embodied carbon factor library: the
-NABERS 2026.3 factors (A1–A3) plus any you add. The data lives in
-[`data/carbon/`](data/carbon/README.md). In the library you can:
+NABERS 2026.3 factors (A1–A3) plus any you add. 62 of the NABERS factors also have
+density and thermal conductivity λ from NCC 2025 Specification 36, each value
+citing its table and row. The data lives in [`data/carbon/`](data/carbon/README.md),
+which explains the sources and how values are matched. In the library you can:
 
 - **Search and filter** by name, type or source, and see each factor's values per
   declared unit and per kg, its data quality and its reference. Its density and
@@ -154,8 +174,10 @@ src/viewer.js       three.js viewport (Z-up), shared per-storey meshes, picking
 src/main.js         app state, auto-generated parameter UI, save/open, STEP/CSV export
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
-data/carbon/        factor database as JSON: NABERS 2026.3 (generated) + custom.json (hand-edited); see its README
+data/carbon/        factor database as JSON: NABERS 2026.3 (generated), custom.json (hand-edited),
+                    NCC 2025 density / conductivity; see its README
 tools/              import_nabers.py (workbook → JSON), carbon_db.py (Python loader and `check` validator)
+docs/               example project and README images
 vendor/chili3d/     prebuilt chili-wasm.js/.wasm from Chili3D (commit a7a176b)
 vendor/three/       three.js r187 (module build + OrbitControls)
 ```
@@ -188,3 +210,11 @@ The Chili3D kernel files in `vendor/chili3d/` are **AGPL-3.0**. Their licence
 text is in `vendor/chili3d/LICENSE`. If you distribute this app, or let others
 use it over a network, AGPL obligations apply to the combined work, including
 publishing its source. three.js is MIT-licensed.
+
+Data in `data/carbon/`:
+
+- **Emission factors:** from the NABERS National material emission factors
+  database (NSW Government). Check NABERS's terms before redistributing them.
+- **Density and thermal conductivity:** cited from the National Construction
+  Code 2025, © Commonwealth of Australia and the States and Territories,
+  published by the Australian Building Codes Board, licensed CC BY-ND 4.0.
