@@ -1,0 +1,9 @@
+{
+  "$schema": "./schema.json",
+  "source": {
+    "id": "custom",
+    "name": "Project-specific and manually added assemblies",
+    "notes": "Add assemblies here, or build them in the app and use Export custom.json. An assembly whose id matches one in an earlier source replaces it."
+  },
+  "assemblies": []
+}

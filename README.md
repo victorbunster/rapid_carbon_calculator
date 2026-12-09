@@ -22,10 +22,13 @@ carbon factors that you can extend.
   emission factors database 2026.3 (A1–A3). 62 of them also have density and
   thermal conductivity from NCC 2025 Specification 36. Your own factors can be
   added in the app or in JSON.
+- **Assemblies.** Walls, roofs, floors and windows built from layers of those
+  materials, with a scaled section diagram, kgCO2e/m² and U-value. Starts with
+  20 example Australian constructions; build your own in the app.
 - **Exports.** Project JSON, a STEP file of every solid, and a metrics CSV.
 
-The carbon factors are not linked to the massing quantities yet; that is the
-next step.
+The carbon factors and assemblies are not linked to the massing quantities yet;
+that is the next step.
 
 ## Run
 
@@ -142,6 +145,37 @@ opened in it. To make them permanent and available to everyone, export
 `custom.json`, replace `data/carbon/custom.json` with it, run
 `python tools/carbon_db.py check`, and then clear the browser factors.
 
+## Assemblies
+
+**Assemblies** in the top bar opens the assembly library. An assembly is a wall, roof,
+floor or window made of layers, listed from outside to inside. Each layer links to a
+material in the carbon factor library. The data lives in
+[`data/assemblies/`](data/assemblies/README.md), which also explains the calculations.
+
+For each assembly the window shows:
+
+- **a section diagram:** the layers to scale, with framing, hatches by material and
+  numbered markers. Deep air spaces, such as a roof space, are drawn shortened.
+- **kgCO2e/m²** (A1–A3), **U-value**, total R, thickness, mass and stored biogenic
+  carbon. A **+** marks a total that is incomplete because a layer has no carbon
+  factor yet. Insulation, membranes and mortar, which NABERS doesn't cover, use estimated
+  factors (`data/carbon/estimates.json`), marked **estimate** in the window.
+- **a layer table:** thickness, λ, R and kgCO2e/m² for each layer, plus the surface
+  resistances, framing, and items such as reinforcement.
+
+U-values follow ISO 6946, using the combined method for framed layers and the rules for
+ventilated air spaces. Windows follow ISO 10077-1, with the glazing from EN 673.
+
+**＋ New assembly**, **Copy as new…** and **Override…** open an editor with a live
+section and totals. In the editor you can:
+
+- add material layers, air spaces or gas gaps, and reorder them;
+- add framing, extra items (e.g. reinforcement) or an explicit quantity per m² to a layer;
+- for windows, set the frame.
+
+Assemblies you add stay in this browser until you export `custom.json`, as for factors.
+Check the files with `python tools/assembly_db.py check`.
+
 ## Metrics
 
 | Metric        | Definition                                                     |
@@ -174,9 +208,13 @@ src/viewer.js       three.js viewport (Z-up), shared per-storey meshes, picking
 src/main.js         app state, auto-generated parameter UI, save/open, STEP/CSV export
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
-data/carbon/        factor database as JSON: NABERS 2026.3 (generated), custom.json (hand-edited),
+src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)
+src/assemblyPanel.js assembly library dialog: browse, layer editor, import/export
+src/sectionDiagram.js SVG section of an assembly
+data/carbon/        factor database as JSON: NABERS 2026.3 (generated), estimates.json (EPD-based estimates), custom.json (hand-edited),
                     NCC 2025 density / conductivity; see its README
-tools/              import_nabers.py (workbook → JSON), carbon_db.py (Python loader and `check` validator)
+data/assemblies/    assemblies as JSON: example library + custom.json, linked to the factors; see its README
+tools/              import_nabers.py (workbook → JSON), carbon_db.py and assembly_db.py (Python loaders and `check` validators)
 docs/               example project and README images
 vendor/chili3d/     prebuilt chili-wasm.js/.wasm from Chili3D (commit a7a176b)
 vendor/three/       three.js r187 (module build + OrbitControls)

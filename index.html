@@ -21,6 +21,7 @@
             <button id="btn-csv" title="Export metrics as CSV">Export CSV</button>
             <span class="sep"></span>
             <button id="btn-factors" title="Browse the embodied carbon factor database and add your own factors">Carbon factors</button>
+            <button id="btn-assemblies" title="Walls, roofs, floors and windows: layers, section, kgCO2e/m² and U-value">Assemblies</button>
             <input id="file-open" type="file" accept=".json,application/json" hidden />
         </nav>
         <div id="status" class="status">Loading geometry kernel…</div>
@@ -102,6 +103,40 @@
             </div>
             <footer id="cf-count" class="cf-foot"></footer>
         </div>
+    </dialog>
+
+    <dialog id="assembly-dialog" class="carbon-dialog assembly-dialog" aria-labelledby="as-heading">
+        <div class="cf-shell">
+            <header class="cf-head">
+                <h2 id="as-heading">Assemblies</h2>
+                <input id="as-search" type="search" placeholder="Search name, layer, material…" aria-label="Search assemblies" />
+                <select id="as-type" aria-label="Filter by type"></select>
+                <select id="as-source" aria-label="Filter by source"></select>
+                <select id="as-stat" aria-label="Carbon factor value" title="Which carbon factor value to use">
+                    <option value="default">Default factors</option>
+                    <option value="average">Average factors</option>
+                </select>
+                <span class="cf-spacer"></span>
+                <button id="as-new" class="primary" title="Build an assembly from layers">＋ New assembly</button>
+                <button id="as-import" title="Add assemblies from a JSON file (custom.json format)">Import…</button>
+                <button id="as-export" title="Download custom.json: the assemblies in data/assemblies/custom.json plus those added in this browser">Export custom.json</button>
+                <button id="as-clear" title="Remove the assemblies added in this browser">Clear browser assemblies</button>
+                <button id="as-close" title="Close" aria-label="Close">✕</button>
+                <input id="as-file" type="file" accept=".json,application/json" hidden />
+            </header>
+            <div class="cf-body as-body">
+                <div class="cf-list">
+                    <table>
+                        <thead><tr><th>Assembly</th><th class="num">mm</th><th class="num">U</th><th class="num">kgCO2e/m²</th></tr></thead>
+                        <tbody id="as-rows"></tbody>
+                    </table>
+                    <p id="as-empty" class="empty" hidden>No assemblies match.</p>
+                </div>
+                <div id="as-detail" class="cf-detail"></div>
+            </div>
+            <footer id="as-count" class="cf-foot"></footer>
+        </div>
+        <datalist id="as-materials"></datalist>
     </dialog>
 
     <script type="module" src="src/main.js"></script>
