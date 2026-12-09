@@ -25,10 +25,11 @@ carbon factors that you can extend.
 - **Assemblies.** Walls, roofs, floors and windows built from layers of those
   materials, with a scaled section diagram, kgCO2e/m² and U-value. Starts with
   20 example Australian constructions; build your own in the app.
+- **Embodied carbon of the model.** Each building gets an assembly for its walls,
+  windows, roof, ground floor and upper floors. The app multiplies each
+  assembly's kgCO2e/m² by the matching area from the model and reports tCO2e and
+  kgCO2e/m² GFA per building and for the site.
 - **Exports.** Project JSON, a STEP file of every solid, and a metrics CSV.
-
-The carbon factors and assemblies are not linked to the massing quantities yet;
-that is the next step.
 
 ## Run
 
@@ -44,6 +45,13 @@ Then open http://localhost:8173. To start from the scene in the image above, cli
 
 ## What you can model
 
+**Layout.** The left panel has three tabs: **Site** (location, north, site size),
+**Massing** (the selected building's shape) and **Constructions** (its window-to-wall
+ratio and assemblies, see [Embodied carbon of the model](#embodied-carbon-of-the-model)).
+The building list stays at the top of the Massing and Constructions tabs. Parameter
+groups and the right panel's sections fold away: click their heading. The app
+remembers the tab and which groups are open.
+
 **Workflow.** Click **＋ Add building**. The app places a 15 × 30 m (width ×
 depth), two-storey, flat-roofed building in the first free spot on the site,
 keeping 2 m from other buildings. Then select it and change any parameter:
@@ -54,7 +62,7 @@ keeping 2 m from other buildings. Then select it and change any parameter:
 | Footprint         | rectangle, L, U, T, courtyard or round; width, depth, wing depth  |
 | Storeys           | number of storeys, floor-to-floor height, use                     |
 | Roof              | flat, gabled, hipped, skillion, vaulted; angle, height, overhang, direction (ridge or slope, where relevant) |
-| Envelope          | window-to-wall ratio (%)                                          |
+| Envelope          | window-to-wall ratio (%), on the Constructions tab                 |
 | Podium (optional) | podium storeys, floor-to-floor height, use, setback of the storeys above |
 
 **Site.** The site panel holds:
@@ -114,7 +122,8 @@ your browser's `localStorage`.
 - Project file: save and open as `.json`.
 - STEP export of every floor and roof solid, built by the OCCT STEP writer. It opens in
   Rhino, Revit, FreeCAD, or Chili3D itself.
-- Metrics CSV with one row per building, including façade and window area per
+- Metrics CSV with one row per building, including the assembly ids and carbon
+  per element, and façade and window area per
   orientation.
 
 ## Carbon factors
@@ -176,6 +185,39 @@ section and totals. In the editor you can:
 Assemblies you add stay in this browser until you export `custom.json`, as for factors.
 Check the files with `python tools/assembly_db.py check`.
 
+## Embodied carbon of the model
+
+On the **Constructions** tab, choose an assembly from the library for each element of
+the selected building. Each dropdown lists the assemblies of the matching type with
+their kgCO2e/m²; **ⓘ** opens the chosen one in the Assemblies window. Under each
+dropdown the app shows the area, the carbon and the U-value.
+
+| Element      | Assembly type | Area                                                     |
+|--------------|---------------|----------------------------------------------------------|
+| External walls | wall        | façade area − window area (gable walls included)          |
+| Windows      | window        | façade area × window-to-wall ratio                        |
+| Roof         | roof          | roof over the top storey                                  |
+| Ground floor | floor         | footprint area (on-ground floors are listed first)        |
+| Upper floors | floor         | GFA − footprint area (on-ground floors are not offered)   |
+
+**Podiums.** A building with a podium gets a second group, **Podium**, with its own
+walls, windows, terrace (the podium roof outside the storeys above) and floors above
+the ground floor. Each starts on **Same as above** and uses the assembly chosen for the
+storeys above until you pick another. The elements above then count only the storeys
+above the podium, and the ground floor belongs to the podium.
+
+Carbon = area × the assembly's kgCO2e/m² (A1–A3, default factor values). The right
+panel shows the site total, kgCO2e/m² GFA, and a table per element for the selected
+building (or a bar per building when nothing is selected). A **+** marks an incomplete
+total: an element with area has no assembly, or an assembly has a layer without a
+carbon factor.
+
+- **Apply to all buildings** gives every building the selected building's assemblies.
+- **＋ Add building** and **Duplicate** copy the selected building's assemblies.
+- Totals update when you edit assemblies or factors in their windows.
+- The window-to-wall ratio is the same for the podium and the storeys above.
+- Structure, services and stages beyond A1–A3 are not counted.
+
 ## Metrics
 
 | Metric        | Definition                                                     |
@@ -205,7 +247,8 @@ src/kernel.js       thin wrapper over the Chili3D WASM kernel (memory handling, 
 src/massing.js      parametric definition: footprints, storeys and podium, site, window and orientation metrics
 src/roofs.js        roof generation (gabled, hipped, skillion, vaulted, cone, dome) and roof quantities
 src/viewer.js       three.js viewport (Z-up), shared per-storey meshes, picking
-src/main.js         app state, auto-generated parameter UI, save/open, STEP/CSV export
+src/main.js         app state, left-panel tabs, auto-generated parameter UI, save/open, STEP/CSV export
+src/carbon.js       construction slots of a building and its embodied carbon (area × assembly kgCO2e/m²)
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
 src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)

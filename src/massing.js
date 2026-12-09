@@ -4,6 +4,7 @@
 // towers. All solids, areas and volumes come from the Chili3D/OCCT kernel.
 
 import * as K from "./kernel.js";
+import { emptyAssemblies } from "./carbon.js";
 import { buildRoof, RIDGE_AXES, ROOFS, roofSurfaces, SKILLION_FALLS } from "./roofs.js";
 
 export const USES = {
@@ -109,6 +110,8 @@ export function newBuilding(overrides = {}) {
         ridgeAxis: "long",
         skillionFall: "-y",
         ...overrides,
+        // Assembly id per construction slot (see carbon.js); copied, never shared between buildings.
+        assemblies: { ...emptyAssemblies(), ...overrides.assemblies },
         id,
     };
     b.roofType = ROOF_ALIASES[b.roofType] ?? (b.roofType in ROOFS ? b.roofType : "flat");
@@ -330,6 +333,14 @@ export function generateBuilding(b, arena) {
     const flatRoofArea = segments.length ? segments[0].floorArea : 0;
     const roofArea = roofStats ? flatRoofArea - top.floorArea + roofStats.sloped : flatRoofArea;
 
+    // The podium's own share, so it can take different assemblies: its walls, its
+    // terrace (the part of its roof outside the storeys above), and its floors above
+    // the ground floor. Zero unless there is a podium with storeys above it.
+    const pod = segments.length > 1 ? segments[0] : null;
+    const podium = pod
+        ? { facade: pod.perimeter * pod.f2f * pod.floors, roof: pod.floorArea - top.floorArea, floors: pod.floorArea * (pod.floors - 1) }
+        : { facade: 0, roof: 0, floors: 0 };
+
     return {
         id: b.id,
         segments,
@@ -350,6 +361,7 @@ export function generateBuilding(b, arena) {
             windowArea: facadeArea * wwr,
             roofArea,
             roofType: roofStats ? b.roofType : "flat",
+            podium,
         },
     };
 }

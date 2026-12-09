@@ -27,12 +27,16 @@
         <div id="status" class="status">Loading geometry kernel…</div>
     </header>
 
-    <aside class="panel left">
-        <section>
-            <h2>Site</h2>
+    <aside id="left-panel" class="panel left" data-tab="massing">
+        <nav class="tabs" role="tablist" aria-label="Left panel">
+            <button role="tab" data-tab="site" title="Location, north and site size">Site</button>
+            <button role="tab" data-tab="massing" title="Footprint, storeys, roof and podium of the selected building">Massing</button>
+            <button role="tab" data-tab="constructions" title="Walls, windows, roof and floors of the selected building, and their embodied carbon">Constructions</button>
+        </nav>
+        <section class="for-site">
             <div id="site-form" class="form"></div>
         </section>
-        <section>
+        <section class="for-buildings">
             <div class="section-head">
                 <h2>Buildings</h2>
                 <div class="mini-actions">
@@ -43,10 +47,12 @@
             </div>
             <ul id="building-list" class="list"></ul>
         </section>
-        <section id="params-section">
-            <h2>Parameters</h2>
+        <section id="params-section" class="for-massing">
             <div id="building-form" class="form"></div>
             <div id="building-warnings"></div>
+        </section>
+        <section class="for-constructions">
+            <div id="construction-form" class="form"></div>
         </section>
     </aside>
 
@@ -58,19 +64,23 @@
     </main>
 
     <aside class="panel right">
-        <section>
+        <section data-fold="summary">
             <h2>Site summary</h2>
             <div id="kpis" class="kpis"></div>
         </section>
-        <section>
+        <section data-fold="carbon">
+            <h2>Embodied carbon (A1–A3)</h2>
+            <div id="carbon"></div>
+        </section>
+        <section data-fold="uses">
             <h2>GFA by use</h2>
             <div id="use-bars"></div>
         </section>
-        <section>
+        <section data-fold="building">
             <h2>Selected building</h2>
             <div id="building-metrics"></div>
         </section>
-        <section>
+        <section data-fold="orientation">
             <h2>Façade by orientation</h2>
             <div id="orientation"></div>
         </section>

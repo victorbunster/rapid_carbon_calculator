@@ -68,6 +68,25 @@ function loadUser() {
 function saveUser() {
     localStorage.setItem(STORE_KEY, JSON.stringify(ui.user));
     ui.db = ui.fileDb.extend(BROWSER, ui.user);
+    window.dispatchEvent(new CustomEvent("assemblieschange", { detail: ui.db }));
+}
+
+let loading = null;
+
+/** Load the assemblies (files + browser) and the factors they use, once; later calls return the same ones. */
+export async function ensureAssemblyDb() {
+    loading ??= (async () => {
+        ui.fdb = await ensureFactorDb();
+        ui.fileDb = await loadAssemblyDb();
+        ui.user = loadUser();
+        ui.db = ui.fileDb.extend(BROWSER, ui.user);
+        renderFilters();
+    })().catch((e) => {
+        loading = null;
+        throw e;
+    });
+    await loading;
+    return { adb: ui.db, fdb: ui.fdb };
 }
 
 const calc = (a) => calcAssembly(a, ui.fdb, { stat: ui.stat });
@@ -801,27 +820,32 @@ function materialList() {
 
 // ---------- setup ----------
 
+/** Open the assemblies window, optionally showing one assembly. */
+export async function openAssemblies(id = null) {
+    try {
+        ui.fdb = (await ensureAssemblyDb()).fdb;
+    } catch (e) {
+        return ui.setStatus(`Could not load the assemblies: ${e.message}`, true);
+    }
+    if (id && ui.db.get(id)) {
+        ui.query = ui.type = ui.source = "";
+        $("as-search").value = "";
+        renderFilters();
+        ui.selectedId = id;
+        ui.editing = null;
+    }
+    materialList();
+    renderList();
+    renderDetail();
+    $("assembly-dialog").showModal();
+    if (id) $("as-rows").querySelector("tr.active")?.scrollIntoView({ block: "center" });
+    else $("as-search").focus();
+}
+
 export function initAssemblyPanel({ setStatus }) {
     ui.setStatus = setStatus;
     const dialog = $("assembly-dialog");
-    $("btn-assemblies").onclick = async () => {
-        try {
-            ui.fdb = await ensureFactorDb();
-            if (!ui.fileDb) {
-                ui.fileDb = await loadAssemblyDb();
-                ui.user = loadUser();
-                ui.db = ui.fileDb.extend(BROWSER, ui.user);
-                renderFilters();
-            }
-        } catch (e) {
-            return setStatus(`Could not load the assemblies: ${e.message}`, true);
-        }
-        materialList();
-        renderList();
-        renderDetail();
-        dialog.showModal();
-        $("as-search").focus();
-    };
+    $("btn-assemblies").onclick = () => openAssemblies();
     // Factors added or changed in the factor window change the results here.
     window.addEventListener("carbonfactorschange", (e) => {
         ui.fdb = e.detail;
