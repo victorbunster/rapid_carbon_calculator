@@ -96,6 +96,30 @@ your browser's `localStorage`.
 - Metrics CSV with one row per building, including façade and window area per
   orientation.
 
+## Carbon factors
+
+**Carbon factors** in the top bar opens the embodied carbon factor library: the
+NABERS 2026.3 factors (A1–A3) plus any you add. The data lives in
+[`data/carbon/`](data/carbon/README.md). In the library you can:
+
+- **Search and filter** by name, type or source, and see each factor's values per
+  declared unit and per kg, its data quality and its reference.
+- **＋ New factor:** add your own, for example from an EPD. Only the name, the
+  declared unit and the default kgCO2e per unit are required. The id is generated
+  from the type and name.
+- **Override…** a factor from the files. Your value replaces it under the same id,
+  and the factor shows an *override* badge and the value it replaced. **Copy as
+  new…** starts a new factor from an existing one.
+- **Edit** or **Delete** the factors you added. Deleting an override brings the
+  original value back.
+- **Import…** a JSON file in `custom.json` format. **Export custom.json** downloads
+  `data/carbon/custom.json` merged with the factors added in this browser.
+
+Factors you add are kept in this browser's `localStorage`, shared by every project
+opened in it. To make them permanent and available to everyone, export
+`custom.json`, replace `data/carbon/custom.json` with it, run
+`python tools/carbon_db.py check`, and then clear the browser factors.
+
 ## Metrics
 
 | Metric        | Definition                                                     |
@@ -126,6 +150,10 @@ src/massing.js      parametric definition: footprints, storeys and podium, site,
 src/roofs.js        roof generation (gabled, hipped, skillion, vaulted, cone, dome) and roof quantities
 src/viewer.js       three.js viewport (Z-up), shared per-storey meshes, picking
 src/main.js         app state, auto-generated parameter UI, save/open, STEP/CSV export
+src/factors.js      loads and queries the embodied carbon factor database
+src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
+data/carbon/        factor database as JSON: NABERS 2026.3 (generated) + custom.json (hand-edited); see its README
+tools/              import_nabers.py (workbook → JSON), carbon_db.py (Python loader and `check` validator)
 vendor/chili3d/     prebuilt chili-wasm.js/.wasm from Chili3D (commit a7a176b)
 vendor/three/       three.js r187 (module build + OrbitControls)
 ```

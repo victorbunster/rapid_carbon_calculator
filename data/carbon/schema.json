@@ -1,0 +1,103 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema.json",
+  "title": "Embodied carbon factor source",
+  "description": "One file of emission factors. Every source file (NABERS, custom, ...) has this shape. tools/carbon_db.py validates files against this schema.",
+  "type": "object",
+  "required": ["source", "factors"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "source": { "$ref": "#/$defs/source" },
+    "factors": { "type": "array", "items": { "$ref": "#/$defs/factor" } }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "description": "Short id of this dataset, e.g. nabers-2026.3 or custom." },
+        "name": { "type": "string" },
+        "publisher": { "type": "string" },
+        "version": { "type": "string" },
+        "published": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "url": { "type": "string" },
+        "region": { "type": "string", "description": "Market the factors represent, e.g. AU." },
+        "stages": { "type": "string", "description": "Life-cycle modules covered by every factor in the file unless a factor says otherwise, e.g. A1-A3." },
+        "notes": { "type": "string" },
+        "generated_by": { "type": "string", "description": "Script that wrote this file. Files with this field are regenerated, so edit the source data instead." }
+      }
+    },
+    "stats": {
+      "type": "object",
+      "description": "kgCO2e. 'default' is the value calculations use; the others describe the spread of the underlying data.",
+      "required": ["default"],
+      "additionalProperties": false,
+      "properties": {
+        "default": { "type": "number" },
+        "average": { "type": "number" },
+        "min": { "type": "number" },
+        "max": { "type": "number" }
+      }
+    },
+    "factor": {
+      "type": "object",
+      "required": ["id", "name", "declared_unit", "gwp"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^[a-z0-9][a-z0-9._/-]*$",
+          "description": "Stable id, unique across all loaded sources unless it is meant to override an earlier one. Convention: <source>/<type>/<category>."
+        },
+        "name": { "type": "string", "description": "Display name." },
+        "type": { "type": "string", "description": "Material type (group), e.g. 'Concrete in-situ'." },
+        "category": { "type": "string", "description": "Category within the type, e.g. '>25 MPa to ≤32 MPa'." },
+        "description": { "type": "string" },
+        "declared_unit": {
+          "enum": ["kg", "t", "m", "m2", "m3", "unit"],
+          "description": "Unit that gwp.per_unit refers to."
+        },
+        "stages": { "type": "string", "description": "Overrides source.stages for this factor." },
+        "gwp": {
+          "type": "object",
+          "description": "Global warming potential (fossil + biogenic emissions, excluding stored carbon), kgCO2e.",
+          "required": ["per_unit"],
+          "additionalProperties": false,
+          "properties": {
+            "per_unit": { "$ref": "#/$defs/stats", "description": "kgCO2e per declared unit." },
+            "per_kg": { "$ref": "#/$defs/stats", "description": "kgCO2e per kg of material." }
+          }
+        },
+        "carbon_storage": {
+          "type": "object",
+          "description": "Biogenic carbon stored in the product, kgCO2e as a positive number. Reported separately; not subtracted from gwp.",
+          "additionalProperties": false,
+          "properties": {
+            "per_unit": { "type": "number", "minimum": 0 },
+            "per_kg": { "type": "number", "minimum": 0 }
+          }
+        },
+        "mass_per_unit": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "kg per declared unit (density for m3, areal mass for m2, 1000 for t). Lets a quantity in kg be converted to the declared unit and back."
+        },
+        "data_quality": {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "rating": { "type": "string", "description": "e.g. NABERS 'Tier 1'..'Tier 4' or 'Untiered', or 'EPD' for a product-specific declaration." },
+            "uncertainty_factor": { "type": "number", "minimum": 1, "description": "Multiplier applied to the max to get the default." },
+            "weighted_average": { "type": "boolean", "description": "Average is market-weighted rather than an arithmetic mean." }
+          }
+        },
+        "notes": { "type": "string" },
+        "reference": { "type": "string", "description": "Where the number comes from: an EPD number, a URL, or the tab in the source workbook." },
+        "added": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$", "description": "Date the factor was added (custom factors)." },
+        "added_by": { "type": "string" }
+      }
+    }
+  }
+}

@@ -19,6 +19,8 @@
             <span class="sep"></span>
             <button id="btn-step" title="Export all floor solids as STEP">Export STEP</button>
             <button id="btn-csv" title="Export metrics as CSV">Export CSV</button>
+            <span class="sep"></span>
+            <button id="btn-factors" title="Browse the embodied carbon factor database and add your own factors">Carbon factors</button>
             <input id="file-open" type="file" accept=".json,application/json" hidden />
         </nav>
         <div id="status" class="status">Loading geometry kernel…</div>
@@ -72,6 +74,35 @@
             <div id="orientation"></div>
         </section>
     </aside>
+
+    <dialog id="carbon-dialog" class="carbon-dialog" aria-labelledby="cf-heading">
+        <div class="cf-shell">
+            <header class="cf-head">
+                <h2 id="cf-heading">Carbon factors</h2>
+                <input id="cf-search" type="search" placeholder="Search name, type, id…" aria-label="Search factors" />
+                <select id="cf-type" aria-label="Filter by type"></select>
+                <select id="cf-source" aria-label="Filter by source"></select>
+                <span class="cf-spacer"></span>
+                <button id="cf-new" class="primary" title="Add a factor of your own">＋ New factor</button>
+                <button id="cf-import" title="Add factors from a JSON file (custom.json format)">Import…</button>
+                <button id="cf-export" title="Download custom.json: the factors in data/carbon/custom.json plus those added in this browser">Export custom.json</button>
+                <button id="cf-clear" title="Remove the factors added in this browser">Clear browser factors</button>
+                <button id="cf-close" title="Close" aria-label="Close">✕</button>
+                <input id="cf-file" type="file" accept=".json,application/json" hidden />
+            </header>
+            <div class="cf-body">
+                <div class="cf-list">
+                    <table>
+                        <thead><tr><th>Factor</th><th class="num">kgCO2e</th><th>per</th><th>Source</th></tr></thead>
+                        <tbody id="cf-rows"></tbody>
+                    </table>
+                    <p id="cf-empty" class="empty" hidden>No factors match.</p>
+                </div>
+                <div id="cf-detail" class="cf-detail"></div>
+            </div>
+            <footer id="cf-count" class="cf-foot"></footer>
+        </div>
+    </dialog>
 
     <script type="module" src="src/main.js"></script>
 </body>

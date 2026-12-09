@@ -1,5 +1,6 @@
 // App controller: project state, parameter UI, regeneration and exports.
 
+import { initFactorPanel } from "./factorPanel.js";
 import { Arena, initKernel, toStep } from "./kernel.js";
 import {
     BUILDING_PARAMS,
@@ -524,6 +525,7 @@ function metricsCsv() {
 
 async function main() {
     bindActions();
+    initFactorPanel({ setStatus });
     renderLegend();
     renderSiteForm();
     renderBuildingForm();

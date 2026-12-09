@@ -1,0 +1,4083 @@
+{
+  "source": {
+    "id": "nabers-2026.3",
+    "name": "National material emission factors database",
+    "publisher": "NABERS (NSW Government)",
+    "version": "2026.3",
+    "published": "2026-10-09",
+    "url": "https://www.nabers.gov.au",
+    "region": "AU",
+    "stages": "A1-A3",
+    "notes": "Cradle-to-gate upfront emission factors used by NABERS Embodied Carbon. gwp 'default' is the max in category × the uncertainty adjustment for the data quality tier; NABERS advises against using min and max directly.",
+    "generated_by": "tools/import_nabers.py"
+  },
+  "factors": [
+    {
+      "id": "nabers/concrete-in-situ/max-10-mpa",
+      "name": "Concrete in-situ – ≤10 MPa",
+      "type": "Concrete in-situ",
+      "category": "≤10 MPa",
+      "description": "Any concrete mix with a strength rating of 10 MPa or lower.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 273,
+          "average": 154,
+          "min": 100,
+          "max": 248
+        },
+        "per_kg": {
+          "default": 0.114,
+          "average": 0.064,
+          "min": 0.0417,
+          "max": 0.103
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2410,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Concrete_10MPa"
+    },
+    {
+      "id": "nabers/concrete-in-situ/over-10-mpa-to-max-20-mpa",
+      "name": "Concrete in-situ – >10 MPa to ≤20 MPa",
+      "type": "Concrete in-situ",
+      "category": ">10 MPa to ≤20 MPa",
+      "description": "Any concrete mix with a strength rating of 20 MPa or lower, and greater than 10MPa.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 371,
+          "average": 192,
+          "min": 85.7,
+          "max": 364
+        },
+        "per_kg": {
+          "default": 0.155,
+          "average": 0.0804,
+          "min": 0.0357,
+          "max": 0.152
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2390,
+      "data_quality": {
+        "rating": "Tier 1",
+        "uncertainty_factor": 1.02,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Concrete_20MPa"
+    },
+    {
+      "id": "nabers/concrete-in-situ/over-20-mpa-to-max-25-mpa",
+      "name": "Concrete in-situ – >20 MPa to ≤25 MPa",
+      "type": "Concrete in-situ",
+      "category": ">20 MPa to ≤25 MPa",
+      "description": "Any concrete mix with a strength rating of 25 MPa or lower, and greater than 20 MPa.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 426,
+          "average": 211,
+          "min": 97.8,
+          "max": 417
+        },
+        "per_kg": {
+          "default": 0.177,
+          "average": 0.0883,
+          "min": 0.0408,
+          "max": 0.174
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2390,
+      "data_quality": {
+        "rating": "Tier 1",
+        "uncertainty_factor": 1.02,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Concrete_25MPa"
+    },
+    {
+      "id": "nabers/concrete-in-situ/over-25-mpa-to-max-32-mpa",
+      "name": "Concrete in-situ – >25 MPa to ≤32 MPa",
+      "type": "Concrete in-situ",
+      "category": ">25 MPa to ≤32 MPa",
+      "description": "Any concrete mix with a strength rating of 32 MPa or lower, and greater than 25 MPa.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 468,
+          "average": 240,
+          "min": 105,
+          "max": 459
+        },
+        "per_kg": {
+          "default": 0.195,
+          "average": 0.1,
+          "min": 0.0437,
+          "max": 0.191
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2390,
+      "data_quality": {
+        "rating": "Tier 1",
+        "uncertainty_factor": 1.02,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Concrete_32MPa"
+    },
+    {
+      "id": "nabers/concrete-in-situ/over-32-mpa-to-max-40-mpa",
+      "name": "Concrete in-situ – >32 MPa to ≤40 MPa",
+      "type": "Concrete in-situ",
+      "category": ">32 MPa to ≤40 MPa",
+      "description": "Any concrete mix with a strength rating of 40 MPa or lower, and greater than 32 MPa.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 556,
+          "average": 281,
+          "min": 134,
+          "max": 545
+        },
+        "per_kg": {
+          "default": 0.232,
+          "average": 0.117,
+          "min": 0.0557,
+          "max": 0.227
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2390,
+      "data_quality": {
+        "rating": "Tier 1",
+        "uncertainty_factor": 1.02,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Concrete_40MPa"
+    },
+    {
+      "id": "nabers/concrete-in-situ/over-40-mpa-to-max-50-mpa",
+      "name": "Concrete in-situ – >40 MPa to ≤50 MPa",
+      "type": "Concrete in-situ",
+      "category": ">40 MPa to ≤50 MPa",
+      "description": "Any concrete mix with a strength rating of 50 MPa or lower, and greater than 40 MPa.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 621,
+          "average": 326,
+          "min": 164,
+          "max": 609
+        },
+        "per_kg": {
+          "default": 0.259,
+          "average": 0.136,
+          "min": 0.0686,
+          "max": 0.254
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2400,
+      "data_quality": {
+        "rating": "Tier 1",
+        "uncertainty_factor": 1.02,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Concrete_50MPa"
+    },
+    {
+      "id": "nabers/concrete-in-situ/over-50-mpa-to-max-65-mpa",
+      "name": "Concrete in-situ – >50 MPa to ≤65 MPa",
+      "type": "Concrete in-situ",
+      "category": ">50 MPa to ≤65 MPa",
+      "description": "Any concrete mix with a strength rating of 65 MPa or lower, and greater than 50 MPa.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 621,
+          "average": 351,
+          "min": 217,
+          "max": 609
+        },
+        "per_kg": {
+          "default": 0.259,
+          "average": 0.147,
+          "min": 0.0903,
+          "max": 0.254
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2390,
+      "data_quality": {
+        "rating": "Tier 1",
+        "uncertainty_factor": 1.02,
+        "weighted_average": false
+      },
+      "notes": "Maximum of data source falls below the maximum for 50 MPa. Likely due to a limited source of market coverage at this strength rating. The max from 50 MPa has been used.",
+      "reference": "NABERS technical workbook tab: Concrete_65MPa"
+    },
+    {
+      "id": "nabers/concrete-in-situ/over-65-mpa-to-max-80-mpa",
+      "name": "Concrete in-situ – >65 MPa to ≤80 MPa",
+      "type": "Concrete in-situ",
+      "category": ">65 MPa to ≤80 MPa",
+      "description": "Any concrete mix with a strength rating of 80 MPa or lower, and greater than 65 MPa.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 690,
+          "average": 399,
+          "min": 267,
+          "max": 657
+        },
+        "per_kg": {
+          "default": 0.287,
+          "average": 0.166,
+          "min": 0.116,
+          "max": 0.274
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2400,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Concrete_80MPa"
+    },
+    {
+      "id": "nabers/concrete-in-situ/over-80-mpa-plus",
+      "name": "Concrete in-situ – >80 MPa +",
+      "type": "Concrete in-situ",
+      "category": ">80 MPa +",
+      "description": "Any concrete mix with a strength rating above 80 MPa.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 781,
+          "average": 490,
+          "min": 366,
+          "max": 710
+        },
+        "per_kg": {
+          "default": 0.325,
+          "average": 0.204,
+          "min": 0.152,
+          "max": 0.296
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2400,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Concrete_80upMPa"
+    },
+    {
+      "id": "nabers/concrete-shotcrete/shotcrete",
+      "name": "Concrete shotcrete – Shotcrete",
+      "type": "Concrete shotcrete",
+      "category": "Shotcrete",
+      "description": "A specialised concrete mix sprayed through a hose onto a surface.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 483,
+          "average": 329,
+          "min": 204,
+          "max": 439
+        },
+        "per_kg": {
+          "default": 0.201,
+          "average": 0.139,
+          "min": 0.0851,
+          "max": 0.183
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2360,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Concrete_shotcrete"
+    },
+    {
+      "id": "nabers/concrete-in-situ/kerb",
+      "name": "Concrete in-situ – Kerb",
+      "type": "Concrete in-situ",
+      "category": "Kerb",
+      "description": "Any concrete mix with a strength rating of 32 MPa or lower, and greater than 25 MPa.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 468,
+          "average": 240,
+          "min": 105,
+          "max": 459
+        },
+        "per_kg": {
+          "default": 0.195,
+          "average": 0.1,
+          "min": 0.0437,
+          "max": 0.191
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2390,
+      "data_quality": {
+        "rating": "Tier 1",
+        "uncertainty_factor": 1.02,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Concrete_32MPa"
+    },
+    {
+      "id": "nabers/concrete-precast-panel/precast-concrete-panel-inc-reinforcing",
+      "name": "Concrete precast panel – Precast concrete panel (inc. reinforcing)",
+      "type": "Concrete precast panel",
+      "category": "Precast concrete panel (inc. reinforcing)",
+      "description": "Any precast concrete panel including reinforcing steel (e.g. wall, deck, or balcony panel).",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 439,
+          "average": 216,
+          "min": 94.9,
+          "max": 439
+        },
+        "per_kg": {
+          "default": 0.439,
+          "average": 0.216,
+          "min": 0.0949,
+          "max": 0.439
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Includes steel reinforcing.",
+      "reference": "NABERS technical workbook tab: Concrete_precast_panel"
+    },
+    {
+      "id": "nabers/concrete-precast-panel/hollow-core-precast-concrete-inc-reinforcing",
+      "name": "Concrete precast panel – Hollow core - precast concrete (inc. reinforcing)",
+      "type": "Concrete precast panel",
+      "category": "Hollow core - precast concrete (inc. reinforcing)",
+      "description": "Precast hollowcore concrete slabs including reinforcing steel.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 428,
+          "average": 339,
+          "min": 317,
+          "max": 357
+        },
+        "per_kg": {
+          "default": 0.29,
+          "average": 0.229,
+          "min": 0.215,
+          "max": 0.242
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1480,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "notes": "Declared unit is per cubic meters of slab including hollows/voids",
+      "reference": "NABERS technical workbook tab: Concrete_hollowcore"
+    },
+    {
+      "id": "nabers/concrete-block/concrete-block-exc-core-fill-or-reinforcing",
+      "name": "Concrete block – Concrete block (exc. core fill or reinforcing)",
+      "type": "Concrete block",
+      "category": "Concrete block (exc. core fill or reinforcing)",
+      "description": "Concrete brick, block and roof tiles i.e. cinder block or concrete finishing brick/tile used in masonry. Not including any core fill material or reinforcing.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 312,
+          "average": 157,
+          "min": -23.3,
+          "max": 284
+        },
+        "per_kg": {
+          "default": 0.312,
+          "average": 0.157,
+          "min": -0.0233,
+          "max": 0.284
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 5.2,
+        "per_kg": 0.0052
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "notes": "Not including any core fill material or reinforcing.",
+      "reference": "NABERS technical workbook tab: Concrete_bricks"
+    },
+    {
+      "id": "nabers/concrete-block/solid-aac-no-fill-or-reinforcing",
+      "name": "Concrete block – Solid AAC (no fill or reinforcing)",
+      "type": "Concrete block",
+      "category": "Solid AAC (no fill or reinforcing)",
+      "description": "Autoclaved Aerated Concrete (AAC) blocks without reinforcing or fill.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 278,
+          "average": 190,
+          "min": 150,
+          "max": 232
+        },
+        "per_kg": {
+          "default": 0.724,
+          "average": 0.461,
+          "min": 0.4,
+          "max": 0.603
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 412,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: AAC_block"
+    },
+    {
+      "id": "nabers/reinforcing-steel/bar-and-mesh-reinforcing-steel",
+      "name": "Reinforcing steel – Bar & mesh reinforcing steel",
+      "type": "Reinforcing steel",
+      "category": "Bar & mesh reinforcing steel",
+      "description": "Steel used to reinforce concrete structures as named in the material category.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 3650,
+          "average": 1480,
+          "min": 309,
+          "max": 3480
+        },
+        "per_kg": {
+          "default": 3.65,
+          "average": 1.48,
+          "min": 0.309,
+          "max": 3.48
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "notes": "Broad definition of reinforcing steel that includes a mixture of reinforcing bars, mesh, fibre, cages and strand products",
+      "reference": "NABERS technical workbook tab: Reinforcing_steel"
+    },
+    {
+      "id": "nabers/reinforcing-steel/fibre-and-strand-reinforcing-steel",
+      "name": "Reinforcing steel – Fibre & strand reinforcing steel",
+      "type": "Reinforcing steel",
+      "category": "Fibre & strand reinforcing steel",
+      "description": "Steel used to reinforce concrete structures as named in the material category.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 3650,
+          "average": 1480,
+          "min": 309,
+          "max": 3480
+        },
+        "per_kg": {
+          "default": 3.65,
+          "average": 1.48,
+          "min": 0.309,
+          "max": 3.48
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "notes": "Broad definition of reinforcing steel that includes a mixture of reinforcing bars, mesh, fibre, cages and strand products",
+      "reference": "NABERS technical workbook tab: Reinforcing_steel"
+    },
+    {
+      "id": "nabers/structural-steel/structural-sections-steel-welded-beam-columns-angles-plates-piles-etc-hot-rolled",
+      "name": "Structural steel – Structural sections steel (welded beam, columns, angles, plates, piles etc) (hot rolled)",
+      "type": "Structural steel",
+      "category": "Structural sections steel (welded beam, columns, angles, plates, piles etc) (hot rolled)",
+      "description": "Steel used for structural purposes (unpainted, not galvanised) that has undergone hot-rolled steel production route. Including beams, columns, angles, flange channels, hollow sections.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 3850,
+          "average": 2410,
+          "min": 558,
+          "max": 3670
+        },
+        "per_kg": {
+          "default": 3.85,
+          "average": 2.41,
+          "min": 0.558,
+          "max": 3.67
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Structural_steel_hot"
+    },
+    {
+      "id": "nabers/structural-steel/structural-formwork-and-decking-steel-cold-rolled-light-weight",
+      "name": "Structural steel – Structural formwork and decking steel (cold rolled - light weight)",
+      "type": "Structural steel",
+      "category": "Structural formwork and decking steel (cold rolled - light weight)",
+      "description": "Steel used for structural purposes that has undergone cold-rolled steel production route.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 4050,
+          "average": 3010,
+          "min": 2730,
+          "max": 3860
+        },
+        "per_kg": {
+          "default": 4.05,
+          "average": 3.01,
+          "min": 2.73,
+          "max": 3.86
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Structural_steel_cold"
+    },
+    {
+      "id": "nabers/structural-steel/structural-framing-steel-cold-rolled-lightweight",
+      "name": "Structural steel – Structural framing steel (cold rolled - lightweight)",
+      "type": "Structural steel",
+      "category": "Structural framing steel (cold rolled - lightweight)",
+      "description": "Steel used for structural purposes that has undergone cold-rolled steel production route.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 4050,
+          "average": 3010,
+          "min": 2730,
+          "max": 3860
+        },
+        "per_kg": {
+          "default": 4.05,
+          "average": 3.01,
+          "min": 2.73,
+          "max": 3.86
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Structural_steel_cold"
+    },
+    {
+      "id": "nabers/structural-steel/galvanised-structural-sections-steel-welded-beam-columns-angles-plates-piles-etc-hot-rolled",
+      "name": "Structural steel – Galvanised structural sections steel (welded beam, columns, angles, plates, piles etc.) (hot rolled)",
+      "type": "Structural steel",
+      "category": "Galvanised structural sections steel (welded beam, columns, angles, plates, piles etc.) (hot rolled)",
+      "description": "Steel (galvanised) used for structural purposes that has undergone hot-rolled steel production route. Including beams, columns, angles, flange channels, hollow sections.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 4140,
+          "average": 2540,
+          "min": 581,
+          "max": 4060
+        },
+        "per_kg": {
+          "default": 4.14,
+          "average": 2.54,
+          "min": 0.581,
+          "max": 4.06
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 1",
+        "uncertainty_factor": 1.02,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Structural_steel_hot_gal"
+    },
+    {
+      "id": "nabers/structural-steel/painted-structural-sections-steel-welded-beam-columns-angles-plates-piles-etc-hot-rolled",
+      "name": "Structural steel – Painted structural sections steel (welded beam, columns, angles, plates, piles etc.) (hot rolled)",
+      "type": "Structural steel",
+      "category": "Painted structural sections steel (welded beam, columns, angles, plates, piles etc.) (hot rolled)",
+      "description": "Steel (painted) used for structural purposes that has undergone hot-rolled steel production route. Including beams, columns, angles, flange channels, hollow sections.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 4300,
+          "average": 2550,
+          "min": 580,
+          "max": 4090
+        },
+        "per_kg": {
+          "default": 4.3,
+          "average": 2.55,
+          "min": 0.58,
+          "max": 4.09
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "notes": "Three layers of paint (primer epoxy and hardtop)",
+      "reference": "NABERS technical workbook tab: Structural_steel_hot_painted"
+    },
+    {
+      "id": "nabers/stainless-steel/stainless-steel-general",
+      "name": "Stainless steel – Stainless steel (general)",
+      "type": "Stainless steel",
+      "category": "Stainless steel (general)",
+      "description": "All stainless steel.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 5990,
+          "average": 3510,
+          "min": 2800,
+          "max": 4990
+        },
+        "per_kg": {
+          "default": 5.99,
+          "average": 3.51,
+          "min": 2.8,
+          "max": 4.99
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Stainless_steel"
+    },
+    {
+      "id": "nabers/timber/softwood",
+      "name": "Timber – Softwood",
+      "type": "Timber",
+      "category": "Softwood",
+      "description": "Softwood timber. Most common species radiata pine. Includes treated, untreated, surfaced, and sawn products.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 349,
+          "average": 186,
+          "min": 32.6,
+          "max": 332
+        },
+        "per_kg": {
+          "default": 0.725,
+          "average": 0.353,
+          "min": 0.0724,
+          "max": 0.69
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 863,
+        "per_kg": 1.62
+      },
+      "mass_per_unit": 527,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Timber_softwood"
+    },
+    {
+      "id": "nabers/timber/hardwood",
+      "name": "Timber – Hardwood",
+      "type": "Timber",
+      "category": "Hardwood",
+      "description": "Hardwood timber. Includes treated, untreated, dressed, and sawn products.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 591,
+          "average": 347,
+          "min": 104,
+          "max": 563
+        },
+        "per_kg": {
+          "default": 0.804,
+          "average": 0.466,
+          "min": 0.126,
+          "max": 0.765
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 1170,
+        "per_kg": 1.54
+      },
+      "mass_per_unit": 744,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Timber_hardwood"
+    },
+    {
+      "id": "nabers/timber/timber-poles-and-piles",
+      "name": "Timber – Timber poles and piles",
+      "type": "Timber",
+      "category": "Timber poles and piles",
+      "description": "Hardwood timber. Includes treated, untreated, dressed, and sawn products.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 591,
+          "average": 347,
+          "min": 104,
+          "max": 563
+        },
+        "per_kg": {
+          "default": 0.804,
+          "average": 0.466,
+          "min": 0.126,
+          "max": 0.765
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 1170,
+        "per_kg": 1.54
+      },
+      "mass_per_unit": 744,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Timber_hardwood"
+    },
+    {
+      "id": "nabers/timber-engineered/plywood",
+      "name": "Timber (engineered) – Plywood",
+      "type": "Timber (engineered)",
+      "category": "Plywood",
+      "description": "Plywood timber for bracing, structural (walling, flooring), formwork purposes.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 968,
+          "average": 498,
+          "min": 235,
+          "max": 922
+        },
+        "per_kg": {
+          "default": 1.77,
+          "average": 0.978,
+          "min": 0.396,
+          "max": 1.69
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 841,
+        "per_kg": 1.64
+      },
+      "mass_per_unit": 509,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Eng_Timber_Plywood"
+    },
+    {
+      "id": "nabers/timber-engineered/particleboard",
+      "name": "Timber (engineered) – Particleboard",
+      "type": "Timber (engineered)",
+      "category": "Particleboard",
+      "description": "Particleboard including walling and flooring applications",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 880,
+          "average": 650,
+          "min": 322,
+          "max": 838
+        },
+        "per_kg": {
+          "default": 1.23,
+          "average": 0.915,
+          "min": 0.488,
+          "max": 1.17
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 1140,
+        "per_kg": 1.62
+      },
+      "mass_per_unit": 711,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Eng_Timber_Particleboard"
+    },
+    {
+      "id": "nabers/timber-engineered/glt-and-clt-softwood",
+      "name": "Timber (engineered) – GLT & CLT (softwood)",
+      "type": "Timber (engineered)",
+      "category": "GLT & CLT (softwood)",
+      "description": "Softwood glue laminated timber (GLT) or cross laminated timber (CLT) including treated and untreated.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 565,
+          "average": 242,
+          "min": 53.8,
+          "max": 539
+        },
+        "per_kg": {
+          "default": 1.26,
+          "average": 0.467,
+          "min": 0.114,
+          "max": 1.2
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 823,
+        "per_kg": 1.61
+      },
+      "mass_per_unit": 518,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Eng_Timber_GLT_CLT_Soft"
+    },
+    {
+      "id": "nabers/timber-engineered/glt-and-clt-hardwood",
+      "name": "Timber (engineered) – GLT & CLT (hardwood)",
+      "type": "Timber (engineered)",
+      "category": "GLT & CLT (hardwood)",
+      "description": "Hardwood glue laminated timber (GLT) or cross laminated timber (CLT) including treated and untreated.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 841,
+          "average": 690,
+          "min": 627,
+          "max": 765
+        },
+        "per_kg": {
+          "default": 1.25,
+          "average": 1.02,
+          "min": 0.93,
+          "max": 1.13
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 1090,
+        "per_kg": 1.61
+      },
+      "mass_per_unit": 674,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Eng_Timber_GLT_CLT_Hard"
+    },
+    {
+      "id": "nabers/timber-engineered/lvl",
+      "name": "Timber (engineered) – LVL",
+      "type": "Timber (engineered)",
+      "category": "LVL",
+      "description": "Laminated veneer timber (LVL) including treated and untreated.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 479,
+          "average": 308,
+          "min": 94.4,
+          "max": 435
+        },
+        "per_kg": {
+          "default": 1,
+          "average": 0.594,
+          "min": 0.155,
+          "max": 0.913
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 857,
+        "per_kg": 1.6
+      },
+      "mass_per_unit": 519,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Eng_Timber_LVL"
+    },
+    {
+      "id": "nabers/timber-engineered/osb",
+      "name": "Timber (engineered) – OSB",
+      "type": "Timber (engineered)",
+      "category": "OSB",
+      "description": "Oriented strand board (OSB).",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 461,
+          "average": 194,
+          "min": 101,
+          "max": 384
+        },
+        "per_kg": {
+          "default": 0.767,
+          "average": 0.318,
+          "min": 0.165,
+          "max": 0.64
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 1020,
+        "per_kg": 1.66
+      },
+      "mass_per_unit": 610,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Eng_Timber_OSB"
+    },
+    {
+      "id": "nabers/timber-engineered/mdf",
+      "name": "Timber (engineered) – MDF",
+      "type": "Timber (engineered)",
+      "category": "MDF",
+      "description": "Medium density fibreboard (MDF) for decorative purposes (i.e. finished wall panel including coating).",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 1320,
+          "average": 815,
+          "min": 526,
+          "max": 1250
+        },
+        "per_kg": {
+          "default": 1.83,
+          "average": 1.13,
+          "min": 0.714,
+          "max": 1.74
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 1230,
+        "per_kg": 1.7
+      },
+      "mass_per_unit": 722,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Eng_Timber_MDF"
+    },
+    {
+      "id": "nabers/brick/clay-brick",
+      "name": "Brick – Clay brick",
+      "type": "Brick",
+      "category": "Clay brick",
+      "description": "Masonry bricks made from clay, including fired, perforated, engineering, and facing bricks.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 399,
+          "average": 179,
+          "min": 38.4,
+          "max": 380
+        },
+        "per_kg": {
+          "default": 0.399,
+          "average": 0.179,
+          "min": 0.0384,
+          "max": 0.38
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.398,
+        "per_kg": 0.000398
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Clay_bricks"
+    },
+    {
+      "id": "nabers/brick/concrete-brick",
+      "name": "Brick – Concrete brick",
+      "type": "Brick",
+      "category": "Concrete brick",
+      "description": "Concrete brick, block and roof tiles i.e. cinder block or concrete finishing brick/tile used in masonry. Not including any core fill material or reinforcing.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 312,
+          "average": 157,
+          "min": -23.3,
+          "max": 284
+        },
+        "per_kg": {
+          "default": 0.312,
+          "average": 0.157,
+          "min": -0.0233,
+          "max": 0.284
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 5.2,
+        "per_kg": 0.0052
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "notes": "Not including any core fill material or reinforcing.",
+      "reference": "NABERS technical workbook tab: Concrete_bricks"
+    },
+    {
+      "id": "nabers/brick/stone-brick",
+      "name": "Brick – Stone brick",
+      "type": "Brick",
+      "category": "Stone brick",
+      "description": "Stone tiles (wall and floor) and pavers including porcelain tiles, represented by granite and limestone quarry operations and surface preparation with stabilisation as needed.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 542,
+          "average": 239,
+          "min": 67.1,
+          "max": 452
+        },
+        "per_kg": {
+          "default": 0.542,
+          "average": 0.239,
+          "min": 0.0671,
+          "max": 0.452
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Pavers_Stone"
+    },
+    {
+      "id": "nabers/aggregate/quarried-fill-and-base-material",
+      "name": "Aggregate – Quarried fill and base material",
+      "type": "Aggregate",
+      "category": "Quarried fill and base material",
+      "description": "Various aggregates used as fill including quarry products, road base and ballast of differing size distributions.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 10.2,
+          "average": 6.66,
+          "min": 3.26,
+          "max": 9.24
+        },
+        "per_kg": {
+          "default": 0.0102,
+          "average": 0.00666,
+          "min": 0.00326,
+          "max": 0.00924
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Fill_base_quarry"
+    },
+    {
+      "id": "nabers/aggregate/recycled-fill-material",
+      "name": "Aggregate – Recycled fill material",
+      "type": "Aggregate",
+      "category": "Recycled fill material",
+      "description": "Aggregates generated from a recycled or recovered resource (e.g. from crushed recycled concrete).",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 11.5,
+          "average": 3.23,
+          "min": 0.492,
+          "max": 9.55
+        },
+        "per_kg": {
+          "default": 0.0115,
+          "average": 0.00323,
+          "min": 0.000492,
+          "max": 0.00955
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Recovered_aggregate"
+    },
+    {
+      "id": "nabers/aggregate/stabilised-sand",
+      "name": "Aggregate – Stabilised sand",
+      "type": "Aggregate",
+      "category": "Stabilised sand",
+      "description": "Sand used as fill or for stabilsation purposes, including various rates of stabliser inclusion from 7% to 25%.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 361,
+          "average": 185,
+          "min": 67.8,
+          "max": 344
+        },
+        "per_kg": {
+          "default": 0.206,
+          "average": 0.105,
+          "min": 0.0387,
+          "max": 0.197
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1760,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: stabilised_sand"
+    },
+    {
+      "id": "nabers/asphalt/asphalt",
+      "name": "Asphalt",
+      "type": "Asphalt",
+      "category": "Asphalt",
+      "description": "Any asphalt mix",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 141,
+          "average": 71.1,
+          "min": 5.83,
+          "max": 134
+        },
+        "per_kg": {
+          "default": 0.141,
+          "average": 0.0711,
+          "min": 0.00583,
+          "max": 0.134
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Asphalt"
+    },
+    {
+      "id": "nabers/roof-tiles/clay-and-terracotta-roof-tiles",
+      "name": "Roof tiles – Clay and terracotta roof tiles",
+      "type": "Roof tiles",
+      "category": "Clay and terracotta roof tiles",
+      "description": "Clay and terracotta roof tiles.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 682,
+          "average": 310,
+          "min": 47.8,
+          "max": 568
+        },
+        "per_kg": {
+          "default": 0.682,
+          "average": 0.31,
+          "min": 0.0478,
+          "max": 0.568
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Roof_Tiles_Clay"
+    },
+    {
+      "id": "nabers/roof-tiles/concrete-roof-tiles",
+      "name": "Roof tiles – Concrete roof tiles",
+      "type": "Roof tiles",
+      "category": "Concrete roof tiles",
+      "description": "Concrete brick, block and roof tiles i.e. cinder block or concrete finishing brick/tile used in masonry. Not including any core fill material or reinforcing.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 312,
+          "average": 157,
+          "min": -23.3,
+          "max": 284
+        },
+        "per_kg": {
+          "default": 0.312,
+          "average": 0.157,
+          "min": -0.0233,
+          "max": 0.284
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 5.2,
+        "per_kg": 0.0052
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "notes": "Not including any core fill material or reinforcing.",
+      "reference": "NABERS technical workbook tab: Concrete_bricks"
+    },
+    {
+      "id": "nabers/steel-cladding-roofing/steel-sheeting-metallic-coat",
+      "name": "Steel cladding/roofing – Steel sheeting - metallic coat",
+      "type": "Steel cladding/roofing",
+      "category": "Steel sheeting - metallic coat",
+      "description": "Steel cladding with a metallic coating including all base metal thicknesses (BMT) from 0.3 mm to 2.9mm. Based on m2 of flat material, with no allowance for overlap.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 64,
+          "average": 19.4,
+          "min": 8.4,
+          "max": 62.7
+        },
+        "per_kg": {
+          "default": 5.12,
+          "average": 3.12,
+          "min": 2.72,
+          "max": 5.01
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 6.21,
+      "data_quality": {
+        "rating": "Tier 1",
+        "uncertainty_factor": 1.02,
+        "weighted_average": false
+      },
+      "notes": "Important to consider in the context of base metal thickness (BMT) and size of sheet, not cladding area (shape of sheet i.e. corrugation and overlapping means area of sheet is more than area to be clad). Recommended to use kg CO2e/kg EF when BMT and mass is known. \nThese emission factors are based on m2 of flat material, with no allowance for overlap. Therefore, you may need to do a quantity conversion to include an allowance for corrugation and overlap between sheets. To find the corrugation height profile and required overlap, check the product information, or check with the product supplier. If no information can be found, use a default of 15% for corrugation and 10% for overlap.",
+      "reference": "NABERS technical workbook tab: steel_cladding_metallic"
+    },
+    {
+      "id": "nabers/steel-cladding-roofing/steel-sheeting-painted",
+      "name": "Steel cladding/roofing – Steel sheeting - painted",
+      "type": "Steel cladding/roofing",
+      "category": "Steel sheeting - painted",
+      "description": "Steel cladding that has been painted, including all base metal thicknesses (BMT) from 0.42 mm to 1.0 mm. Based on m2 of flat material, with no allowance for overlap.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 25.4,
+          "average": 14.8,
+          "min": 9.49,
+          "max": 24.9
+        },
+        "per_kg": {
+          "default": 5.49,
+          "average": 3.47,
+          "min": 2.98,
+          "max": 5.38
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 4.28,
+      "data_quality": {
+        "rating": "Tier 1",
+        "uncertainty_factor": 1.02,
+        "weighted_average": false
+      },
+      "notes": "Important to consider in the context of base metal thickness (BMT) and size of sheet, not cladding area (shape of sheet i.e. corrugation and overlapping means area of sheet is more than area to be clad). Recommended to use kg CO2e/kg EF when BMT and mass is known. \nThese emission factors are based on m2 of flat material, with no allowance for overlap. Therefore, you may need to do a quantity conversion to include an allowance for corrugation and overlap between sheets. To find the corrugation height profile and required overlap, check the product information, or check with the product supplier. If no information can be found, use a default of 15% for corrugation and 10% for overlap.",
+      "reference": "NABERS technical workbook tab: steel_cladding_painted"
+    },
+    {
+      "id": "nabers/aluminium-cladding-roofing/aluminium-sheeting",
+      "name": "Aluminium cladding/roofing – Aluminium sheeting",
+      "type": "Aluminium cladding/roofing",
+      "category": "Aluminium sheeting",
+      "description": "Aluminium sheeting including range of thicknesses (BMT). Based on m2 of flat material, with no allowance for overlap.",
+      "declared_unit": "kg",
+      "gwp": {
+        "per_unit": {
+          "default": 20.8,
+          "average": 11.8,
+          "min": 5.48,
+          "max": 17.4
+        },
+        "per_kg": {
+          "default": 20.8,
+          "average": 11.8,
+          "min": 5.48,
+          "max": 17.4
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "notes": "Important to consider in the context of base metal thickness (BMT) and size of sheet, not cladding area (shape of sheet i.e. corrugation and overlapping means area of sheet is more than area to be clad). Recommended to use kg CO2e/kg EF when BMT and mass is known. \nThese emission factors are based on m2 of flat material, with no allowance for overlap. Therefore, you may need to do a quantity conversion to include an allowance for corrugation and overlap between sheets. To find the corrugation height profile and required overlap, check the product information, or check with the product supplier. If no information can be found, use a default of 15% for corrugation and 10% for overlap.",
+      "reference": "NABERS technical workbook tab: Aluminium_cladding"
+    },
+    {
+      "id": "nabers/cement-cladding-roofing/grc",
+      "name": "Cement cladding/roofing – GRC",
+      "type": "Cement cladding/roofing",
+      "category": "GRC",
+      "description": "Glass reinforced concrete (GRC) or glass fibre reinforced concrete including all uses (i.e. as cladding or roofing).",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 869,
+          "average": 544,
+          "min": 408,
+          "max": 724
+        },
+        "per_kg": {
+          "default": 0.869,
+          "average": 0.544,
+          "min": 0.408,
+          "max": 0.724
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: GRC"
+    },
+    {
+      "id": "nabers/cement-cladding-roofing/fibre-cement-board",
+      "name": "Cement cladding/roofing – Fibre cement board",
+      "type": "Cement cladding/roofing",
+      "category": "Fibre cement board",
+      "description": "Board made from fibre cement including compressed sheet, flooring, cladding, lining and roofing boards. Thickness from 4 mm to 22 mm.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 48.2,
+          "average": 12.6,
+          "min": 4.5,
+          "max": 45.9
+        },
+        "per_kg": {
+          "default": 1.39,
+          "average": 0.882,
+          "min": 0.307,
+          "max": 1.32
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.0251,
+        "per_kg": 0.00216
+      },
+      "mass_per_unit": 14.2,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "notes": "Important to consider in the context of board thickness and size of sheet not cladding area (shape of sheet overlapping (i.e. when cladding) means area of sheet is more than area to be clad). Recommended to use kg CO2e/kg EF when thickness and mass is known.",
+      "reference": "NABERS technical workbook tab: Fibre_Cement"
+    },
+    {
+      "id": "nabers/cement-cladding-roofing/plasterboard",
+      "name": "Cement cladding/roofing – Plasterboard",
+      "type": "Cement cladding/roofing",
+      "category": "Plasterboard",
+      "description": "Board made from plaster typically coated in paper. Thickness from 4 mm to 22 mm.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 8.2,
+          "average": 3.4,
+          "min": 1.49,
+          "max": 6.83
+        },
+        "per_kg": {
+          "default": 0.487,
+          "average": 0.307,
+          "min": 0.175,
+          "max": 0.406
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.383,
+        "per_kg": 0.0389
+      },
+      "mass_per_unit": 11.1,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "notes": "Important to consider board thickness. Recommended to use kg CO2e/kg EF when thickness and mass is known.",
+      "reference": "NABERS technical workbook tab: Plasterboard"
+    },
+    {
+      "id": "nabers/plastic-cladding-roofing/plastic-sheeting",
+      "name": "Plastic cladding/roofing – Plastic sheeting",
+      "type": "Plastic cladding/roofing",
+      "category": "Plastic sheeting",
+      "description": "Plastic sheeting - various types of plastic inputs including polycarbonate.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 13800,
+          "average": 7570,
+          "min": 485,
+          "max": 11500
+        },
+        "per_kg": {
+          "default": 11.5,
+          "average": 6.35,
+          "min": 0.441,
+          "max": 9.61
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1190,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Plastic_sheeting"
+    },
+    {
+      "id": "nabers/timber-cladding/timber-weatherboards",
+      "name": "Timber cladding – Timber weatherboards",
+      "type": "Timber cladding",
+      "category": "Timber weatherboards",
+      "description": "Based on softwood timber used for weatherboards. Includes finger jointed, thermally modified timber, treated, untreated, surfaced, and sawn products.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 349,
+          "average": 197,
+          "min": 32.6,
+          "max": 332
+        },
+        "per_kg": {
+          "default": 0.725,
+          "average": 0.376,
+          "min": 0.0724,
+          "max": 0.69
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 858,
+        "per_kg": 1.63
+      },
+      "mass_per_unit": 523,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Timber_Weatherboard"
+    },
+    {
+      "id": "nabers/timber-cladding/plywood",
+      "name": "Timber cladding – Plywood",
+      "type": "Timber cladding",
+      "category": "Plywood",
+      "description": "Plywood timber for bracing, structural (walling, flooring), formwork purposes.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 968,
+          "average": 498,
+          "min": 235,
+          "max": 922
+        },
+        "per_kg": {
+          "default": 1.77,
+          "average": 0.978,
+          "min": 0.396,
+          "max": 1.69
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 841,
+        "per_kg": 1.64
+      },
+      "mass_per_unit": 509,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Eng_Timber_Plywood"
+    },
+    {
+      "id": "nabers/timber-cladding/particleboard",
+      "name": "Timber cladding – Particleboard",
+      "type": "Timber cladding",
+      "category": "Particleboard",
+      "description": "Particleboard including walling and flooring applications",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 880,
+          "average": 650,
+          "min": 322,
+          "max": 838
+        },
+        "per_kg": {
+          "default": 1.23,
+          "average": 0.915,
+          "min": 0.488,
+          "max": 1.17
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 1140,
+        "per_kg": 1.62
+      },
+      "mass_per_unit": 711,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Eng_Timber_Particleboard"
+    },
+    {
+      "id": "nabers/structural-insulated-panel/panel-sip-max-100mm",
+      "name": "Structural insulated panel – Panel - SIP ≤100mm",
+      "type": "Structural insulated panel",
+      "category": "Panel - SIP ≤100mm",
+      "description": "Structural Insulated Panels (SIP) of thickness less than or equal to 100 mm, including wall and roof panels.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 67.2,
+          "average": 42.3,
+          "min": 7.15,
+          "max": 64
+        },
+        "per_kg": {
+          "default": 5.16,
+          "average": 3.64,
+          "min": 1.1,
+          "max": 4.92
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 11.6,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "notes": "Important to consider board thickness. Recommended to use kg CO2e/kg EF when thickness and mass is known.",
+      "reference": "NABERS technical workbook tab: Panel_SIP_less_equal_100"
+    },
+    {
+      "id": "nabers/structural-insulated-panel/panel-sip-over-100mm",
+      "name": "Structural insulated panel – Panel - SIP >100mm",
+      "type": "Structural insulated panel",
+      "category": "Panel - SIP >100mm",
+      "description": "Structural Insulated Panels (SIP) of thickness greater than 100 mm and no thicker than 250 mm including wall and roof panels.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 89,
+          "average": 55.6,
+          "min": 36.5,
+          "max": 84.8
+        },
+        "per_kg": {
+          "default": 5.11,
+          "average": 3.76,
+          "min": 1.55,
+          "max": 4.87
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 14.8,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Panel_SIP_more100"
+    },
+    {
+      "id": "nabers/glazing/glass-treated-or-untreated",
+      "name": "Glazing – Glass (treated or untreated)",
+      "type": "Glazing",
+      "category": "Glass (treated or untreated)",
+      "description": "Glass used in windows, doors, curtain wall purposes. Including single, double and triple glazing units.",
+      "declared_unit": "kg",
+      "gwp": {
+        "per_unit": {
+          "default": 2.38,
+          "average": 1.66,
+          "min": 1.1,
+          "max": 1.98
+        },
+        "per_kg": {
+          "default": 2.38,
+          "average": 1.66,
+          "min": 1.1,
+          "max": 1.98
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Glass"
+    },
+    {
+      "id": "nabers/extruded-aluminium/aluminium-extruded-uncoated",
+      "name": "Extruded aluminium – Aluminium extruded uncoated",
+      "type": "Extruded aluminium",
+      "category": "Aluminium extruded uncoated",
+      "description": "Extruded aluminium uncoated.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 30200,
+          "average": 17400,
+          "min": 3490,
+          "max": 28800
+        },
+        "per_kg": {
+          "default": 30.2,
+          "average": 17.4,
+          "min": 3.49,
+          "max": 28.8
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "notes": "Used in wide array of applications including in curtain walls, wall and ceiling systems, facades etc.",
+      "reference": "NABERS technical workbook tab: Aluminium_extruded"
+    },
+    {
+      "id": "nabers/extruded-aluminium/aluminium-extruded-powder-coated",
+      "name": "Extruded aluminium – Aluminium extruded powder coated",
+      "type": "Extruded aluminium",
+      "category": "Aluminium extruded powder coated",
+      "description": "Extruded aluminium (powder coated).",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 32000,
+          "average": 18200,
+          "min": 5150,
+          "max": 30500
+        },
+        "per_kg": {
+          "default": 32,
+          "average": 18.2,
+          "min": 5.15,
+          "max": 30.5
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "notes": "Using EFs determined in aluminium_extruded than multiplying by a factor for powder coating as determined using additional referenced data. Note this material sub-category is to act as a proxy for polyviylidene fluoride coating (PVDF coating).",
+      "reference": "NABERS technical workbook tab: Aluminium_extru_powdercoat"
+    },
+    {
+      "id": "nabers/extruded-aluminium/aluminium-extruded-anodised",
+      "name": "Extruded aluminium – Aluminium extruded anodised",
+      "type": "Extruded aluminium",
+      "category": "Aluminium extruded anodised",
+      "description": "Extruded aluminium (anodised).",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 34200,
+          "average": 19300,
+          "min": 7290,
+          "max": 32600
+        },
+        "per_kg": {
+          "default": 34.2,
+          "average": 19.3,
+          "min": 7.29,
+          "max": 32.6
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "notes": "Using EFs determined in aluminium_extruded than multiplying by a factor for anodising as determined using additional referenced data",
+      "reference": "NABERS technical workbook tab: Aluminium_extru_anodised"
+    },
+    {
+      "id": "nabers/external-shading/aluminium-louvre",
+      "name": "External shading – Aluminium louvre",
+      "type": "External shading",
+      "category": "Aluminium louvre",
+      "description": "Extruded aluminium (powder coated).",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 32000,
+          "average": 18200,
+          "min": 5150,
+          "max": 30500
+        },
+        "per_kg": {
+          "default": 32,
+          "average": 18.2,
+          "min": 5.15,
+          "max": 30.5
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "notes": "Using EFs determined in aluminium_extruded than multiplying by a factor for powder coating as determined using additional referenced data. Note this material sub-category is to act as a proxy for polyviylidene fluoride coating (PVDF coating).",
+      "reference": "NABERS technical workbook tab: Aluminium_extru_powdercoat"
+    },
+    {
+      "id": "nabers/external-shading/aluminium-construction",
+      "name": "External shading – Aluminium construction",
+      "type": "External shading",
+      "category": "Aluminium construction",
+      "description": "Extruded aluminium (powder coated).",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 32000,
+          "average": 18200,
+          "min": 5150,
+          "max": 30500
+        },
+        "per_kg": {
+          "default": 32,
+          "average": 18.2,
+          "min": 5.15,
+          "max": 30.5
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "notes": "Using EFs determined in aluminium_extruded than multiplying by a factor for powder coating as determined using additional referenced data. Note this material sub-category is to act as a proxy for polyviylidene fluoride coating (PVDF coating).",
+      "reference": "NABERS technical workbook tab: Aluminium_extru_powdercoat"
+    },
+    {
+      "id": "nabers/external-shading/steel-construction",
+      "name": "External shading – Steel construction",
+      "type": "External shading",
+      "category": "Steel construction",
+      "description": "Steel used for structural purposes that has undergone cold-rolled steel production route.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 4050,
+          "average": 3010,
+          "min": 2730,
+          "max": 3860
+        },
+        "per_kg": {
+          "default": 4.05,
+          "average": 3.01,
+          "min": 2.73,
+          "max": 3.86
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Structural_steel_cold"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/steel-frame",
+      "name": "Ceilings & walls – Steel frame",
+      "type": "Ceilings & walls",
+      "category": "Steel frame",
+      "description": "Steel used for structural purposes that has undergone cold-rolled steel production route.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 4050,
+          "average": 3010,
+          "min": 2730,
+          "max": 3860
+        },
+        "per_kg": {
+          "default": 4.05,
+          "average": 3.01,
+          "min": 2.73,
+          "max": 3.86
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Structural_steel_cold"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/timber-frame",
+      "name": "Ceilings & walls – Timber frame",
+      "type": "Ceilings & walls",
+      "category": "Timber frame",
+      "description": "Softwood timber. Most common species radiata pine. Includes treated, untreated, surfaced, and sawn products.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 349,
+          "average": 186,
+          "min": 32.6,
+          "max": 332
+        },
+        "per_kg": {
+          "default": 0.725,
+          "average": 0.353,
+          "min": 0.0724,
+          "max": 0.69
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 863,
+        "per_kg": 1.62
+      },
+      "mass_per_unit": 527,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Timber_softwood"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/aac-panel-inc-reinforced",
+      "name": "Ceilings & walls – AAC panel (inc. reinforced)",
+      "type": "Ceilings & walls",
+      "category": "AAC panel (inc. reinforced)",
+      "description": "Autoclaved Aerated Concrete (AAC) panels including reinforcement",
+      "declared_unit": "kg",
+      "gwp": {
+        "per_unit": {
+          "default": 0.641,
+          "average": 0.451,
+          "min": 0.373,
+          "max": 0.535
+        },
+        "per_kg": {
+          "default": 0.641,
+          "average": 0.451,
+          "min": 0.373,
+          "max": 0.535
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: AAC_panel"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/plasterboard",
+      "name": "Ceilings & walls – Plasterboard",
+      "type": "Ceilings & walls",
+      "category": "Plasterboard",
+      "description": "Board made from plaster typically coated in paper. Thickness from 4 mm to 22 mm.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 8.2,
+          "average": 3.4,
+          "min": 1.49,
+          "max": 6.83
+        },
+        "per_kg": {
+          "default": 0.487,
+          "average": 0.307,
+          "min": 0.175,
+          "max": 0.406
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.383,
+        "per_kg": 0.0389
+      },
+      "mass_per_unit": 11.1,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "notes": "Important to consider board thickness. Recommended to use kg CO2e/kg EF when thickness and mass is known.",
+      "reference": "NABERS technical workbook tab: Plasterboard"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/ceiling-tile",
+      "name": "Ceilings & walls – Ceiling tile",
+      "type": "Ceilings & walls",
+      "category": "Ceiling tile",
+      "description": "Used as a lay in suspended ceiling systems. Includes various ceiling tile types made from various materials including mineral wool, perlite, clay.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 7.95,
+          "average": 4.36,
+          "min": 1.3,
+          "max": 7.23
+        },
+        "per_kg": {
+          "default": 1.44,
+          "average": 0.772,
+          "min": 0.182,
+          "max": 1.31
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 5.66,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_tile"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/particleboard-wall-ceiling",
+      "name": "Ceilings & walls – Particleboard wall/ceiling",
+      "type": "Ceilings & walls",
+      "category": "Particleboard wall/ceiling",
+      "description": "Particleboard for walling or ceiling purposes (i.e. finished wall panel including coating).",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 663,
+          "average": 433,
+          "min": 177,
+          "max": 631
+        },
+        "per_kg": {
+          "default": 1.01,
+          "average": 0.662,
+          "min": 0.286,
+          "max": 0.959
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 1080,
+        "per_kg": 1.67
+      },
+      "mass_per_unit": 654,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "notes": "The NABERS rating tool will only include carbon storage where a material will be expected to last more than 20 years within the building and where it has been sourced from a sustainable forest.",
+      "reference": "NABERS technical workbook tab: Eng_Timber_Decorative_Pb"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/mdf",
+      "name": "Ceilings & walls – MDF",
+      "type": "Ceilings & walls",
+      "category": "MDF",
+      "description": "Medium density fibreboard (MDF) for decorative purposes (i.e. finished wall panel including coating).",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 1320,
+          "average": 815,
+          "min": 526,
+          "max": 1250
+        },
+        "per_kg": {
+          "default": 1.83,
+          "average": 1.13,
+          "min": 0.714,
+          "max": 1.74
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 1230,
+        "per_kg": 1.7
+      },
+      "mass_per_unit": 722,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": true
+      },
+      "reference": "NABERS technical workbook tab: Eng_Timber_MDF"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/fibre-cement-sheet",
+      "name": "Ceilings & walls – Fibre cement sheet",
+      "type": "Ceilings & walls",
+      "category": "Fibre cement sheet",
+      "description": "Board made from fibre cement including compressed sheet, flooring, cladding, lining and roofing boards. Thickness from 4 mm to 22 mm.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 48.2,
+          "average": 12.6,
+          "min": 4.5,
+          "max": 45.9
+        },
+        "per_kg": {
+          "default": 1.39,
+          "average": 0.882,
+          "min": 0.307,
+          "max": 1.32
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.0251,
+        "per_kg": 0.00216
+      },
+      "mass_per_unit": 14.2,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "notes": "Important to consider in the context of board thickness and size of sheet not cladding area (shape of sheet overlapping (i.e. when cladding) means area of sheet is more than area to be clad). Recommended to use kg CO2e/kg EF when thickness and mass is known.",
+      "reference": "NABERS technical workbook tab: Fibre_Cement"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/glass",
+      "name": "Ceilings & walls – Glass",
+      "type": "Ceilings & walls",
+      "category": "Glass",
+      "description": "Glass used in windows, doors, curtain wall purposes. Including single, double and triple glazing units.",
+      "declared_unit": "kg",
+      "gwp": {
+        "per_unit": {
+          "default": 2.38,
+          "average": 1.66,
+          "min": 1.1,
+          "max": 1.98
+        },
+        "per_kg": {
+          "default": 2.38,
+          "average": 1.66,
+          "min": 1.1,
+          "max": 1.98
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Glass"
+    },
+    {
+      "id": "nabers/pavers-tiles/concrete-paver-tile",
+      "name": "Pavers/tiles – Concrete paver/tile",
+      "type": "Pavers/tiles",
+      "category": "Concrete paver/tile",
+      "description": "Concrete brick, block and roof tiles i.e. cinder block or concrete finishing brick/tile used in masonry. Not including any core fill material or reinforcing.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 312,
+          "average": 157,
+          "min": -23.3,
+          "max": 284
+        },
+        "per_kg": {
+          "default": 0.312,
+          "average": 0.157,
+          "min": -0.0233,
+          "max": 0.284
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 5.2,
+        "per_kg": 0.0052
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "notes": "Not including any core fill material or reinforcing.",
+      "reference": "NABERS technical workbook tab: Concrete_bricks"
+    },
+    {
+      "id": "nabers/pavers-tiles/ceramic-paver-tile",
+      "name": "Pavers/tiles – Ceramic paver/tile",
+      "type": "Pavers/tiles",
+      "category": "Ceramic paver/tile",
+      "description": "Ceramic tiles (wall and floor) and pavers including porcelain tiles.",
+      "declared_unit": "kg",
+      "gwp": {
+        "per_unit": {
+          "default": 0.984,
+          "average": 0.594,
+          "min": 0.308,
+          "max": 0.82
+        },
+        "per_kg": {
+          "default": 0.984,
+          "average": 0.594,
+          "min": 0.308,
+          "max": 0.82
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Pavers_ceramic"
+    },
+    {
+      "id": "nabers/pavers-tiles/stone-paver-tile",
+      "name": "Pavers/tiles – Stone paver/tile",
+      "type": "Pavers/tiles",
+      "category": "Stone paver/tile",
+      "description": "Stone tiles (wall and floor) and pavers including porcelain tiles, represented by granite and limestone quarry operations and surface preparation with stabilisation as needed.",
+      "declared_unit": "t",
+      "gwp": {
+        "per_unit": {
+          "default": 542,
+          "average": 239,
+          "min": 67.1,
+          "max": 452
+        },
+        "per_kg": {
+          "default": 0.542,
+          "average": 0.239,
+          "min": 0.0671,
+          "max": 0.452
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1000,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Pavers_Stone"
+    },
+    {
+      "id": "nabers/floors/access-flooring",
+      "name": "Floors – Access flooring",
+      "type": "Floors",
+      "category": "Access flooring",
+      "description": "Access floor (raised floor) including pedestal, base, componentry. Excluding finish top layer.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 83.6,
+          "average": 39.7,
+          "min": 19,
+          "max": 76
+        },
+        "per_kg": {
+          "default": 1.68,
+          "average": 0.873,
+          "min": 0.306,
+          "max": 1.53
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 45.5,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Access_floor"
+    },
+    {
+      "id": "nabers/floors/carpet-flooring",
+      "name": "Floors – Carpet flooring",
+      "type": "Floors",
+      "category": "Carpet flooring",
+      "description": "Carpet for flooring including carpet tiles.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 34.2,
+          "average": 13.7,
+          "min": 4.1,
+          "max": 28.5
+        },
+        "per_kg": {
+          "default": 13.3,
+          "average": 4.18,
+          "min": 1.34,
+          "max": 11.1
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.0512,
+        "per_kg": 0.0127
+      },
+      "mass_per_unit": 3.27,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "notes": "Numerous styles of carpet piles and thickness",
+      "reference": "NABERS technical workbook tab: Carpet_flooring"
+    },
+    {
+      "id": "nabers/floors/vinyl-flooring",
+      "name": "Floors – Vinyl flooring",
+      "type": "Floors",
+      "category": "Vinyl flooring",
+      "description": "Vinyl flooring.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 37.8,
+          "average": 15.9,
+          "min": 5.63,
+          "max": 34.4
+        },
+        "per_kg": {
+          "default": 8.64,
+          "average": 3.12,
+          "min": 0.868,
+          "max": 7.85
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 5.1,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Vinyl_flooring"
+    },
+    {
+      "id": "nabers/floors/rubber-flooring",
+      "name": "Floors – Rubber flooring",
+      "type": "Floors",
+      "category": "Rubber flooring",
+      "description": "Rubber flooring.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 19.5,
+          "average": 8.69,
+          "min": 0.378,
+          "max": 16.2
+        },
+        "per_kg": {
+          "default": 10.2,
+          "average": 3.94,
+          "min": 0.43,
+          "max": 8.54
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2.2,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Rubber_flooring"
+    },
+    {
+      "id": "nabers/floors/timber-flooring",
+      "name": "Floors – Timber flooring",
+      "type": "Floors",
+      "category": "Timber flooring",
+      "description": "Hardwood timber. Includes treated, untreated, dressed, and sawn products.",
+      "declared_unit": "m3",
+      "gwp": {
+        "per_unit": {
+          "default": 591,
+          "average": 347,
+          "min": 104,
+          "max": 563
+        },
+        "per_kg": {
+          "default": 0.804,
+          "average": 0.466,
+          "min": 0.126,
+          "max": 0.765
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 1170,
+        "per_kg": 1.54
+      },
+      "mass_per_unit": 744,
+      "data_quality": {
+        "rating": "Tier 2",
+        "uncertainty_factor": 1.05,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Timber_hardwood"
+    },
+    {
+      "id": "nabers/floors/laminate-flooring",
+      "name": "Floors – Laminate flooring",
+      "type": "Floors",
+      "category": "Laminate flooring",
+      "description": "Laminate flooring.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 5.69,
+          "average": 3.71,
+          "min": 2.67,
+          "max": 4.74
+        },
+        "per_kg": {
+          "default": 0.814,
+          "average": 0.531,
+          "min": 0.384,
+          "max": 0.679
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 6.98,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Laminate_flooring"
+    },
+    {
+      "id": "nabers/floors/hybrid-flooring",
+      "name": "Floors – Hybrid flooring",
+      "type": "Floors",
+      "category": "Hybrid flooring",
+      "description": "Hybrid flooring.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 15.6,
+          "average": 13,
+          "min": 13,
+          "max": 13
+        },
+        "per_kg": {
+          "default": 1.82,
+          "average": 1.52,
+          "min": 1.52,
+          "max": 1.52
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 8.6,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Hybrid_flooring"
+    },
+    {
+      "id": "nabers/floors/linoleum-flooring",
+      "name": "Floors – Linoleum flooring",
+      "type": "Floors",
+      "category": "Linoleum flooring",
+      "description": "Linoleum flooring - made from various materials.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 3.99,
+          "average": 3.61,
+          "min": 3.6,
+          "max": 3.63
+        },
+        "per_kg": {
+          "default": 1.72,
+          "average": 1.34,
+          "min": 1.23,
+          "max": 1.56
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 2.69,
+      "data_quality": {
+        "rating": "Tier 3",
+        "uncertainty_factor": 1.1,
+        "weighted_average": false
+      },
+      "notes": "The NABERS rating tool will only include carbon storage where a material will be expected to last more than 20 years within the building and where it has been sourced from a sustainable forest.",
+      "reference": "NABERS technical workbook tab: Linoleum_flooring"
+    },
+    {
+      "id": "nabers/floors/epoxy-flooring",
+      "name": "Floors – Epoxy flooring",
+      "type": "Floors",
+      "category": "Epoxy flooring",
+      "description": "Epoxy flooring - for use on concrete flooring or similar.",
+      "declared_unit": "kg",
+      "gwp": {
+        "per_unit": {
+          "default": 3.84,
+          "average": 2.8,
+          "min": 2.45,
+          "max": 3.2
+        },
+        "per_kg": {
+          "default": 3.84,
+          "average": 2.8,
+          "min": 2.45,
+          "max": 3.2
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Epoxy_flooring"
+    },
+    {
+      "id": "nabers/roller-doors/roller-doors",
+      "name": "Roller doors",
+      "type": "Roller doors",
+      "category": "Roller doors",
+      "description": "Roller door (i.e. sectional door or garage door) including all elements steel, electrical drives etc.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 132,
+          "average": 103,
+          "min": 96.7,
+          "max": 110
+        },
+        "per_kg": {
+          "default": 5.67,
+          "average": 3.99,
+          "min": 3.26,
+          "max": 4.72
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 25.9,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Roller_Door"
+    },
+    {
+      "id": "nabers/windows-and-doors/window-aluminium-frame-generic",
+      "name": "Windows & doors – Window - aluminium frame - generic",
+      "type": "Windows & doors",
+      "category": "Window - aluminium frame - generic",
+      "description": "Represents a generic window or door as named in the material category. Includes key component materials. Assume double glazing for all except the revolving door. Square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 267,
+          "average": 159,
+          "min": 50.3,
+          "max": 267
+        },
+        "per_kg": {
+          "default": 11.6,
+          "average": 6.92,
+          "min": 2.19,
+          "max": 11.6
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 23,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Window_doors_generic"
+    },
+    {
+      "id": "nabers/windows-and-doors/window-timber-frame-generic",
+      "name": "Windows & doors – Window - timber frame - generic",
+      "type": "Windows & doors",
+      "category": "Window - timber frame - generic",
+      "description": "Represents a generic window or door as named in the material category. Includes key component materials. Assume double glazing for all except the revolving door. Square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 89.8,
+          "average": 61,
+          "min": 38.4,
+          "max": 89.8
+        },
+        "per_kg": {
+          "default": 2.45,
+          "average": 1.67,
+          "min": 1.05,
+          "max": 2.45
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 14.9,
+        "per_kg": 0.408
+      },
+      "mass_per_unit": 36.6,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Window_doors_generic"
+    },
+    {
+      "id": "nabers/windows-and-doors/door-timber-with-glazing-generic",
+      "name": "Windows & doors – Door - timber with glazing - generic",
+      "type": "Windows & doors",
+      "category": "Door - timber with glazing - generic",
+      "description": "Represents a generic window or door as named in the material category. Includes key component materials. Assume double glazing for all except the revolving door. Square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 82.4,
+          "average": 57.3,
+          "min": 36.8,
+          "max": 82.4
+        },
+        "per_kg": {
+          "default": 1.94,
+          "average": 1.35,
+          "min": 0.869,
+          "max": 1.94
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 26.1,
+        "per_kg": 0.616
+      },
+      "mass_per_unit": 42.4,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Window_doors_generic"
+    },
+    {
+      "id": "nabers/windows-and-doors/door-steel-with-glazing-generic",
+      "name": "Windows & doors – Door - steel with glazing - generic",
+      "type": "Windows & doors",
+      "category": "Door - steel with glazing - generic",
+      "description": "Represents a generic window or door as named in the material category. Includes key component materials. Assume double glazing for all except the revolving door. Square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 190,
+          "average": 138,
+          "min": 116,
+          "max": 190
+        },
+        "per_kg": {
+          "default": 3.67,
+          "average": 2.67,
+          "min": 2.24,
+          "max": 3.67
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 51.7,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Window_doors_generic"
+    },
+    {
+      "id": "nabers/windows-and-doors/door-fully-glazed-minor-aluminium-frame-generic",
+      "name": "Windows & doors – Door - fully glazed - minor aluminium frame - generic",
+      "type": "Windows & doors",
+      "category": "Door - fully glazed - minor aluminium frame - generic",
+      "description": "Represents a generic window or door as named in the material category. Includes key component materials. Assume double glazing for all except the revolving door. Square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 333,
+          "average": 205,
+          "min": 77.6,
+          "max": 333
+        },
+        "per_kg": {
+          "default": 7.56,
+          "average": 4.67,
+          "min": 1.76,
+          "max": 7.56
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 44,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Window_doors_generic"
+    },
+    {
+      "id": "nabers/windows-and-doors/door-aluminium-with-glazing-generic",
+      "name": "Windows & doors – Door - aluminium with glazing - generic",
+      "type": "Windows & doors",
+      "category": "Door - aluminium with glazing - generic",
+      "description": "Represents a generic window or door as named in the material category. Includes key component materials. Assume double glazing for all except the revolving door. Square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 414,
+          "average": 244,
+          "min": 68.2,
+          "max": 414
+        },
+        "per_kg": {
+          "default": 14.2,
+          "average": 8.4,
+          "min": 2.34,
+          "max": 14.2
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 29.1,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Window_doors_generic"
+    },
+    {
+      "id": "nabers/windows-and-doors/door-timber-solid-generic",
+      "name": "Windows & doors – Door - timber solid - generic",
+      "type": "Windows & doors",
+      "category": "Door - timber solid - generic",
+      "description": "Represents a generic window or door as named in the material category. Includes key component materials. Assume double glazing for all except the revolving door. Square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 117,
+          "average": 83.1,
+          "min": 62.6,
+          "max": 117
+        },
+        "per_kg": {
+          "default": 1.89,
+          "average": 1.34,
+          "min": 1.01,
+          "max": 1.89
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 62.4,
+        "per_kg": 1.01
+      },
+      "mass_per_unit": 62,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Window_doors_generic"
+    },
+    {
+      "id": "nabers/windows-and-doors/door-steel-solid-generic",
+      "name": "Windows & doors – Door - steel solid - generic",
+      "type": "Windows & doors",
+      "category": "Door - steel solid - generic",
+      "description": "Represents a generic window or door as named in the material category. Includes key component materials. Assume double glazing for all except the revolving door. Square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 399,
+          "average": 299,
+          "min": 271,
+          "max": 399
+        },
+        "per_kg": {
+          "default": 4.07,
+          "average": 3.05,
+          "min": 2.77,
+          "max": 4.07
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 98,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Window_doors_generic"
+    },
+    {
+      "id": "nabers/windows-and-doors/revolving-door-glass-aluminium-steel-generic",
+      "name": "Windows & doors – Revolving door - glass, aluminium, steel - generic",
+      "type": "Windows & doors",
+      "category": "Revolving door - glass, aluminium, steel - generic",
+      "description": "Represents a generic window or door as named in the material category. Includes key component materials. Assume double glazing for all except the revolving door. Square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 1670,
+          "average": 1010,
+          "min": 361,
+          "max": 1670
+        },
+        "per_kg": {
+          "default": 10.2,
+          "average": 6.18,
+          "min": 2.2,
+          "max": 10.2
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 23.8,
+        "per_kg": 0.145
+      },
+      "mass_per_unit": 164,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Window_doors_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/wall-system-steel-frame-1-side-plasterboard-92mm-stud",
+      "name": "Ceilings & walls – Wall system steel frame - 1 side plasterboard (92mm stud)",
+      "type": "Ceilings & walls",
+      "category": "Wall system steel frame - 1 side plasterboard (92mm stud)",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 15.2,
+          "average": 10.6,
+          "min": 8.31,
+          "max": 15.2
+        },
+        "per_kg": {
+          "default": 1.04,
+          "average": 0.723,
+          "min": 0.567,
+          "max": 1.04
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.483,
+        "per_kg": 0.033
+      },
+      "mass_per_unit": 14.7,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/wall-system-steel-frame-2-sides-plasterboard-92mm-stud",
+      "name": "Ceilings & walls – Wall system steel frame - 2 sides plasterboard (92mm stud)",
+      "type": "Ceilings & walls",
+      "category": "Wall system steel frame - 2 sides plasterboard (92mm stud)",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 21.2,
+          "average": 14.4,
+          "min": 10.5,
+          "max": 21.2
+        },
+        "per_kg": {
+          "default": 0.784,
+          "average": 0.532,
+          "min": 0.387,
+          "max": 0.784
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.966,
+        "per_kg": 0.0357
+      },
+      "mass_per_unit": 27.1,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/wall-system-steel-frame-2-sides-plasterboard-150-mm-stud",
+      "name": "Ceilings & walls – Wall system steel frame - 2 sides plasterboard (150 mm stud)",
+      "type": "Ceilings & walls",
+      "category": "Wall system steel frame - 2 sides plasterboard (150 mm stud)",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 27,
+          "average": 18.7,
+          "min": 14.3,
+          "max": 27
+        },
+        "per_kg": {
+          "default": 0.947,
+          "average": 0.656,
+          "min": 0.504,
+          "max": 0.947
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.966,
+        "per_kg": 0.0339
+      },
+      "mass_per_unit": 28.5,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/wall-system-steel-frame-1-side-plasterboard-150-mm-stud",
+      "name": "Ceilings & walls – Wall system steel frame - 1 side plasterboard (150 mm stud)",
+      "type": "Ceilings & walls",
+      "category": "Wall system steel frame - 1 side plasterboard (150 mm stud)",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 20.9,
+          "average": 14.9,
+          "min": 12.2,
+          "max": 20.9
+        },
+        "per_kg": {
+          "default": 1.3,
+          "average": 0.925,
+          "min": 0.758,
+          "max": 1.3
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.483,
+        "per_kg": 0.0301
+      },
+      "mass_per_unit": 16.1,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/wall-system-timber-frame-2-sides-plasterboard",
+      "name": "Ceilings & walls – Wall system timber frame - 2 sides plasterboard",
+      "type": "Ceilings & walls",
+      "category": "Wall system timber frame - 2 sides plasterboard",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 15.8,
+          "average": 9.44,
+          "min": 4.72,
+          "max": 15.8
+        },
+        "per_kg": {
+          "default": 0.528,
+          "average": 0.315,
+          "min": 0.157,
+          "max": 0.528
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 9.33,
+        "per_kg": 0.312
+      },
+      "mass_per_unit": 30,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/wall-system-timber-frame-1-side-plasterboard",
+      "name": "Ceilings & walls – Wall system timber frame - 1 side plasterboard",
+      "type": "Ceilings & walls",
+      "category": "Wall system timber frame - 1 side plasterboard",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 9.78,
+          "average": 5.63,
+          "min": 2.55,
+          "max": 9.78
+        },
+        "per_kg": {
+          "default": 0.557,
+          "average": 0.321,
+          "min": 0.145,
+          "max": 0.557
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 8.85,
+        "per_kg": 0.504
+      },
+      "mass_per_unit": 17.6,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/aac-and-steel-based-system-generic",
+      "name": "Ceilings & walls – AAC and steel based system - generic",
+      "type": "Ceilings & walls",
+      "category": "AAC and steel based system - generic",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 63.4,
+          "average": 45.6,
+          "min": 39.2,
+          "max": 63.4
+        },
+        "per_kg": {
+          "default": 0.966,
+          "average": 0.695,
+          "min": 0.597,
+          "max": 0.966
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 65.6,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/ceiling-system-steel-frame-suspended-plasterboard",
+      "name": "Ceilings & walls – Ceiling system steel frame suspended (plasterboard)",
+      "type": "Ceilings & walls",
+      "category": "Ceiling system steel frame suspended (plasterboard)",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 10.9,
+          "average": 7.42,
+          "min": 5.44,
+          "max": 10.9
+        },
+        "per_kg": {
+          "default": 0.802,
+          "average": 0.546,
+          "min": 0.4,
+          "max": 0.802
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.483,
+        "per_kg": 0.0355
+      },
+      "mass_per_unit": 13.6,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/ceiling-system-steel-frame-suspended-fibre-cement",
+      "name": "Ceilings & walls – Ceiling system steel frame suspended (fibre cement)",
+      "type": "Ceilings & walls",
+      "category": "Ceiling system steel frame suspended (fibre cement)",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 19.9,
+          "average": 13.1,
+          "min": 6.59,
+          "max": 19.9
+        },
+        "per_kg": {
+          "default": 1.66,
+          "average": 1.1,
+          "min": 0.549,
+          "max": 1.66
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0.0234,
+        "per_kg": 0.00195
+      },
+      "mass_per_unit": 12,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/ceiling-system-steel-frame-suspended-mineral-tile",
+      "name": "Ceilings & walls – Ceiling system steel frame suspended (mineral tile)",
+      "type": "Ceilings & walls",
+      "category": "Ceiling system steel frame suspended (mineral tile)",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 12.2,
+          "average": 7.55,
+          "min": 4.2,
+          "max": 12.2
+        },
+        "per_kg": {
+          "default": 1.94,
+          "average": 1.2,
+          "min": 0.666,
+          "max": 1.94
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 6.3,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/ceilings-and-walls/ceiling-system-aluminum-frame-suspended-powder-coated-aluminium",
+      "name": "Ceilings & walls – Ceiling system aluminum frame suspended (powder coated aluminium)",
+      "type": "Ceilings & walls",
+      "category": "Ceiling system aluminum frame suspended (powder coated aluminium)",
+      "description": "Represents a generic wall or ceiling system as named in the material category. Includes framing and sheeting.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 259,
+          "average": 148,
+          "min": 41.7,
+          "max": 259
+        },
+        "per_kg": {
+          "default": 32,
+          "average": 18.2,
+          "min": 5.15,
+          "max": 32
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 8.1,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Ceiling_Wall_generic"
+    },
+    {
+      "id": "nabers/curtain-wall/aluminium-unitised-type-1-100-pct-dgu-8t-16-44-2",
+      "name": "Curtain wall – Aluminium unitised type 1: 100% DGU 8T-16-44.2",
+      "type": "Curtain wall",
+      "category": "Aluminium unitised type 1: 100% DGU 8T-16-44.2",
+      "description": "Represents a generic curtain wall as named in the material category. Includes glass, framing, spandrel/cladding material in one square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 435,
+          "average": 264,
+          "min": 110,
+          "max": 435
+        },
+        "per_kg": {
+          "default": 8.56,
+          "average": 5.19,
+          "min": 2.16,
+          "max": 8.56
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 50.8,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Represents a system assembled off-site",
+      "reference": "NABERS technical workbook tab: Curtain_wall"
+    },
+    {
+      "id": "nabers/curtain-wall/aluminium-unitised-type-2-aluminium-cladding-50-pct-dgu-8t-16-44-2",
+      "name": "Curtain wall – Aluminium unitised type 2: aluminium cladding, 50% DGU 8T-16-44.2",
+      "type": "Curtain wall",
+      "category": "Aluminium unitised type 2: aluminium cladding, 50% DGU 8T-16-44.2",
+      "description": "Represents a generic curtain wall as named in the material category. Includes glass, framing, spandrel/cladding material in one square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 656,
+          "average": 382,
+          "min": 129,
+          "max": 656
+        },
+        "per_kg": {
+          "default": 16.9,
+          "average": 9.88,
+          "min": 3.33,
+          "max": 16.9
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 38.7,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Represents a system assembled off-site",
+      "reference": "NABERS technical workbook tab: Curtain_wall"
+    },
+    {
+      "id": "nabers/curtain-wall/aluminium-unitised-type-3-aluminium-cladding-with-vertical-fins-50-pct-dgu-8t-16-44-2",
+      "name": "Curtain wall – Aluminium unitised type 3: aluminium cladding with vertical fins, 50% DGU 8T-16-44.2",
+      "type": "Curtain wall",
+      "category": "Aluminium unitised type 3: aluminium cladding with vertical fins, 50% DGU 8T-16-44.2",
+      "description": "Represents a generic curtain wall as named in the material category. Includes glass, framing, spandrel/cladding material in one square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 877,
+          "average": 509,
+          "min": 167,
+          "max": 877
+        },
+        "per_kg": {
+          "default": 19.1,
+          "average": 11.1,
+          "min": 3.65,
+          "max": 19.1
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 45.8,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Represents a system assembled off-site",
+      "reference": "NABERS technical workbook tab: Curtain_wall"
+    },
+    {
+      "id": "nabers/curtain-wall/aluminium-unitised-type-4-aluminium-cladding-50-pct-tgu-8t-16-6-16-44-2",
+      "name": "Curtain wall – Aluminium unitised type 4: aluminium cladding, 50% TGU 8T-16-6-16-44.2",
+      "type": "Curtain wall",
+      "category": "Aluminium unitised type 4: aluminium cladding, 50% TGU 8T-16-6-16-44.2",
+      "description": "Represents a generic curtain wall as named in the material category. Includes glass, framing, spandrel/cladding material in one square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 664,
+          "average": 390,
+          "min": 138,
+          "max": 664
+        },
+        "per_kg": {
+          "default": 14.3,
+          "average": 8.4,
+          "min": 2.97,
+          "max": 14.3
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 46.4,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Represents a system assembled off-site",
+      "reference": "NABERS technical workbook tab: Curtain_wall"
+    },
+    {
+      "id": "nabers/curtain-wall/aluminium-unitised-type-5-insulated-shadow-box-50-pct-dgu-8t-16-44-2",
+      "name": "Curtain wall – Aluminium unitised type 5: insulated shadow box, 50% DGU 8T-16-44.2",
+      "type": "Curtain wall",
+      "category": "Aluminium unitised type 5: insulated shadow box, 50% DGU 8T-16-44.2",
+      "description": "Represents a generic curtain wall as named in the material category. Includes glass, framing, spandrel/cladding material in one square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 572,
+          "average": 342,
+          "min": 133,
+          "max": 572
+        },
+        "per_kg": {
+          "default": 10.5,
+          "average": 6.27,
+          "min": 2.43,
+          "max": 10.5
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 54.5,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Represents a system assembled off-site",
+      "reference": "NABERS technical workbook tab: Curtain_wall"
+    },
+    {
+      "id": "nabers/curtain-wall/aluminium-unitised-type-6-grc-cladding-50-pct-dgu-8t-16-44-2",
+      "name": "Curtain wall – Aluminium unitised type 6: GRC cladding, 50% DGU 8T-16-44.2",
+      "type": "Curtain wall",
+      "category": "Aluminium unitised type 6: GRC cladding, 50% DGU 8T-16-44.2",
+      "description": "Represents a generic curtain wall as named in the material category. Includes glass, framing, spandrel/cladding material in one square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 766,
+          "average": 448,
+          "min": 158,
+          "max": 766
+        },
+        "per_kg": {
+          "default": 11.2,
+          "average": 6.57,
+          "min": 2.31,
+          "max": 11.2
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 68.2,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Represents a system assembled off-site",
+      "reference": "NABERS technical workbook tab: Curtain_wall"
+    },
+    {
+      "id": "nabers/curtain-wall/aluminium-unitised-type-7-opaque-panel-100-pct-aluminium-cladding",
+      "name": "Curtain wall – Aluminium unitised type 7: opaque panel, 100% aluminium cladding",
+      "type": "Curtain wall",
+      "category": "Aluminium unitised type 7: opaque panel, 100% aluminium cladding",
+      "description": "Represents a generic curtain wall as named in the material category. Includes glass, framing, spandrel/cladding material in one square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 1190,
+          "average": 680,
+          "min": 199,
+          "max": 1190
+        },
+        "per_kg": {
+          "default": 33.6,
+          "average": 19.2,
+          "min": 5.62,
+          "max": 33.6
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 35.4,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Represents a system assembled off-site",
+      "reference": "NABERS technical workbook tab: Curtain_wall"
+    },
+    {
+      "id": "nabers/curtain-wall/double-skin-type-1-deep-cavity-aluminium-facade-100-pct-single-plus-dgu-66-2-plus-8t-16-44-2",
+      "name": "Curtain wall – Double skin type 1: deep cavity aluminium façade, 100% single + DGU 66.2 + 8T-16-44.2",
+      "type": "Curtain wall",
+      "category": "Double skin type 1: deep cavity aluminium façade, 100% single + DGU 66.2 + 8T-16-44.2",
+      "description": "Represents a generic curtain wall as named in the material category. Includes glass, framing, spandrel/cladding material in one square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 1300,
+          "average": 802,
+          "min": 363,
+          "max": 1300
+        },
+        "per_kg": {
+          "default": 9.7,
+          "average": 5.96,
+          "min": 2.7,
+          "max": 9.7
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 135,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Represents a system assembled off-site",
+      "reference": "NABERS technical workbook tab: Curtain_wall"
+    },
+    {
+      "id": "nabers/curtain-wall/double-skin-type-2-narrow-cavity-aluminium-facade-100-pct-single-plus-dgu-66-2-plus-8t-16-44-2",
+      "name": "Curtain wall – Double skin type 2: narrow cavity aluminium façade, 100% single + DGU 66.2 + 8T-16-44.2",
+      "type": "Curtain wall",
+      "category": "Double skin type 2: narrow cavity aluminium façade, 100% single + DGU 66.2 + 8T-16-44.2",
+      "description": "Represents a generic curtain wall as named in the material category. Includes glass, framing, spandrel/cladding material in one square meter rate.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 674,
+          "average": 412,
+          "min": 179,
+          "max": 674
+        },
+        "per_kg": {
+          "default": 7.74,
+          "average": 4.73,
+          "min": 2.06,
+          "max": 7.74
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 87,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Represents a system assembled off-site",
+      "reference": "NABERS technical workbook tab: Curtain_wall"
+    },
+    {
+      "id": "nabers/lifts/category-5-6-for-high-rise-buildings-over-10-floors",
+      "name": "Lifts – Category 5, 6 for high rise buildings (>10 floors)",
+      "type": "Lifts",
+      "category": "Category 5, 6 for high rise buildings (>10 floors)",
+      "description": "Lift (elevator) classified as category 5 and 6 from ISO 25745. Typically used in high use environments, shopping centres, high-rise commercial.residential (10+ floors). Includes all elements of a lift installation i.e. lift cars, fittings, finishes, drive elements, electronics, guide rails, counterweights, ropes etc.",
+      "declared_unit": "unit",
+      "gwp": {
+        "per_unit": {
+          "default": 311000,
+          "average": 167000,
+          "min": 99900,
+          "max": 259000
+        },
+        "per_kg": {
+          "default": 6.72,
+          "average": 3.51,
+          "min": 2.2,
+          "max": 5.6
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 47400,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Lift_Cat5_6"
+    },
+    {
+      "id": "nabers/lifts/category-3-4-for-medium-rise-buildings-4-10-floors",
+      "name": "Lifts – Category 3, 4 for medium rise buildings (4-10 floors)",
+      "type": "Lifts",
+      "category": "Category 3, 4 for medium rise buildings (4-10 floors)",
+      "description": "Lift (elevator) classified as category 3 and 4 from ISO 25745. Typically used in medium rise (4-10 floor). Includes all elements of a lift installation i.e. lift cars, fittings, finishes, drive elements, electronics, guide rails, counterweights, ropes etc.",
+      "declared_unit": "unit",
+      "gwp": {
+        "per_unit": {
+          "default": 141000,
+          "average": 41500,
+          "min": 4490,
+          "max": 117000
+        },
+        "per_kg": {
+          "default": 6.03,
+          "average": 2.97,
+          "min": 1.92,
+          "max": 5.02
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 14000,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Lift_Cat3_4"
+    },
+    {
+      "id": "nabers/lifts/category-1-2-for-low-rise-buildings-under-4-floors",
+      "name": "Lifts – Category 1, 2 for low rise buildings (<4 floors)",
+      "type": "Lifts",
+      "category": "Category 1, 2 for low rise buildings (<4 floors)",
+      "description": "Lift (elevator) classified as category 1 and 2 from ISO 25745. Typically used in low rise (less 4 floors) building. Includes all elements of a lift installation i.e. lift cars, fittings, finishes, drive elements, electronics, guide rails, counterweights, ropes etc.",
+      "declared_unit": "unit",
+      "gwp": {
+        "per_unit": {
+          "default": 34600,
+          "average": 14200,
+          "min": 4500,
+          "max": 28800
+        },
+        "per_kg": {
+          "default": 4.67,
+          "average": 2.99,
+          "min": 1.93,
+          "max": 3.89
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 4740,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Lift_Cat1_2"
+    },
+    {
+      "id": "nabers/escalator/escalator",
+      "name": "Escalator",
+      "type": "Escalator",
+      "category": "Escalator",
+      "description": "Escalator/travelator. Including all componentry (i.e. truss, stairs, rails and balustrade, drive train etc.)",
+      "declared_unit": "unit",
+      "gwp": {
+        "per_unit": {
+          "default": 142000,
+          "average": 50500,
+          "min": 20300,
+          "max": 118000
+        },
+        "per_kg": {
+          "default": 7.55,
+          "average": 5.27,
+          "min": 3.32,
+          "max": 6.29
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 9580,
+      "data_quality": {
+        "rating": "Tier 4",
+        "uncertainty_factor": 1.2,
+        "weighted_average": false
+      },
+      "reference": "NABERS technical workbook tab: Escalator"
+    },
+    {
+      "id": "nabers/mechanical-electrical-and-plumbing-mep/low-or-mid-rise-office-hotel-or-retail-building-max-10-floors",
+      "name": "Mechanical, electrical, and plumbing (MEP) – Low or mid rise office, hotel or retail building (≤10 floors)",
+      "type": "Mechanical, electrical, and plumbing (MEP)",
+      "category": "Low or mid rise office, hotel or retail building (≤10 floors)",
+      "description": "Determination of a generic buildings services rate as named in the material category. Includes mechanical, electrical and heating, ventilation and air conditioning.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 67,
+          "average": 55.3,
+          "min": 41.3,
+          "max": 67
+        },
+        "per_kg": {
+          "default": 3.11,
+          "average": 2.95,
+          "min": 2.77,
+          "max": 3.11
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 18.8,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Building services includes electrical, mechanical and plumbing services in a building. It excludes transportation services i.e. lifts and escalators. It does not include use phase of these services i.e. electricity consumption of lighting of the building or leakage of refrigerants.\n\nCategories were defined during industry consultation. EFs are based on detailed study conducted by Carbon Leadership Forum (CLF). The study is limited to expert agreed commercial residential buildings in America's north west.\n\nIn the CLF report, data were taken from a sample of 16 buildings. Please see the table starting in cell N15. Buildings were regrouped into the NABERS building types. This range of data makes it possible to calculate a min/max/average.",
+      "reference": "NABERS technical workbook tab: Building_services"
+    },
+    {
+      "id": "nabers/mechanical-electrical-and-plumbing-mep/residential-building",
+      "name": "Mechanical, electrical, and plumbing (MEP) – Residential building",
+      "type": "Mechanical, electrical, and plumbing (MEP)",
+      "category": "Residential building",
+      "description": "Determination of a generic buildings services rate as named in the material category. Includes mechanical, electrical and heating, ventilation and air conditioning.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 57.4,
+          "average": 46.8,
+          "min": 41.2,
+          "max": 57.4
+        },
+        "per_kg": {
+          "default": 2.69,
+          "average": 2.26,
+          "min": 2.26,
+          "max": 2.69
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 20.7,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Building services includes electrical, mechanical and plumbing services in a building. It excludes transportation services i.e. lifts and escalators. It does not include use phase of these services i.e. electricity consumption of lighting of the building or leakage of refrigerants.\n\nCategories were defined during industry consultation. EFs are based on detailed study conducted by Carbon Leadership Forum (CLF). The study is limited to expert agreed commercial residential buildings in America's north west.\n\nIn the CLF report, data were taken from a sample of 16 buildings. Please see the table starting in cell N15. Buildings were regrouped into the NABERS building types. This range of data makes it possible to calculate a min/max/average.",
+      "reference": "NABERS technical workbook tab: Building_services"
+    },
+    {
+      "id": "nabers/mechanical-electrical-and-plumbing-mep/warehouse-or-industrial-building",
+      "name": "Mechanical, electrical, and plumbing (MEP) – Warehouse or industrial building",
+      "type": "Mechanical, electrical, and plumbing (MEP)",
+      "category": "Warehouse or industrial building",
+      "description": "Determination of a generic buildings services rate as named in the material category. Includes mechanical, electrical and heating, ventilation and air conditioning.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 13.4,
+          "average": 12.6,
+          "min": 11.8,
+          "max": 13.4
+        },
+        "per_kg": {
+          "default": 2.77,
+          "average": 2.18,
+          "min": 1.59,
+          "max": 2.77
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 5.77,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Building services includes electrical, mechanical and plumbing services in a building. It excludes transportation services i.e. lifts and escalators. It does not include use phase of these services i.e. electricity consumption of lighting of the building or leakage of refrigerants.\n\nCategories were defined during industry consultation. EFs are based on detailed study conducted by Carbon Leadership Forum (CLF). The study is limited to expert agreed commercial residential buildings in America's north west.\n\nIn the CLF report, data were taken from a sample of 16 buildings. Please see the table starting in cell N15. Buildings were regrouped into the NABERS building types. This range of data makes it possible to calculate a min/max/average.",
+      "reference": "NABERS technical workbook tab: Building_services"
+    },
+    {
+      "id": "nabers/mechanical-electrical-and-plumbing-mep/high-rise-office-hotel-or-retail-building-over-10-floors",
+      "name": "Mechanical, electrical, and plumbing (MEP) – High rise office, hotel or retail building (>10 floors)",
+      "type": "Mechanical, electrical, and plumbing (MEP)",
+      "category": "High rise office, hotel or retail building (>10 floors)",
+      "description": "Determination of a generic buildings services rate as named in the material category. Includes mechanical, electrical and heating, ventilation and air conditioning.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 74.8,
+          "average": 62.6,
+          "min": 48.9,
+          "max": 74.8
+        },
+        "per_kg": {
+          "default": 3.88,
+          "average": 3.24,
+          "min": 2.88,
+          "max": 3.88
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 19.3,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Building services includes electrical, mechanical and plumbing services in a building. It excludes transportation services i.e. lifts and escalators. It does not include use phase of these services i.e. electricity consumption of lighting of the building or leakage of refrigerants.\n\nCategories were defined during industry consultation. EFs are based on detailed study conducted by Carbon Leadership Forum (CLF). The study is limited to expert agreed commercial residential buildings in America's north west.\n\nIn the CLF report, data were taken from a sample of 16 buildings. Please see the table starting in cell N15. Buildings were regrouped into the NABERS building types. This range of data makes it possible to calculate a min/max/average.",
+      "reference": "NABERS technical workbook tab: Building_services"
+    },
+    {
+      "id": "nabers/mechanical-electrical-and-plumbing-mep/hospital-or-high-services-intensity-building",
+      "name": "Mechanical, electrical, and plumbing (MEP) – Hospital or high services intensity building",
+      "type": "Mechanical, electrical, and plumbing (MEP)",
+      "category": "Hospital or high services intensity building",
+      "description": "Determination of a generic buildings services rate as named in the material category. Includes mechanical, electrical and heating, ventilation and air conditioning.",
+      "declared_unit": "m2",
+      "gwp": {
+        "per_unit": {
+          "default": 74.8,
+          "average": 66,
+          "min": 55.1,
+          "max": 74.8
+        },
+        "per_kg": {
+          "default": 3.95,
+          "average": 3.29,
+          "min": 2.91,
+          "max": 3.95
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 20.1,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "Building services includes electrical, mechanical and plumbing services in a building. It excludes transportation services i.e. lifts and escalators. It does not include use phase of these services i.e. electricity consumption of lighting of the building or leakage of refrigerants.\n\nCategories were defined during industry consultation. EFs are based on detailed study conducted by Carbon Leadership Forum (CLF). The study is limited to expert agreed commercial residential buildings in America's north west.\n\nIn the CLF report, data were taken from a sample of 16 buildings. Please see the table starting in cell N15. Buildings were regrouped into the NABERS building types. This range of data makes it possible to calculate a min/max/average.",
+      "reference": "NABERS technical workbook tab: Building_services"
+    },
+    {
+      "id": "nabers/other/other",
+      "name": "Other",
+      "type": "Other",
+      "category": "Other",
+      "description": "Other/miscellaneous material",
+      "declared_unit": "kg",
+      "gwp": {
+        "per_unit": {
+          "default": 4.83,
+          "average": 3,
+          "min": 1.23,
+          "max": 4.83
+        },
+        "per_kg": {
+          "default": 4.83,
+          "average": 3,
+          "min": 1.23,
+          "max": 4.83
+        }
+      },
+      "carbon_storage": {
+        "per_unit": 0,
+        "per_kg": 0
+      },
+      "mass_per_unit": 1,
+      "data_quality": {
+        "rating": "Untiered",
+        "uncertainty_factor": 1,
+        "weighted_average": false
+      },
+      "notes": "This emission factor is used in a NABERS Embodied Carbon rating when there is a product type that has no default emission factor, and no information available to more accurately estimate emissions.",
+      "reference": "NABERS technical workbook tab: Other"
+    }
+  ]
+}

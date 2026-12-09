@@ -1,0 +1,8 @@
+{
+  "description": "Embodied carbon factor database. Sources load in this order; a factor id that appears again in a later source replaces the earlier one.",
+  "schema": "schema.json",
+  "sources": [
+    "nabers-2026.3.json",
+    "custom.json"
+  ]
+}
