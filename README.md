@@ -1,4 +1,4 @@
-# Rapid Carbon Calculator — Massing
+# Rapid Carbon Calculator
 
 A minimal browser app for parametric building massing. It uses the
 [Chili3D](https://github.com/xiangechen/chili3d) geometry kernel (OpenCascade
