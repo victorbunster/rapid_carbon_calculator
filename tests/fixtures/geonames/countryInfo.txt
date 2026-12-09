@@ -1,0 +1,13 @@
+AU	AUS	036	AS	Australia	Canberra	7686850	27614411	OC	.au	AUD	Dollar	61	####	^(\d{4})$	en-AU	2077456		
+BE	BEL	056	BE	Belgium	Brussels	30510	11941781	EU	.be	EUR	Euro	32	####	^(\d{4})$	nl-BE,fr-BE,de-BE	2802361	DE,NL,LU,FR	
+BO	BOL	068	BL	Bolivia	Sucre	1098580	12581843	SA	.bo	BOB	Boliviano	591			es-BO,qu,ay	3923057	PE,CL,PY,BR,AR	
+BR	BRA	076	BR	Brazil	Brasilia	8511965	212812405	SA	.br	BRL	Real	55	#####-###	^\d{5}-\d{3}$	pt-BR,es,en,fr	3469034	SR,PE,BO,UY,GY,PY,GF,VE,CO,AR	
+CH	CHE	756	SZ	Switzerland	Bern	41290	9092436	EU	.ch	CHF	Franc	41	####	^(\d{4})$	de-CH,fr-CH,it-CH,rm	2658434	DE,IT,LI,FR,AT	
+DE	DEU	276	GM	Germany	Berlin	357021	83491249	EU	.de	EUR	Euro	49	#####	^(\d{5})$	de	2921044	CH,PL,NL,DK,BE,CZ,LU,FR,AT	
+FJ	FJI	242	FJ	Fiji	Suva	18270	933154	OC	.fj	FJD	Dollar	679			en-FJ,fj	2205218		
+FR	FRA	250	FR	France	Paris	547030	68720337	EU	.fr	EUR	Euro	33	#####	^(\d{5})$	fr-FR,frp,br,co,ca,eu,oc	3017382	CH,DE,BE,LU,IT,AD,MC,ES	
+GB	GBR	826	UK	United Kingdom	London	244820	69487000	EU	.uk	GBP	Pound	44	@# #@@|@## #@@|@@# #@@|@@## #@@|@#@ #@@|@@#@ #@@|GIR0AA	^([Gg][Ii][Rr]\s?0[Aa]{2})|((([A-Za-z][0-9]{1,2})|(([A-Za-z][A-Ha-hJ-Yj-y][0-9]{1,2})|(([A-Za-z][0-9][A-Za-z])|([A-Za-z][A-Ha-hJ-Yj-y][0-9]?[A-Za-z]))))\s?[0-9][A-Za-z]{2})$	en-GB,cy-GB,gd	2635167	IE	
+RU	RUS	643	RS	Russia	Moscow	17100000	143513328	EU	.ru	RUB	Ruble	7	######	^(\d{6})$	ru,tt,xal,cau,ady,kv,ce,tyv,cv,udm,tut,mns,bua,myv,mdf,chm,ba,inh,kbd,krc,av,sah,nog	2017370	GE,CN,BY,UA,KZ,LV,PL,EE,LT,FI,MN,NO,AZ,KP	
+TG	TGO	768	TO	Togo	Lome	56785	8591626	AF	.tg	XOF	Franc	228			fr-TG,ee,hna,kbp,dag,ha	2363686	BJ,GH,BF	
+US	USA	840	US	United States	Washington	9629091	341784857	NA	.us	USD	Dollar	1	#####-####	^\d{5}(-\d{4})?$	en-US,es-US,haw,fr	6252001	CA,MX,CU	
+WS	WSM	882	WS	Samoa	Apia	2944	219306	OC	.ws	WST	Tala	685	AS 96799	AS 96799	sm,en-WS	4034894		

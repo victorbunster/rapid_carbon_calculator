@@ -4,8 +4,8 @@
 
 import { loadFactorDb, MASS_UNITS, slug, UNIT_LABELS, UNITS, validateFactor } from "./factors.js";
 
-const STORE_KEY = "massing.carbonFactors.v1";
-const AUTHOR_KEY = "massing.carbonFactors.author";
+const STORE_KEY = "rcc.carbonFactors.v1";
+const AUTHOR_KEY = "rcc.carbonFactors.author";
 const BROWSER = { id: "browser", name: "Added in this browser" };
 const RATINGS = ["EPD", "Estimate", "Tier 1", "Tier 2", "Tier 3", "Tier 4", "Untiered"];
 
@@ -68,16 +68,38 @@ export function factorDb() {
     return ui.db;
 }
 
+let loading = null;
+
+/** Load the database (files + browser factors) once; later calls return the same one. */
+export async function ensureFactorDb() {
+    loading ??= (async () => {
+        ui.fileDb = await loadFactorDb();
+        ui.user = loadUser();
+        ui.db = ui.fileDb.extend(BROWSER, ui.user);
+        renderFilters();
+        return ui.db;
+    })().catch((e) => {
+        loading = null;
+        throw e;
+    });
+    await loading;
+    return ui.db;
+}
+
 // ---------- list ----------
 
 function sourceLabel(id) {
     if (id === "browser") return "Browser";
     if (id === "custom") return "custom.json";
+    if (id === "estimates") return "Estimate";
     const s = ui.db.sources.get(id);
     if (s?.publisher?.startsWith("NABERS")) return `NABERS ${s.version}`;
     if (s?.version?.startsWith("NCC")) return s.version;
     return s?.name ?? id;
 }
+
+/** True for factors marked as estimates (data_quality.rating "Estimate"). */
+export const isEstimate = (f) => /^estimate/i.test(f?.data_quality?.rating ?? "");
 
 function badge(sourceId) {
     return h("span", { class: `badge src-${sourceId.startsWith("nabers") ? "nabers" : sourceId}` }, sourceLabel(sourceId));
@@ -121,7 +143,7 @@ function renderList() {
                 h("td", {}, h("div", { class: "cf-name" }, f.name), f.type && !f.name.startsWith(f.type) ? h("div", { class: "cf-sub" }, f.type) : null),
                 h("td", { class: "num" }, num(f.gwp.per_unit.default)),
                 h("td", {}, unitLabel(f.declared_unit)),
-                h("td", {}, badge(f.source), overridden.has(f.id) ? h("span", { class: "badge src-override", title: "Overrides a factor from an earlier source" }, "override") : null),
+                h("td", {}, badge(f.source), f.source !== "estimates" && isEstimate(f) ? h("span", { class: "badge src-estimates" }, "estimate") : null, overridden.has(f.id) ? h("span", { class: "badge src-override", title: "Overrides a factor from an earlier source" }, "override") : null),
             ),
         ),
     );
@@ -191,6 +213,7 @@ function renderDetail() {
     fill(box,
         h("div", { class: "cf-title" }, h("h3", {}, f.name), badge(f.source)),
         replaced ? h("div", { class: "warning" }, `Overrides ${sourceLabel(replaced.source)}: ${num(replaced.gwp.per_unit.default)} kgCO2e/${unitLabel(replaced.declared_unit)}.`) : null,
+        isEstimate(f) ? h("div", { class: "warning" }, "Estimated factor, not a NABERS value: derived from the EPD named under Reference. Replace it with a product EPD when you can.") : null,
         f.description ? h("p", {}, f.description) : null,
         h(
             "table",
@@ -509,15 +532,10 @@ export async function initFactorPanel({ setStatus }) {
     ui.setStatus = setStatus;
     const dialog = $("carbon-dialog");
     $("btn-factors").onclick = async () => {
-        if (!ui.fileDb) {
-            try {
-                ui.fileDb = await loadFactorDb();
-            } catch (e) {
-                return setStatus(`Could not load the carbon factor database: ${e.message}`, true);
-            }
-            ui.user = loadUser();
-            ui.db = ui.fileDb.extend(BROWSER, ui.user);
-            renderFilters();
+        try {
+            await ensureFactorDb();
+        } catch (e) {
+            return setStatus(`Could not load the carbon factor database: ${e.message}`, true);
         }
         renderList();
         renderDetail();

@@ -1,0 +1,9 @@
+{
+  "description": "Building assemblies (walls, roofs, floors, windows) built from layers of materials in the carbon factor database (../carbon/). Sources load in this order; an assembly id that appears again in a later source replaces the earlier one.",
+  "schema": "schema.json",
+  "factors": "../carbon/",
+  "sources": [
+    "library.json",
+    "custom.json"
+  ]
+}

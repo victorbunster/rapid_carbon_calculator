@@ -1,0 +1,136 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema.json",
+  "title": "Building assembly source",
+  "description": "One file of assemblies (walls, roofs, floors, windows). Layers link to materials in the embodied carbon factor database (data/carbon/) by factor id. tools/assembly_db.py validates files against this schema.",
+  "type": "object",
+  "required": ["source", "assemblies"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "source": { "$ref": "../carbon/schema.json#/$defs/source" },
+    "assemblies": { "type": "array", "items": { "$ref": "#/$defs/assembly" } }
+  },
+  "$defs": {
+    "id": {
+      "type": "string",
+      "pattern": "^[a-z0-9][a-z0-9._/-]*$"
+    },
+    "quantity": {
+      "type": "number",
+      "minimum": 0,
+      "description": "Amount per m² of assembly, in 'unit'. Replaces the amount worked out from thickness."
+    },
+    "unit": {
+      "enum": ["kg", "t", "m", "m2", "m3", "unit"],
+      "description": "Unit of 'quantity'. Defaults to the factor's declared unit; kg and t also work for factors with a mass per unit."
+    },
+    "item": {
+      "type": "object",
+      "description": "Something in a layer that counts for carbon but not for heat flow, such as reinforcement in concrete or fixings.",
+      "required": ["material", "quantity"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "material": { "$ref": "#/$defs/id", "description": "Carbon factor id." },
+        "quantity": { "$ref": "#/$defs/quantity" },
+        "unit": { "$ref": "#/$defs/unit" },
+        "note": { "type": "string" }
+      }
+    },
+    "bridge": {
+      "type": "object",
+      "description": "Framing (studs, joists, battens) that takes part of the layer's area. Heat flow uses the ISO 6946 combined method.",
+      "required": ["fraction"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "material": { "$ref": "#/$defs/id", "description": "Carbon factor id of the framing." },
+        "fraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Share of the layer's area taken by the framing, 0–1." },
+        "conductivity": { "type": "number", "exclusiveMinimum": 0, "description": "λ of the framing, W/m·K. Default: from the carbon factor database." },
+        "quantity": { "$ref": "#/$defs/quantity" },
+        "unit": { "$ref": "#/$defs/unit" }
+      }
+    },
+    "layer": {
+      "type": "object",
+      "required": ["thickness"],
+      "additionalProperties": false,
+      "properties": {
+        "kind": {
+          "enum": ["material", "air", "gas"],
+          "description": "material (default): a solid layer. air: an air space in a wall, roof or floor (ISO 6946). gas: the gap between panes of an insulating glass unit (EN 673)."
+        },
+        "name": { "type": "string", "description": "Label. Default: the material's name." },
+        "material": { "$ref": "#/$defs/id", "description": "Carbon factor id. Leave out for layers with no factor yet; they are flagged and not counted." },
+        "thickness": { "type": "number", "minimum": 0, "description": "mm." },
+        "conductivity": { "type": "number", "exclusiveMinimum": 0, "description": "λ, W/m·K. Default: from the carbon factor database." },
+        "r_value": { "type": "number", "minimum": 0, "description": "Thermal resistance of the layer, m²K/W, e.g. a product's declared R-value. Replaces thickness ÷ λ, or the air space table." },
+        "ventilated": { "type": "boolean", "description": "Air spaces only: well ventilated to outside. This layer and everything outside it are left out of the U-value, and the outside surface resistance becomes the inside one (ISO 6946)." },
+        "gas": { "enum": ["air", "argon", "krypton"], "description": "Gas gaps only. Default air." },
+        "emissivity": {
+          "type": "array",
+          "items": { "type": "number", "exclusiveMinimum": 0, "maximum": 1 },
+          "description": "Gas gaps only: emissivity of the outer and inner glass surfaces facing the gap. Default 0.837 (uncoated); a low-E coating is about 0.02–0.2."
+        },
+        "quantity": { "$ref": "#/$defs/quantity" },
+        "unit": { "$ref": "#/$defs/unit" },
+        "bridge": { "$ref": "#/$defs/bridge" },
+        "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "note": { "type": "string" }
+      }
+    },
+    "frame": {
+      "type": "object",
+      "description": "Window frame. Uw = (1 − fraction)·Ug + fraction·Uf + ψ·edge length (ISO 10077-1).",
+      "required": ["fraction"],
+      "additionalProperties": false,
+      "properties": {
+        "name": { "type": "string" },
+        "material": { "$ref": "#/$defs/id", "description": "Carbon factor id of the frame material." },
+        "fraction": { "type": "number", "minimum": 0, "maximum": 1, "description": "Frame share of the window area, 0–1." },
+        "depth": { "type": "number", "exclusiveMinimum": 0, "description": "mm. With a solid frame (timber, uPVC), quantity = fraction × depth." },
+        "quantity": { "$ref": "#/$defs/quantity" },
+        "unit": { "$ref": "#/$defs/unit" },
+        "u_value": { "type": "number", "exclusiveMinimum": 0, "description": "Uf, W/m²K." },
+        "psi": { "type": "number", "minimum": 0, "description": "ψg, linear thermal transmittance of the glass edge, W/m·K." },
+        "edge_length": { "type": "number", "minimum": 0, "description": "Visible glass perimeter per m² of window, m/m². Default 3." },
+        "reference": { "type": "string" }
+      }
+    },
+    "assembly": {
+      "type": "object",
+      "required": ["id", "name", "type", "layers"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "$ref": "#/$defs/id", "description": "Stable id. Convention: <source>/<type>/<name>." },
+        "name": { "type": "string" },
+        "type": { "enum": ["wall", "roof", "floor", "window"] },
+        "description": { "type": "string" },
+        "layers": {
+          "type": "array",
+          "items": { "$ref": "#/$defs/layer" },
+          "description": "From outside to inside: for walls exterior → interior, for roofs top → ceiling, for floors underside → walking surface, for windows outer pane → inner pane."
+        },
+        "on_ground": { "type": "boolean", "description": "Floors only: slab on ground. The U-value then covers the construction only (outside surface resistance 0); heat loss through the ground (ISO 13370) is not included." },
+        "surfaces": {
+          "type": "object",
+          "additionalProperties": false,
+          "description": "Surface resistances, m²K/W. Default from ISO 6946 for the heat flow direction of the type.",
+          "properties": {
+            "rsi": { "type": "number", "minimum": 0 },
+            "rse": { "type": "number", "minimum": 0 }
+          }
+        },
+        "frame": { "$ref": "#/$defs/frame" },
+        "glazing_u": { "type": "number", "exclusiveMinimum": 0, "description": "Windows: declared centre-of-glass Ug, W/m²K, replacing the value calculated from the panes." },
+        "u_value": { "type": "number", "exclusiveMinimum": 0, "description": "Declared U-value of the whole assembly, W/m²K (e.g. a tested or rated value). Replaces the calculated one, which is still shown." },
+        "u_value_reference": { "type": "string" },
+        "reference": { "type": "string" },
+        "notes": { "type": "string" },
+        "added": { "type": "string", "pattern": "^\\d{4}-\\d{2}-\\d{2}$" },
+        "added_by": { "type": "string" }
+      }
+    }
+  }
+}

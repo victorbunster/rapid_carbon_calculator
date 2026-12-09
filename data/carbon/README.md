@@ -9,6 +9,7 @@ static host serves them as they are: GitHub Pages, Netlify, or the local
 index.json                manifest: the source files in load order, then the properties files
 schema.json               JSON Schema for every source file (VS Code uses it to check edits and autocomplete)
 nabers-2026.3.json        generated from the NABERS workbook; do not edit by hand
+estimates.json            estimated factors for materials NABERS doesn't cover (insulation, membrane, mortar)
 custom.json               your own factors: edit this one
 properties-ncc2025.json   density and thermal conductivity for NABERS factors, from NCC 2025
 properties.schema.json    JSON Schema for properties files
@@ -23,6 +24,30 @@ same id. To add a new material, use a new id. The convention is `custom/<type>/<
 
 To add a whole dataset (for example a second database), drop in another file
 with the same shape and list it in `index.json`.
+
+## Estimated factors
+
+NABERS 2026.3 has no factors for insulation, waterproofing membranes or mortar,
+which the assemblies need. `estimates.json` fills those gaps. It loads after NABERS
+and before `custom.json`. Each factor has `data_quality.rating` set to `"Estimate"`,
+and the app marks it with an **estimate** badge wherever it is used. These are not
+NABERS values: each is derived from one published EPD, cited in the factor's
+`reference`, and carries no uncertainty uplift.
+
+| Id | kgCO2e | Basis |
+| --- | --- | --- |
+| `estimate/insulation/glasswool-wall-batts` | 2.92 /kg | Fletcher Pink Batts wall and floor, EPD-IES-0023072 (AU) |
+| `estimate/insulation/glasswool-ceiling-batts` | 2.92 /kg | Fletcher Pink Batts ceiling, EPD-IES-0023073 (AU) |
+| `estimate/insulation/glasswool-roofing-blanket` | 2.94 /kg | Fletcher Pink Building Blanket, EPD-IES-0023075 (AU) |
+| `estimate/insulation/eps-board` | 57.5 /m³ | IVAS CONVERTO 31 BW, EPD-IES-0028546 (Italy) |
+| `estimate/insulation/pir-board` | 291 /m³ | MetecnoTherm 100 mm, EPD-IES-0008465 (AU) |
+| `estimate/membranes/bituminous-membrane` | 2.86 /m² | IZOBUD bituminous membranes, EPD-IES-0026169 (Poland) |
+| `estimate/mortar/masonry-mortar` | 133 /t | Marshalls M12 Mortars, EPD HUB-0550 (UK) |
+
+The EPS, membrane and mortar values come from overseas EPDs, because no Australian
+one was found. Some densities and λ values are assumptions, and each factor's
+`properties_reference` says which. To replace an estimate, override its id in
+`custom.json` with a product EPD value.
 
 ## A factor
 
@@ -75,8 +100,9 @@ The importer cleans the source data in two ways:
 
 Each factor can carry a density (kg/m³) and a thermal conductivity λ (W/m·K).
 They are for heat-loss and mass calculations: a layer's R-value is thickness (m) ÷ λ.
-U-values of assemblies (windows, curtain walls, wall systems) are not stored
-here; they will go in a separate assemblies dataset.
+U-values of assemblies are not stored here. They are worked out from these λ values
+in the [assembly database](../assemblies/README.md), which links its layers to
+factors by id.
 
 A factor's density and λ are resolved in this order:
 

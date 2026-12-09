@@ -1,2 +1,14 @@
 __pycache__/
 *.pyc
+
+# Geographic data: downloads and the place index are rebuilt by tools/geodata.py
+data/geo/raw/
+data/geo/places.sqlite
+data/geo/*.tmp
+*.part
+data/geo/search/
+data/geo/search.tmp/
+data/geo/search.old/
+
+# Static site assembled by tools/build_site.py
+_site/

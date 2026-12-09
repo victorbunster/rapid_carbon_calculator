@@ -1,0 +1,676 @@
+{
+  "$schema": "./schema.json",
+  "source": {
+    "id": "library",
+    "name": "Example assembly library",
+    "version": "0.1",
+    "region": "AU",
+    "stages": "A1-A3",
+    "notes": "Typical Australian constructions to start from. Materials link to NABERS 2026.3 factors, and to estimated factors (data/carbon/estimates.json, rating 'Estimate') for insulation, membranes and mortar, which NABERS doesn't cover. Thermal properties come from NCC 2025 Specification 36 through the factor database. Insulation R-values are typical product values and the window frame values are indicative: replace them with your products' data."
+  },
+  "assemblies": [
+    {
+      "id": "library/wall/brick-veneer-timber-frame-r2-5",
+      "name": "Brick veneer, timber frame, R2.5 batts",
+      "type": "wall",
+      "description": "110 mm clay brick, 40 mm cavity, 90 mm timber studs with R2.5 glasswool batts, 10 mm plasterboard.",
+      "layers": [
+        {
+          "material": "nabers/brick/clay-brick",
+          "name": "Clay brick",
+          "thickness": 110,
+          "items": [
+            {
+              "name": "Mortar",
+              "material": "estimate/mortar/masonry-mortar",
+              "quantity": 31,
+              "unit": "kg",
+              "note": "About 0.017 m³/m² (230 × 110 × 76 bricks, 10 mm joints) at about 1800 kg/m³."
+            }
+          ]
+        },
+        {
+          "kind": "air",
+          "name": "Cavity",
+          "thickness": 40
+        },
+        {
+          "name": "Glasswool batts R2.5",
+          "thickness": 90,
+          "r_value": 2.5,
+          "bridge": {
+            "name": "Timber studs, plates and noggings",
+            "material": "nabers/ceilings-and-walls/timber-frame",
+            "fraction": 0.1
+          },
+          "material": "estimate/insulation/glasswool-wall-batts",
+          "note": "High-density R2.5 90 mm wall batt, 1.8 kg/m²."
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard",
+          "thickness": 10
+        }
+      ]
+    },
+    {
+      "id": "library/wall/double-brick-cavity",
+      "name": "Double brick cavity",
+      "type": "wall",
+      "description": "Two leaves of 110 mm clay brick with a 50 mm cavity.",
+      "layers": [
+        {
+          "material": "nabers/brick/clay-brick",
+          "name": "Clay brick, outer leaf",
+          "thickness": 110,
+          "items": [
+            {
+              "name": "Mortar",
+              "material": "estimate/mortar/masonry-mortar",
+              "quantity": 31,
+              "unit": "kg",
+              "note": "About 0.017 m³/m² (230 × 110 × 76 bricks, 10 mm joints) at about 1800 kg/m³."
+            }
+          ]
+        },
+        {
+          "kind": "air",
+          "name": "Cavity",
+          "thickness": 50
+        },
+        {
+          "material": "nabers/brick/clay-brick",
+          "name": "Clay brick, inner leaf",
+          "thickness": 110,
+          "items": [
+            {
+              "name": "Mortar",
+              "material": "estimate/mortar/masonry-mortar",
+              "quantity": 31,
+              "unit": "kg",
+              "note": "About 0.017 m³/m² (230 × 110 × 76 bricks, 10 mm joints) at about 1800 kg/m³."
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "library/wall/fibre-cement-timber-frame-r2-5",
+      "name": "Fibre cement, timber frame, R2.5 batts",
+      "type": "wall",
+      "description": "Lightweight: 9 mm fibre cement sheet, 90 mm timber studs with R2.5 batts, 10 mm plasterboard.",
+      "layers": [
+        {
+          "material": "nabers/cement-cladding-roofing/fibre-cement-board",
+          "name": "Fibre cement sheet",
+          "thickness": 9
+        },
+        {
+          "name": "Glasswool batts R2.5",
+          "thickness": 90,
+          "r_value": 2.5,
+          "bridge": {
+            "name": "Timber studs",
+            "material": "nabers/ceilings-and-walls/timber-frame",
+            "fraction": 0.1
+          },
+          "material": "estimate/insulation/glasswool-wall-batts",
+          "note": "High-density R2.5 90 mm wall batt, 1.8 kg/m²."
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard",
+          "thickness": 10
+        }
+      ]
+    },
+    {
+      "id": "library/wall/weatherboard-timber-frame-r2-5",
+      "name": "Timber weatherboards, timber frame, R2.5 batts",
+      "type": "wall",
+      "description": "19 mm timber weatherboards, 90 mm timber studs with R2.5 batts, 10 mm plasterboard.",
+      "layers": [
+        {
+          "material": "nabers/timber-cladding/timber-weatherboards",
+          "name": "Timber weatherboards",
+          "thickness": 19
+        },
+        {
+          "name": "Glasswool batts R2.5",
+          "thickness": 90,
+          "r_value": 2.5,
+          "bridge": {
+            "name": "Timber studs",
+            "material": "nabers/ceilings-and-walls/timber-frame",
+            "fraction": 0.1
+          },
+          "material": "estimate/insulation/glasswool-wall-batts",
+          "note": "High-density R2.5 90 mm wall batt, 1.8 kg/m²."
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard",
+          "thickness": 10
+        }
+      ]
+    },
+    {
+      "id": "library/wall/aac-panel-timber-frame-r2-5",
+      "name": "AAC panel 75, timber frame, R2.5 batts",
+      "type": "wall",
+      "description": "75 mm reinforced AAC panel on a 90 mm timber frame with R2.5 batts, 10 mm plasterboard.",
+      "layers": [
+        {
+          "material": "nabers/ceilings-and-walls/aac-panel-inc-reinforced",
+          "name": "AAC panel",
+          "thickness": 75
+        },
+        {
+          "name": "Glasswool batts R2.5",
+          "thickness": 90,
+          "r_value": 2.5,
+          "bridge": {
+            "name": "Timber studs",
+            "material": "nabers/ceilings-and-walls/timber-frame",
+            "fraction": 0.1
+          },
+          "material": "estimate/insulation/glasswool-wall-batts",
+          "note": "High-density R2.5 90 mm wall batt, 1.8 kg/m²."
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard",
+          "thickness": 10
+        }
+      ]
+    },
+    {
+      "id": "library/wall/precast-concrete-150-furred-r1-5",
+      "name": "Precast concrete 150, furred, R1.5 batts",
+      "type": "wall",
+      "description": "150 mm precast concrete panel with a 70 mm timber furring frame, R1.5 batts and 13 mm plasterboard.",
+      "layers": [
+        {
+          "material": "nabers/concrete-precast-panel/precast-concrete-panel-inc-reinforcing",
+          "name": "Precast concrete panel",
+          "thickness": 150,
+          "note": "Factor includes reinforcement."
+        },
+        {
+          "name": "Glasswool batts R1.5",
+          "thickness": 70,
+          "r_value": 1.5,
+          "bridge": {
+            "name": "Timber furring",
+            "material": "nabers/ceilings-and-walls/timber-frame",
+            "fraction": 0.1
+          },
+          "material": "estimate/insulation/glasswool-wall-batts",
+          "quantity": 0.77,
+          "unit": "kg",
+          "note": "R1.5 70 mm wall batt, 0.77 kg/m² (Fletcher EPD product table)."
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard",
+          "thickness": 13
+        }
+      ]
+    },
+    {
+      "id": "library/wall/concrete-block-190",
+      "name": "Hollow concrete block 190",
+      "type": "wall",
+      "description": "190 mm hollow concrete block, unfilled, with plasterboard on furring channels.",
+      "layers": [
+        {
+          "material": "nabers/concrete-block/concrete-block-exc-core-fill-or-reinforcing",
+          "name": "Hollow concrete block",
+          "thickness": 190,
+          "note": "Density and λ are for the whole hollow block (NCC). Core fill not included.",
+          "items": [
+            {
+              "name": "Mortar, face-shell bedded",
+              "material": "estimate/mortar/masonry-mortar",
+              "quantity": 8,
+              "unit": "kg",
+              "note": "About 0.0045 m³/m² (390 × 190 × 190 blocks, 10 mm face-shell joints) at about 1800 kg/m³."
+            }
+          ]
+        },
+        {
+          "kind": "air",
+          "name": "Air space",
+          "thickness": 25
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard",
+          "thickness": 10
+        }
+      ]
+    },
+    {
+      "id": "library/wall/clt-100-eps-rainscreen",
+      "name": "CLT 100, EPS, fibre cement rainscreen",
+      "type": "wall",
+      "description": "Fibre cement rainscreen on battens over a ventilated cavity, 75 mm EPS, 100 mm CLT left exposed inside.",
+      "layers": [
+        {
+          "material": "nabers/cement-cladding-roofing/fibre-cement-board",
+          "name": "Fibre cement rainscreen",
+          "thickness": 9
+        },
+        {
+          "kind": "air",
+          "name": "Ventilated cavity",
+          "thickness": 25,
+          "ventilated": true,
+          "bridge": {
+            "name": "Timber battens",
+            "material": "nabers/timber/softwood",
+            "fraction": 0.06
+          }
+        },
+        {
+          "name": "EPS board R2.0",
+          "thickness": 75,
+          "r_value": 2.0,
+          "material": "estimate/insulation/eps-board"
+        },
+        {
+          "material": "nabers/timber-engineered/glt-and-clt-softwood",
+          "name": "CLT panel",
+          "thickness": 100
+        }
+      ]
+    },
+    {
+      "id": "library/roof/metal-deck-raked-r4-0",
+      "name": "Metal deck, raked ceiling, R4.0 batts",
+      "type": "roof",
+      "description": "Painted steel sheeting, R1.3 foil-faced blanket, 190 mm rafters with R4.0 batts, 10 mm plasterboard.",
+      "layers": [
+        {
+          "material": "nabers/steel-cladding-roofing/steel-sheeting-painted",
+          "name": "Steel roof sheeting",
+          "thickness": 0.48
+        },
+        {
+          "name": "Foil-faced blanket R1.3",
+          "thickness": 55,
+          "r_value": 1.3,
+          "material": "estimate/insulation/glasswool-roofing-blanket"
+        },
+        {
+          "name": "Glasswool batts R4.0",
+          "thickness": 190,
+          "r_value": 4.0,
+          "bridge": {
+            "name": "Timber rafters",
+            "material": "nabers/timber/softwood",
+            "fraction": 0.1
+          },
+          "material": "estimate/insulation/glasswool-ceiling-batts"
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard ceiling",
+          "thickness": 10
+        }
+      ]
+    },
+    {
+      "id": "library/roof/concrete-tile-ventilated-r4-0",
+      "name": "Concrete tile, ventilated roof space, R4.0 ceiling batts",
+      "type": "roof",
+      "description": "Pitched concrete tile roof over a ventilated roof space; R4.0 batts on a plasterboard ceiling. Roof framing is not included.",
+      "layers": [
+        {
+          "material": "nabers/roof-tiles/concrete-roof-tiles",
+          "name": "Concrete roof tiles",
+          "thickness": 25,
+          "note": "Equivalent solid thickness, about 48 kg/m²."
+        },
+        {
+          "kind": "air",
+          "name": "Roof space (ventilated)",
+          "thickness": 600,
+          "ventilated": true
+        },
+        {
+          "name": "Batts above the joists R2.0",
+          "thickness": 95,
+          "r_value": 2.0,
+          "material": "estimate/insulation/glasswool-ceiling-batts"
+        },
+        {
+          "name": "Batts between the joists R2.0",
+          "thickness": 90,
+          "r_value": 2.0,
+          "bridge": {
+            "name": "Ceiling joists",
+            "material": "nabers/timber/softwood",
+            "fraction": 0.06
+          },
+          "material": "estimate/insulation/glasswool-ceiling-batts"
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard ceiling",
+          "thickness": 10
+        }
+      ]
+    },
+    {
+      "id": "library/roof/concrete-slab-200-pir",
+      "name": "Concrete slab roof 200, PIR 100, membrane",
+      "type": "roof",
+      "description": "Two-layer bituminous membrane on 100 mm PIR board on a 200 mm reinforced concrete slab.",
+      "layers": [
+        {
+          "material": "estimate/membranes/bituminous-membrane",
+          "name": "Bituminous membrane, two layers",
+          "thickness": 8,
+          "quantity": 2,
+          "unit": "m2",
+          "note": "Two-layer modified bitumen membrane."
+        },
+        {
+          "name": "PIR board R4.5",
+          "thickness": 100,
+          "r_value": 4.5,
+          "material": "estimate/insulation/pir-board"
+        },
+        {
+          "material": "nabers/concrete-in-situ/over-25-mpa-to-max-32-mpa",
+          "name": "Concrete slab 32 MPa",
+          "thickness": 200,
+          "items": [
+            {
+              "name": "Reinforcement, 100 kg/m³",
+              "material": "nabers/reinforcing-steel/bar-and-mesh-reinforcing-steel",
+              "quantity": 20,
+              "unit": "kg"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "library/floor/slab-on-ground-100-vinyl",
+      "name": "Slab on ground 100, vinyl",
+      "type": "floor",
+      "description": "100 mm reinforced concrete slab on ground with vinyl flooring.",
+      "on_ground": true,
+      "layers": [
+        {
+          "material": "nabers/concrete-in-situ/over-20-mpa-to-max-25-mpa",
+          "name": "Concrete slab 25 MPa",
+          "thickness": 100,
+          "items": [
+            {
+              "name": "Reinforcing mesh",
+              "material": "nabers/reinforcing-steel/bar-and-mesh-reinforcing-steel",
+              "quantity": 4,
+              "unit": "kg",
+              "note": "Indicative mesh mass."
+            }
+          ]
+        },
+        {
+          "material": "nabers/floors/vinyl-flooring",
+          "name": "Vinyl",
+          "thickness": 2
+        }
+      ]
+    },
+    {
+      "id": "library/floor/suspended-slab-200-carpet",
+      "name": "Suspended concrete slab 200, carpet",
+      "type": "floor",
+      "description": "Intermediate floor: 200 mm reinforced concrete slab with carpet.",
+      "layers": [
+        {
+          "material": "nabers/concrete-in-situ/over-25-mpa-to-max-32-mpa",
+          "name": "Concrete slab 32 MPa",
+          "thickness": 200,
+          "items": [
+            {
+              "name": "Reinforcement, 100 kg/m³",
+              "material": "nabers/reinforcing-steel/bar-and-mesh-reinforcing-steel",
+              "quantity": 20,
+              "unit": "kg"
+            }
+          ]
+        },
+        {
+          "material": "nabers/floors/carpet-flooring",
+          "name": "Carpet",
+          "thickness": 8
+        }
+      ]
+    },
+    {
+      "id": "library/floor/hollow-core-200-topping-carpet",
+      "name": "Hollow core 200, topping 60, carpet",
+      "type": "floor",
+      "description": "Intermediate floor: 200 mm hollow core planks with a 60 mm concrete topping and carpet.",
+      "layers": [
+        {
+          "material": "nabers/concrete-precast-panel/hollow-core-precast-concrete-inc-reinforcing",
+          "name": "Hollow core planks",
+          "thickness": 200
+        },
+        {
+          "material": "nabers/concrete-in-situ/over-25-mpa-to-max-32-mpa",
+          "name": "Concrete topping 32 MPa",
+          "thickness": 60,
+          "items": [
+            {
+              "name": "Topping mesh",
+              "material": "nabers/reinforcing-steel/bar-and-mesh-reinforcing-steel",
+              "quantity": 4,
+              "unit": "kg",
+              "note": "Indicative mesh mass."
+            }
+          ]
+        },
+        {
+          "material": "nabers/floors/carpet-flooring",
+          "name": "Carpet",
+          "thickness": 8
+        }
+      ]
+    },
+    {
+      "id": "library/floor/timber-joists-r2-0-ventilated",
+      "name": "Timber floor on joists, R2.0, ventilated subfloor",
+      "type": "floor",
+      "description": "Raised timber floor: 190 mm joists with R2.0 batts, 19 mm particleboard and carpet, over a ventilated subfloor.",
+      "layers": [
+        {
+          "kind": "air",
+          "name": "Subfloor (ventilated)",
+          "thickness": 400,
+          "ventilated": true
+        },
+        {
+          "name": "Glasswool batts R2.0",
+          "thickness": 190,
+          "r_value": 2.0,
+          "bridge": {
+            "name": "Timber joists",
+            "material": "nabers/timber/softwood",
+            "fraction": 0.1
+          },
+          "material": "estimate/insulation/glasswool-wall-batts",
+          "quantity": 0.99,
+          "unit": "kg",
+          "note": "R2.0 90 mm batts (0.99 kg/m², Fletcher EPD product table) held between the joists; the rest of the joist depth is counted as part of this layer."
+        },
+        {
+          "material": "nabers/timber-engineered/particleboard",
+          "name": "Particleboard flooring",
+          "thickness": 19
+        },
+        {
+          "material": "nabers/floors/carpet-flooring",
+          "name": "Carpet",
+          "thickness": 8
+        }
+      ]
+    },
+    {
+      "id": "library/floor/clt-160-screed-timber",
+      "name": "CLT 160, screed 50, timber flooring",
+      "type": "floor",
+      "description": "Intermediate floor: 160 mm CLT, 50 mm concrete screed and 14 mm timber flooring.",
+      "layers": [
+        {
+          "material": "nabers/timber-engineered/glt-and-clt-softwood",
+          "name": "CLT panel",
+          "thickness": 160
+        },
+        {
+          "material": "nabers/concrete-in-situ/over-10-mpa-to-max-20-mpa",
+          "name": "Concrete screed",
+          "thickness": 50
+        },
+        {
+          "material": "nabers/floors/timber-flooring",
+          "name": "Timber flooring",
+          "thickness": 14
+        }
+      ]
+    },
+    {
+      "id": "library/window/aluminium-single-6",
+      "name": "Aluminium frame, single glazed 6 mm",
+      "type": "window",
+      "description": "Aluminium frame without a thermal break, 6 mm clear float glass.",
+      "layers": [
+        {
+          "material": "nabers/glazing/glass-treated-or-untreated",
+          "name": "Clear glass",
+          "thickness": 6
+        }
+      ],
+      "frame": {
+        "name": "Aluminium, powder coated",
+        "material": "nabers/extruded-aluminium/aluminium-extruded-powder-coated",
+        "fraction": 0.2,
+        "quantity": 7,
+        "unit": "kg",
+        "u_value": 5.9,
+        "psi": 0,
+        "reference": "Indicative values: replace with the manufacturer's or AFRC data."
+      }
+    },
+    {
+      "id": "library/window/aluminium-double-6-12-6-air",
+      "name": "Aluminium frame, double glazed 6-12-6 air",
+      "type": "window",
+      "description": "Aluminium frame without a thermal break, clear double glazing with a 12 mm air gap.",
+      "layers": [
+        {
+          "material": "nabers/glazing/glass-treated-or-untreated",
+          "name": "Clear glass",
+          "thickness": 6
+        },
+        {
+          "kind": "gas",
+          "name": "Air gap",
+          "thickness": 12,
+          "gas": "air"
+        },
+        {
+          "material": "nabers/glazing/glass-treated-or-untreated",
+          "name": "Clear glass",
+          "thickness": 6
+        }
+      ],
+      "frame": {
+        "name": "Aluminium, powder coated",
+        "material": "nabers/extruded-aluminium/aluminium-extruded-powder-coated",
+        "fraction": 0.2,
+        "quantity": 8,
+        "unit": "kg",
+        "u_value": 5.9,
+        "psi": 0.02,
+        "reference": "Indicative values: replace with the manufacturer's or AFRC data."
+      }
+    },
+    {
+      "id": "library/window/aluminium-tb-double-low-e-argon",
+      "name": "Thermally broken aluminium, low-E double glazed 6-12-6 argon",
+      "type": "window",
+      "description": "Thermally broken aluminium frame, double glazing with a soft-coat low-E coating on surface 3 and a 12 mm argon gap.",
+      "layers": [
+        {
+          "material": "nabers/glazing/glass-treated-or-untreated",
+          "name": "Clear glass",
+          "thickness": 6
+        },
+        {
+          "kind": "gas",
+          "name": "Argon gap",
+          "thickness": 12,
+          "gas": "argon",
+          "emissivity": [
+            0.837,
+            0.1
+          ]
+        },
+        {
+          "material": "nabers/glazing/glass-treated-or-untreated",
+          "name": "Low-E glass",
+          "thickness": 6
+        }
+      ],
+      "frame": {
+        "name": "Thermally broken aluminium",
+        "material": "nabers/extruded-aluminium/aluminium-extruded-powder-coated",
+        "fraction": 0.22,
+        "quantity": 9,
+        "unit": "kg",
+        "u_value": 3.5,
+        "psi": 0.11,
+        "reference": "Indicative values: replace with the manufacturer's or AFRC data."
+      }
+    },
+    {
+      "id": "library/window/timber-double-6-12-6-air",
+      "name": "Timber frame, double glazed 6-12-6 air",
+      "type": "window",
+      "description": "Softwood frame, clear double glazing with a 12 mm air gap.",
+      "layers": [
+        {
+          "material": "nabers/glazing/glass-treated-or-untreated",
+          "name": "Clear glass",
+          "thickness": 6
+        },
+        {
+          "kind": "gas",
+          "name": "Air gap",
+          "thickness": 12,
+          "gas": "air"
+        },
+        {
+          "material": "nabers/glazing/glass-treated-or-untreated",
+          "name": "Clear glass",
+          "thickness": 6
+        }
+      ],
+      "frame": {
+        "name": "Softwood frame",
+        "material": "nabers/timber/softwood",
+        "fraction": 0.3,
+        "depth": 68,
+        "u_value": 2.0,
+        "psi": 0.06,
+        "reference": "Indicative values: replace with the manufacturer's or AFRC data."
+      }
+    }
+  ]
+}

@@ -155,6 +155,8 @@ def _check(value, schema, root, path, errors, base: Path = DATA):
         errors.append(f"{path}: {value} is below {schema['minimum']}")
     if "exclusiveMinimum" in schema and isinstance(value, (int, float)) and value <= schema["exclusiveMinimum"]:
         errors.append(f"{path}: {value} must be greater than {schema['exclusiveMinimum']}")
+    if "maximum" in schema and isinstance(value, (int, float)) and value > schema["maximum"]:
+        errors.append(f"{path}: {value} is above {schema['maximum']}")
     if isinstance(value, dict):
         props = schema.get("properties", {})
         for key in schema.get("required", []):

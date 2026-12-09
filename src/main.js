@@ -1,5 +1,7 @@
 // App controller: project state, parameter UI, regeneration and exports.
 
+import { ensureAssemblyDb, initAssemblyPanel, openAssemblies } from "./assemblyPanel.js";
+import { assemblyCalculator, buildingCarbon, slotAssembly, SLOTS } from "./carbon.js";
 import { initFactorPanel } from "./factorPanel.js";
 import { Arena, initKernel, toStep } from "./kernel.js";
 import {
@@ -16,9 +18,22 @@ import {
     USES,
 } from "./massing.js";
 import { ROOF_COLOR, Viewer } from "./viewer.js";
+import { applyLocationToSite, siteLocation } from "./location/location.js";
+import { createLocationMap } from "./location/locationMap.js";
+import { createLocationPicker } from "./location/locationPicker.js";
+import { createAutoLocationService } from "./location/autoService.js";
 
-const STORAGE_KEY = "massing.project.v1";
+const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
+
+// The app was called Massing: move anything saved under its keys to the new ones.
+for (const key of ["project.v1", "carbonFactors.v1", "carbonFactors.author", "assemblies.v1"]) {
+    try {
+        const old = localStorage.getItem(`massing.${key}`);
+        if (old != null && localStorage.getItem(`rcc.${key}`) == null) localStorage.setItem(`rcc.${key}`, old);
+        localStorage.removeItem(`massing.${key}`);
+    } catch {}
+}
 
 const state = {
     project: loadProject(),
@@ -26,8 +41,13 @@ const state = {
     built: new Map(), // id -> { result, arena }
 };
 
+/** Assembly and factor databases, loaded in the background; `calc` is null until they are. */
+const carbon = { adb: null, fdb: null, calc: null, error: null };
+
 const fmt = (n, d = 0) => n.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d });
 const m2 = (n) => `${fmt(n)} m²`;
+const tonnes = (kg) => fmt(kg / 1000, kg < 100000 ? 1 : 0);
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 function setStatus(text, isError = false) {
     const s = $("status");
@@ -51,6 +71,60 @@ function normalise(p) {
 
 function persist() {
     localStorage.setItem(STORAGE_KEY, JSON.stringify(state.project));
+}
+
+// ---------- panel layout: left tabs, folding groups ----------
+
+const UI_KEY = "rcc.ui.v1";
+const ui = (() => {
+    try {
+        return { tab: "massing", folds: {}, ...JSON.parse(localStorage.getItem(UI_KEY)) };
+    } catch {
+        return { tab: "massing", folds: {} };
+    }
+})();
+const saveUi = () => localStorage.setItem(UI_KEY, JSON.stringify(ui));
+
+function setTab(tab) {
+    ui.tab = tab;
+    $("left-panel").dataset.tab = tab;
+    for (const btn of document.querySelectorAll("#left-panel .tabs button")) btn.setAttribute("aria-selected", btn.dataset.tab === tab);
+    saveUi();
+}
+
+/** A collapsible group; whether it is open is remembered across sessions. */
+function foldGroup(title, openByDefault = true) {
+    const d = document.createElement("details");
+    d.className = "group";
+    d.open = ui.folds[title] ?? openByDefault;
+    const s = document.createElement("summary");
+    s.textContent = title;
+    d.append(s);
+    d.addEventListener("toggle", () => {
+        ui.folds[title] = d.open;
+        saveUi();
+    });
+    return d;
+}
+
+function bindLayout() {
+    for (const btn of document.querySelectorAll("#left-panel .tabs button")) btn.onclick = () => setTab(btn.dataset.tab);
+    setTab(ui.tab);
+    // Right-panel sections fold by clicking their heading.
+    for (const sec of document.querySelectorAll(".panel section[data-fold]")) {
+        const key = `section:${sec.dataset.fold}`;
+        const h = sec.querySelector("h2");
+        h.tabIndex = 0;
+        const apply = () => sec.classList.toggle("folded", ui.folds[key] === false);
+        const toggle = () => {
+            ui.folds[key] = ui.folds[key] === false;
+            saveUi();
+            apply();
+        };
+        h.onclick = toggle;
+        h.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), toggle());
+        apply();
+    }
 }
 
 function download(name, content, type) {
@@ -137,6 +211,7 @@ function report(t0, errors) {
     renderList();
     renderMetrics();
     renderWarnings();
+    updateConstructionNumbers();
 }
 
 // ---------- UI: forms ----------
@@ -202,7 +277,34 @@ function field(def, value, onChange) {
 /** Rows of the selected building's form, by parameter key. */
 let formRows = {};
 
+// ---------- UI: site ----------
+
+/** The site's location picker; created once, then shown the current project's site. */
+let locationPicker = null;
+
+function renderSiteLocation() {
+    const loc = siteLocation(state.project.site);
+    if (locationPicker) return locationPicker.setValue(loc);
+    const box = foldGroup("Location");
+    $("site-location").append(box);
+    locationPicker = createLocationPicker(box, {
+        value: loc,
+        service: createAutoLocationService(),
+        createMap: createLocationMap,
+        onChange: (l) => {
+            if (!l) return;
+            applyLocationToSite(state.project.site, l);
+            viewer.setSite(state.project.site);
+            persist();
+            setStatus(`Site location: ${l.label}`);
+            // For other modules (e.g. climate data): the site's Location, as in location.js.
+            window.dispatchEvent(new CustomEvent("sitelocationchange", { detail: l }));
+        },
+    });
+}
+
 function renderSiteForm() {
+    renderSiteLocation();
     const form = $("site-form");
     form.replaceChildren();
     for (const def of SITE_PARAMS) {
@@ -236,32 +338,188 @@ function renderBuildingForm() {
         }),
     );
     let group = null;
+    let box = form;
     for (const def of BUILDING_PARAMS) {
         if (def.visible && !def.visible(b)) continue;
+        if (CONSTRUCTION_GROUPS.includes(def.group)) continue;
         if (def.group !== group) {
             group = def.group;
-            const h = document.createElement("div");
-            h.className = "group-title";
-            h.textContent = group;
-            form.append(h);
+            box = foldGroup(group, !FOLDED_BY_DEFAULT.includes(group));
+            form.append(box);
         }
-        form.append(
-            (formRows[def.key] = field(def, b[def.key], (v, structural) => {
-                b[def.key] = v;
-                if (def.drives) {
-                    b.roofSetBy = def.drives;
-                    markRoofDriver(b);
-                }
-                scheduleRebuild(b);
-                // Some parameters show or hide others (e.g. footprint type, floor counts).
-                if (structural || def.key.endsWith("Floors")) queueMicrotask(maybeRefreshForm);
-            })),
-        );
+        box.append((formRows[def.key] = paramField(b, def)));
     }
     markRoofDriver(b);
     form.dataset.signature = visibilitySignature(b);
     renderWarnings();
 }
+
+/** Parameter groups shown on the Constructions tab rather than Massing. */
+const CONSTRUCTION_GROUPS = ["Envelope"];
+const FOLDED_BY_DEFAULT = ["Placement", "Podium (optional)"];
+
+function paramField(b, def) {
+    return field(def, b[def.key], (v, structural) => {
+        b[def.key] = v;
+        if (def.drives) {
+            b.roofSetBy = def.drives;
+            markRoofDriver(b);
+        }
+        scheduleRebuild(b);
+        // Some parameters show or hide others (e.g. footprint type, floor counts).
+        if (structural || def.key.endsWith("Floors")) queueMicrotask(maybeRefreshForm);
+    });
+}
+
+// ---------- UI: constructions ----------
+
+/** Per-slot info lines of the constructions form, by slot key. */
+let slotInfo = {};
+
+const carbonOf = (b) => {
+    const m = state.built.get(b.id)?.result.metrics;
+    return m && carbon.calc ? buildingCarbon(b, m, carbon.calc) : null;
+};
+
+/** Assemblies that fit a slot, best matches first. On-ground floors only suit the ground floor. */
+function slotOptions(slot) {
+    const list = carbon.adb.all().filter((a) => a.type === slot.type && !(slot.key === "upperFloor" && a.on_ground));
+    const rank = (a) => (slot.key === "groundFloor" && !a.on_ground ? 1 : 0);
+    return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+
+function renderConstructions() {
+    const form = $("construction-form");
+    form.replaceChildren();
+    slotInfo = {};
+    const b = selected();
+    if (!b) {
+        form.innerHTML = `<p class="empty">Select a building in the list or click one in the view.</p>`;
+        return;
+    }
+    const env = foldGroup("Envelope");
+    for (const def of BUILDING_PARAMS.filter((d) => CONSTRUCTION_GROUPS.includes(d.group))) env.append(paramField(b, def));
+    form.append(env);
+
+    const group = foldGroup("Assemblies");
+    form.append(group);
+    if (!carbon.calc) {
+        group.insertAdjacentHTML("beforeend", `<p class="empty">${esc(carbon.error ?? "Loading assemblies…")}</p>`);
+        return;
+    }
+    const podium = hasPodium(b);
+    if (podium) group.insertAdjacentHTML("beforeend", `<p class="note">For the storeys above the podium.</p>`);
+    const podiumGroup = podium ? foldGroup("Podium") : null;
+    if (podiumGroup) {
+        podiumGroup.insertAdjacentHTML("beforeend", `<p class="note">Left on “same as above”, an element uses the assembly chosen for the storeys above.</p>`);
+        form.append(podiumGroup);
+    }
+    for (const slot of SLOTS) {
+        if (slot.part === "podium" && !podium) continue;
+            (slot.part === "podium" ? podiumGroup : group).append(slotRow(b, slot));
+    }
+    const total = document.createElement("div");
+    total.className = "slot-total";
+    slotInfo.total = total;
+    const apply = document.createElement("button");
+    apply.textContent = "Apply to all buildings";
+    apply.title = "Give every building this building's assemblies (the window-to-wall ratio stays per building)";
+    apply.onclick = () => {
+        for (const o of state.project.buildings) o.assemblies = { ...b.assemblies };
+        persist();
+        renderMetrics();
+        setStatus(`Applied ${b.name}'s assemblies to all ${state.project.buildings.length} buildings`);
+    };
+    const actions = document.createElement("div");
+    actions.className = "slot-actions";
+    actions.append(apply);
+    form.append(total, actions);
+    updateConstructionNumbers();
+}
+
+const hasPodium = (b) => b.podiumFloors > 0;
+
+/** One dropdown with its info line. A podium slot's empty choice means "same as above". */
+function slotRow(b, slot) {
+    const current = b.assemblies[slot.key];
+    const sel = document.createElement("select");
+    const parent = slot.inherit && carbon.adb.get(b.assemblies[slot.inherit]);
+    sel.add(new Option(slot.inherit ? `Same as above${parent ? ` (${parent.name})` : ""}` : "— not set —", ""));
+    for (const a of slotOptions(slot)) {
+        const r = carbon.calc(a.id).result;
+        sel.add(new Option(`${a.name} · ${fmt(r.gwp)}${r.carbonComplete ? "" : "+"} kg/m²`, a.id, false, a.id === current));
+    }
+    if (current && !carbon.adb.get(current)) sel.add(new Option(`Missing: ${current}`, current, false, true));
+    sel.title = "Assembly for this element; kgCO2e/m² (A1–A3) after each name";
+    const info = document.createElement("button");
+    info.className = "icon";
+    info.textContent = "ⓘ";
+    info.title = "Show this assembly in the Assemblies window";
+    info.onclick = () => {
+        const id = slotAssembly(b, slot);
+        if (id) openAssemblies(id);
+    };
+    sel.onchange = () => {
+        b.assemblies[slot.key] = sel.value || null;
+        persist();
+        renderMetrics();
+        // Podium dropdowns name the assembly they inherit, so redraw them all.
+        if (hasPodium(b)) renderConstructions();
+        else updateConstructionNumbers();
+    };
+    const row = document.createElement("div");
+    row.className = "slot";
+    row.innerHTML = `<label title="${esc(slot.note)}">${esc(slot.label)}</label>`;
+    const line = document.createElement("div");
+    line.className = "slot-line";
+    line.append(sel, info);
+    const sub = document.createElement("div");
+    sub.className = "slot-info";
+    row.append(line, sub);
+    slotInfo[slot.key] = { sub, info };
+    return row;
+}
+
+/** Areas and carbon under each dropdown; updated in place so a dragged slider keeps working. */
+function updateConstructionNumbers() {
+    const b = selected();
+    const c = b && carbonOf(b);
+    if (!c || !slotInfo.total) return;
+    for (const r of c.rows) {
+        if (!slotInfo[r.slot.key]) continue;
+        const { sub, info } = slotInfo[r.slot.key];
+        info.disabled = !r.assembly;
+        sub.classList.toggle("missing", r.missing || (r.kg == null && r.area >= 0.01));
+        sub.title = r.slot.note;
+        if (r.missing) sub.textContent = `${m2(r.area)} · this assembly no longer exists`;
+        else if (r.kg == null) sub.textContent = r.area < 0.01 ? "None in this building" : `${m2(r.area)} · not counted yet`;
+        else sub.textContent = `${m2(r.area)} × ${fmt(r.perM2, 1)} kg/m² = ${tonnes(r.kg)} t${r.complete ? "" : "+"}` + (r.U != null ? ` · U ${fmt(r.U, 2)}` : "");
+    }
+    slotInfo.total.innerHTML = `<b>${tonnes(c.kg)} tCO2e${c.complete ? "" : "+"}</b> · ${fmt(c.perGfa)} kgCO2e/m² GFA`;
+    slotInfo.total.title = c.complete ? "" : "+ means incomplete: an element has no assembly, or an assembly has a layer with no carbon factor";
+}
+
+async function loadCarbon() {
+    try {
+        const { adb, fdb } = await ensureAssemblyDb();
+        Object.assign(carbon, { adb, fdb, calc: assemblyCalculator(adb, fdb), error: null });
+    } catch (e) {
+        carbon.error = `Could not load the assemblies: ${e.message}`;
+        setStatus(carbon.error, true);
+    }
+    renderConstructions();
+    renderMetrics();
+}
+
+function carbonChanged(change) {
+    if (!carbon.calc) return;
+    Object.assign(carbon, change);
+    carbon.calc = assemblyCalculator(carbon.adb, carbon.fdb);
+    renderConstructions();
+    renderMetrics();
+}
+window.addEventListener("assemblieschange", (e) => carbonChanged({ adb: e.detail }));
+window.addEventListener("carbonfactorschange", (e) => carbonChanged({ fdb: e.detail }));
 
 function renderWarnings() {
     const box = $("building-warnings");
@@ -289,6 +547,7 @@ function visibilitySignature(b) {
 function maybeRefreshForm() {
     const b = selected();
     if (b && $("building-form").dataset.signature !== visibilitySignature(b)) renderBuildingForm();
+    if (b && !!slotInfo.podiumWall !== hasPodium(b)) renderConstructions();
 }
 
 // ---------- UI: list, metrics, legend ----------
@@ -302,6 +561,7 @@ function select(id) {
     viewer.select(id);
     renderList();
     renderBuildingForm();
+    renderConstructions();
     renderMetrics();
 }
 
@@ -372,6 +632,55 @@ function renderMetrics() {
         : `<p class="empty">Nothing selected.</p>`;
 
     renderOrientation(m);
+    renderCarbon();
+}
+
+/** Site total and, for the selected building, carbon per element; else per building. */
+function renderCarbon() {
+    const box = $("carbon");
+    if (!carbon.calc) {
+        box.innerHTML = `<p class="empty">${esc(carbon.error ?? "Loading assemblies…")}</p>`;
+        return;
+    }
+    const all = state.project.buildings.map((b) => ({ b, c: carbonOf(b) })).filter((x) => x.c);
+    const kg = all.reduce((s, x) => s + x.c.kg, 0);
+    const gfa = results().reduce((s, r) => s + r.metrics.gfa, 0);
+    const plus = (complete) => (complete ? "" : `<span class="as-plus">+</span>`);
+    const siteComplete = all.every((x) => x.c.complete);
+    let html = `<div class="kpis">
+        <div class="kpi"><div class="v">${tonnes(kg)}${plus(siteComplete)}</div><div class="l">tCO2e, all buildings</div></div>
+        <div class="kpi"><div class="v">${fmt(gfa ? kg / gfa : 0)}${plus(siteComplete)}</div><div class="l">kgCO2e/m² GFA</div></div></div>`;
+
+    const sel = selected();
+    const c = sel && carbonOf(sel);
+    if (c) {
+        html += `<table class="metrics grid carbon-table"><tr><th>${esc(sel.name)}</th><th>m²</th><th>kg/m²</th><th>t</th></tr>${c.rows
+            .filter((r) => r.slot.part !== "podium" || hasPodium(sel))
+            .map((r) => {
+                const notSet = r.kg == null && r.area >= 0.01;
+                return `<tr${notSet ? ` class="unset"` : ""} title="${esc(r.assembly?.name ?? (r.missing ? "Assembly not found" : "No assembly chosen"))}">
+                    <td>${esc(r.slot.label)}</td><td>${fmt(r.area)}</td>
+                    <td>${r.kg == null ? "–" : fmt(r.perM2)}</td><td>${r.kg == null ? "–" : tonnes(r.kg)}${plus(r.complete !== false)}</td></tr>`;
+            })
+            .join("")}
+            <tr class="total"><td>Total</td><td></td><td>${fmt(c.perGfa)}</td><td>${tonnes(c.kg)}${plus(c.complete)}</td></tr></table>
+            <p class="note">kg/m² of each element's own area; the total row is per m² GFA.</p>`;
+    } else if (all.length) {
+        const max = Math.max(...all.map((x) => x.c.kg), 1);
+        html += all
+            .sort((a, b) => b.c.kg - a.c.kg)
+            .map(
+                ({ b, c }) => `<div class="bar-row"><div class="top"><span>${esc(b.name)}</span><span>${tonnes(c.kg)} t${plus(c.complete)}</span></div>
+                <div class="bar"><div style="width:${(c.kg / max) * 100}%;background:var(--accent)"></div></div></div>`,
+            )
+            .join("");
+    }
+    if (!siteComplete) html += `<p class="note"><span class="as-plus">+</span> incomplete: choose an assembly for every element on the <a href="#" data-tab-link="constructions">Constructions</a> tab.</p>`;
+    box.innerHTML = html;
+    box.querySelector("[data-tab-link]")?.addEventListener("click", (e) => {
+        e.preventDefault();
+        setTab("constructions");
+    });
 }
 
 /** Façade and window area per orientation, for the selected building or else the whole site. */
@@ -417,7 +726,8 @@ function bindActions() {
     $("btn-add").onclick = () => {
         // Always the same starting point (15 x 30 m, two storeys, flat roof); everything is editable after.
         const used = state.project.buildings.map((b) => Number(/^Building (\d+)$/.exec(b.name)?.[1] ?? 0));
-        const b = newBuilding({ name: `Building ${Math.max(0, ...used) + 1}` });
+        // New buildings start with the selected building's assemblies.
+        const b = newBuilding({ name: `Building ${Math.max(0, ...used) + 1}`, assemblies: selected()?.assemblies });
         Object.assign(b, freeSpot(b));
         addBuilding(b);
     };
@@ -447,7 +757,7 @@ function bindActions() {
         select(null);
         viewer.fit();
     };
-    $("btn-save").onclick = () => download("massing-project.json", JSON.stringify(state.project, null, 2), "application/json");
+    $("btn-save").onclick = () => download("rapid-carbon-project.json", JSON.stringify(state.project, null, 2), "application/json");
     $("btn-open").onclick = () => $("file-open").click();
     $("file-open").onchange = async (e) => {
         const file = e.target.files[0];
@@ -469,7 +779,7 @@ function bindActions() {
         try {
             setStatus("Writing STEP…");
             const step = toStep(floorSolids(results(), arena));
-            download("massing.step", step, "application/step");
+            download("rapid-carbon-model.step", step, "application/step");
             setStatus("STEP exported");
         } catch (e) {
             setStatus(`STEP export failed: ${e.message}`, true);
@@ -477,7 +787,7 @@ function bindActions() {
             arena.dispose();
         }
     };
-    $("btn-csv").onclick = () => download("massing-metrics.csv", metricsCsv(), "text/csv");
+    $("btn-csv").onclick = () => download("rapid-carbon-metrics.csv", metricsCsv(), "text/csv");
     $("btn-fit").onclick = () => viewer.fit();
 }
 
@@ -509,13 +819,15 @@ function freeSpot(b) {
 function metricsCsv() {
     const uses = Object.keys(USES);
     const north = state.project.site.north ?? 0;
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`)];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete"];
     const rows = state.project.buildings.map((b) => {
         const m = state.built.get(b.id)?.result.metrics;
         if (!m) return [b.name, b.footprint];
         const r = (n) => n.toFixed(2);
         const o = byOrientation(m.facadeElements, north);
-        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0))];
+        const c = carbonOf(b);
+        const carbonCols = c ? [...c.rows.map((x) => (x.kg == null ? "" : r(x.kg))), r(c.kg), r(c.perGfa), c.complete] : SLOTS.map(() => "").concat(["", "", ""]);
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
@@ -525,10 +837,14 @@ function metricsCsv() {
 
 async function main() {
     bindActions();
+    bindLayout();
     initFactorPanel({ setStatus });
+    initAssemblyPanel({ setStatus });
     renderLegend();
     renderSiteForm();
     renderBuildingForm();
+    renderConstructions();
+    loadCarbon(); // in the background, next to the kernel
     try {
         const t0 = performance.now();
         await initKernel();

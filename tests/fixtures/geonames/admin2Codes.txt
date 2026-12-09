@@ -1,0 +1,20 @@
+AU.08.57080	Perth	Perth	2063522
+AU.07.27350	Yarra	Yarra	2142478
+AU.07.24600	Melbourne	Melbourne	7839805
+AU.07.25250	Merri-bek	Merri-bek	7839812
+AU.07.25900	Port Phillip	Port Phillip	7839819
+AU.07.26350	Stonnington	Stonnington	7839824
+BE.VLG.VWV	Provincie West-Vlaanderen	Provincie West-Vlaanderen	2783770
+CH.ZH.112	Bezirk Zürich	Bezirk Zuerich	6458798
+DE.02.091	Upper Bavaria	Upper Bavaria	2861322
+FJ.01.12	Rewa Province	Rewa Province	2198876
+FR.11.75	Paris	Paris	2968815
+FR.84.42	Loire	Loire	2997870
+GB.ENG.GLA	Greater London	Greater London	2648110
+GB.ENG.D3	Derbyshire	Derbyshire	2651346
+GB.SCT.W1	Perth and Kinross	Perth and Kinross	3333234
+US.FL.009	Brevard County	Brevard County	4148826
+US.IL.167	Sangamon County	Sangamon County	4249472
+US.MO.077	Greene County	Greene County	4388781
+US.TX.277	Lamar County	Lamar County	4705086
+US.VA.760	City of Richmond	City of Richmond	4781756

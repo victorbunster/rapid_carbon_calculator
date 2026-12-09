@@ -1,0 +1,26 @@
+AU.08	Western Australia	Western Australia	2058645
+AU.07	Victoria	Victoria	2145234
+BE.VLG	Flanders	Flanders	3337388
+BO.04	La Paz Department	La Paz Department	3911924
+BR.27	São Paulo	Sao Paulo	3448433
+CA.08	Ontario	Ontario	6093943
+CH.ZH	Zurich	Zurich	2657895
+DE.02	Bavaria	Bavaria	2951839
+FJ.03	Northern	Northern	2199295
+FJ.01	Central	Central	2205272
+FR.11	Île-de-France	Ile-de-France	3012874
+FR.84	Auvergne-Rhône-Alpes	Auvergne-Rhone-Alpes	11071625
+GB.SCT	Scotland	Scotland	2638360
+GB.ENG	England	England	6269131
+GE.66	Imereti	Imereti	865539
+RU.48	Moscow	Moscow	524894
+TG.24	Maritime	Maritime	2365173
+US.FL	Florida	Florida	4155751
+US.GA	Georgia	Georgia	4197000
+US.MO	Missouri	Missouri	4398678
+US.TX	Texas	Texas	4736286
+US.IL	Illinois	Illinois	4896861
+US.NY	New York	New York	5128638
+US.WA	Washington	Washington	5815135
+US.VA	Virginia	Virginia	6254928
+WS.10	Tuamasaga	Tuamasaga	4034977

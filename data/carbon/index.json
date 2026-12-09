@@ -1,8 +1,9 @@
 {
-  "description": "Embodied carbon factor database. Sources load in this order; a factor id that appears again in a later source replaces the earlier one. Properties files then add density and thermal conductivity to factors by id.",
+  "description": "Embodied carbon factor database. Sources load in this order; a factor id that appears again in a later source replaces the earlier one. estimates.json holds estimated factors for materials NABERS doesn't cover (rating 'Estimate'). Properties files then add density and thermal conductivity to factors by id.",
   "schema": "schema.json",
   "sources": [
     "nabers-2026.3.json",
+    "estimates.json",
     "custom.json"
   ],
   "properties": [

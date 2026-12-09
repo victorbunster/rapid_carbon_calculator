@@ -4,6 +4,7 @@
 // towers. All solids, areas and volumes come from the Chili3D/OCCT kernel.
 
 import * as K from "./kernel.js";
+import { emptyAssemblies } from "./carbon.js";
 import { buildRoof, RIDGE_AXES, ROOFS, roofSurfaces, SKILLION_FALLS } from "./roofs.js";
 
 export const USES = {
@@ -60,18 +61,18 @@ export const BUILDING_PARAMS = [
     { group: "Podium (optional)", key: "towerSetback", label: "Upper setback", unit: "m", min: 0, max: 20, step: 0.5, visible: hasPodium },
 ];
 
-/** Site: geographic location, orientation of true north, and extent. */
+/**
+ * Site: orientation of true north, and extent. The geographic location (name, latitude,
+ * longitude, elevation, place) is set with the location picker; see src/location/location.js.
+ */
 export const SITE_PARAMS = [
-    { key: "name", label: "Location", type: "text" },
-    { key: "latitude", label: "Latitude", unit: "°", min: -90, max: 90, step: 0.0001 },
-    { key: "longitude", label: "Longitude", unit: "°", min: -180, max: 180, step: 0.0001 },
     // Bearing of true north, clockwise from the model's +Y axis (0 = +Y is north).
     { key: "north", label: "North", unit: "°", min: -180, max: 180, step: 1 },
     { key: "width", label: "Site width", unit: "m", min: 10, max: 400, step: 1 },
     { key: "depth", label: "Site depth", unit: "m", min: 10, max: 400, step: 1 },
 ];
 
-export const DEFAULT_SITE = { name: "", latitude: 45, longitude: 0, north: 0, width: 60, depth: 40 };
+export const DEFAULT_SITE = { name: "", latitude: 45, longitude: 0, elevation: null, place: null, north: 0, width: 60, depth: 40 };
 
 function mapLabels(obj) {
     return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v.label]));
@@ -109,6 +110,8 @@ export function newBuilding(overrides = {}) {
         ridgeAxis: "long",
         skillionFall: "-y",
         ...overrides,
+        // Assembly id per construction slot (see carbon.js); copied, never shared between buildings.
+        assemblies: { ...emptyAssemblies(), ...overrides.assemblies },
         id,
     };
     b.roofType = ROOF_ALIASES[b.roofType] ?? (b.roofType in ROOFS ? b.roofType : "flat");
@@ -330,6 +333,14 @@ export function generateBuilding(b, arena) {
     const flatRoofArea = segments.length ? segments[0].floorArea : 0;
     const roofArea = roofStats ? flatRoofArea - top.floorArea + roofStats.sloped : flatRoofArea;
 
+    // The podium's own share, so it can take different assemblies: its walls, its
+    // terrace (the part of its roof outside the storeys above), and its floors above
+    // the ground floor. Zero unless there is a podium with storeys above it.
+    const pod = segments.length > 1 ? segments[0] : null;
+    const podium = pod
+        ? { facade: pod.perimeter * pod.f2f * pod.floors, roof: pod.floorArea - top.floorArea, floors: pod.floorArea * (pod.floors - 1) }
+        : { facade: 0, roof: 0, floors: 0 };
+
     return {
         id: b.id,
         segments,
@@ -350,6 +361,7 @@ export function generateBuilding(b, arena) {
             windowArea: facadeArea * wwr,
             roofArea,
             roofType: roofStats ? b.roofType : "flat",
+            podium,
         },
     };
 }
