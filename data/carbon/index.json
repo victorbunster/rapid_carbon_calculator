@@ -1,8 +1,11 @@
 {
-  "description": "Embodied carbon factor database. Sources load in this order; a factor id that appears again in a later source replaces the earlier one.",
+  "description": "Embodied carbon factor database. Sources load in this order; a factor id that appears again in a later source replaces the earlier one. Properties files then add density and thermal conductivity to factors by id.",
   "schema": "schema.json",
   "sources": [
     "nabers-2026.3.json",
     "custom.json"
+  ],
+  "properties": [
+    "properties-ncc2025.json"
   ]
 }

@@ -6,10 +6,12 @@ static host serves them as they are: GitHub Pages, Netlify, or the local
 `python -m http.server`.
 
 ```
-index.json            manifest: the source files, in load order
-schema.json           JSON Schema for every source file (VS Code uses it to check edits and autocomplete)
-nabers-2026.3.json    generated from the NABERS workbook; do not edit by hand
-custom.json           your own factors: edit this one
+index.json                manifest: the source files in load order, then the properties files
+schema.json               JSON Schema for every source file (VS Code uses it to check edits and autocomplete)
+nabers-2026.3.json        generated from the NABERS workbook; do not edit by hand
+custom.json               your own factors: edit this one
+properties-ncc2025.json   density and thermal conductivity for NABERS factors, from NCC 2025
+properties.schema.json    JSON Schema for properties files
 ```
 
 ## How sources combine
@@ -52,6 +54,9 @@ Only `id`, `name`, `declared_unit` and `gwp.per_unit.default` are required.
 | `mass_per_unit` | kg per declared unit (density, or mass per m²). It lets a quantity in kg or t use a per-m³ or per-m² factor. |
 | `data_quality.rating` | NABERS `Tier 1`–`Tier 4` / `Untiered`, or e.g. `EPD`. |
 | `stages` | Life-cycle modules if they differ from the source's (NABERS: `A1-A3`). |
+| `density` | kg/m³. Optional. Leave it out for factors declared per m³, where `mass_per_unit` is the density. |
+| `conductivity` | Thermal conductivity λ, W/m·K, of the homogeneous material. Optional. |
+| `properties_reference` | Where `density` and `conductivity` come from. |
 
 ### NABERS values
 
@@ -65,6 +70,56 @@ The importer cleans the source data in two ways:
 
 - It converts declared units to ASCII (`m³` → `m3`, `tonne` → `t`, `Unit` → `unit`).
 - The escalator row has `0` as its conversion unit. The importer reads it as kg/unit and prints a warning.
+
+## Density and thermal conductivity
+
+Each factor can carry a density (kg/m³) and a thermal conductivity λ (W/m·K).
+They are for heat-loss and mass calculations: a layer's R-value is thickness (m) ÷ λ.
+U-values of assemblies (windows, curtain walls, wall systems) are not stored
+here; they will go in a separate assemblies dataset.
+
+A factor's density and λ are resolved in this order:
+
+1. The values the factor sets itself (`density`, `conductivity`, with
+   `properties_reference`). This is how custom factors and overrides provide them.
+2. For density only: a factor declared per m³ uses its `mass_per_unit`. For NABERS
+   factors that is NABERS's own market density.
+3. An entry for the factor's id in a properties file listed under `properties` in
+   `index.json`.
+
+**NCC 2025 values** (`properties-ncc2025.json`). 62 NABERS factors are mapped to rows of
+[NCC 2025 Volume One, Specification 36](https://ncc.abcb.gov.au/editions/ncc-2025/adopted/volume-one/j-energy-efficiency/36-material-properties),
+Tables S36C2a–S36C2e. The values are the same in NCC 2022. Every entry cites its
+table and row. Where the match is a judgement call, the entry also has a `note`:
+
+- **Clay brick:** the 3.25 kg brick row, from NCC's three brick masses.
+- **Concrete block:** the 190 mm dense hollow block row.
+- **AAC:** the 510 kg/m³ row.
+- **Engineered timber:** GLT, CLT and LVL use the radiata pine or hardwood row.
+- **Extruded aluminium:** uses the aluminium sheeting row.
+
+For cored products (hollow core, blocks) NCC gives gross density. For factors
+declared per m³, the density shown is NABERS's, and λ keeps the NCC density it
+was measured at (`at_density`).
+
+NCC has no value for these materials, so they are left empty rather than estimated:
+
+- stainless steel
+- OSB and MDF
+- stone
+- quarried and recycled fill
+- asphalt
+- GRC
+- ceramic tiles
+- ceiling tiles
+- rubber, linoleum, laminate, hybrid and epoxy flooring
+
+Assemblies and services have no single material value, so they are left empty too.
+Add any of these in `custom.json` or in the app, with a reference.
+
+The NCC is © Commonwealth of Australia and the States and Territories, published
+by the Australian Building Codes Board, under CC BY-ND 4.0. The file cites
+individual values with their table and row. It does not copy the tables.
 
 ## Adding factors in the app
 
@@ -82,6 +137,7 @@ const db = await loadFactorDb();          // optionally { extra: [...factors] },
 db.carbon("nabers/concrete-in-situ/over-25-mpa-to-max-32-mpa", 120, "m3");   // 56 160 kgCO2e
 db.carbon("nabers/reinforcing-steel/bar-and-mesh-reinforcing-steel", 8, "t");
 db.search("clt");
+db.physical("nabers/brick/clay-brick");   // { density: { value: 1690, ... }, conductivity: { value: 0.65, reference, note, ... } }
 ```
 
 **Python** (`tools/carbon_db.py`, standard library only; put `tools/` on `sys.path` or copy the file):
@@ -91,9 +147,10 @@ from carbon_db import load
 db = load()
 db.carbon(db["nabers/timber/softwood"], 35, "m3")
 list(db.search("plasterboard"))
+db["nabers/brick/clay-brick"]["physical"]   # same shape as db.physical() in JS
 ```
 
-**Check after editing** (validates every file against `schema.json` and lists overrides):
+**Check after editing** (validates every file against its schema, checks that properties entries name real factor ids, and lists overrides):
 
 ```powershell
 python tools/carbon_db.py check

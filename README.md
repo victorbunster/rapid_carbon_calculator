@@ -103,10 +103,12 @@ NABERS 2026.3 factors (A1–A3) plus any you add. The data lives in
 [`data/carbon/`](data/carbon/README.md). In the library you can:
 
 - **Search and filter** by name, type or source, and see each factor's values per
-  declared unit and per kg, its data quality and its reference.
+  declared unit and per kg, its data quality and its reference. Its density and
+  thermal conductivity λ are shown too, each with where it comes from (NABERS, NCC 2025
+  Specification 36, or your own reference).
 - **＋ New factor:** add your own, for example from an EPD. Only the name, the
   declared unit and the default kgCO2e per unit are required. The id is generated
-  from the type and name.
+  from the type and name. Density, λ and their reference are optional.
 - **Override…** a factor from the files. Your value replaces it under the same id,
   and the factor shows an *override* badge and the value it replaced. **Copy as
   new…** starts a new factor from an existing one.

@@ -7,10 +7,11 @@ Standard library only. As a module:
     f = db["nabers/concrete-in-situ/over-25-mpa-to-max-32-mpa"]
     db.carbon(f, 120, "m3")                       # kgCO2e for 120 m³, using the default factor
     db.search("plasterboard")
+    f["physical"]                                 # resolved density / conductivity, with their sources
 
 From the command line:
 
-    python tools/carbon_db.py check               # validate every source file against schema.json
+    python tools/carbon_db.py check               # validate every data file against its schema
     python tools/carbon_db.py list [text]         # list factors, optionally filtered
 """
 
@@ -25,6 +26,27 @@ DATA = Path(__file__).resolve().parent.parent / "data" / "carbon"
 
 # kg in one of each mass unit; quantities in these units can use gwp.per_kg.
 MASS_UNITS = {"kg": 1.0, "t": 1000.0}
+
+
+def physical(f: dict, entry: dict | None, props_source: str | None) -> dict:
+    """Density and conductivity of a factor with where each comes from.
+
+    Order: values the factor sets itself; for density, a factor declared per m³ uses its
+    mass_per_unit; then the properties file entry for the factor's id.
+    """
+    out = {}
+    if f.get("density") is not None:
+        out["density"] = {"value": f["density"], "source": f["source"], "reference": f.get("properties_reference")}
+    elif f["declared_unit"] == "m3" and f.get("mass_per_unit"):
+        out["density"] = {"value": f["mass_per_unit"], "source": f["source"], "reference": "mass per declared unit (m³)"}
+    elif entry and entry.get("density") is not None:
+        out["density"] = {"value": entry["density"], "source": props_source, "reference": entry["reference"], "note": entry.get("note")}
+    if f.get("conductivity") is not None:
+        out["conductivity"] = {"value": f["conductivity"], "source": f["source"], "reference": f.get("properties_reference")}
+    elif entry and entry.get("conductivity") is not None:
+        out["conductivity"] = {"value": entry["conductivity"], "source": props_source, "reference": entry["reference"],
+                               "at_density": entry.get("density"), "note": entry.get("note")}
+    return {k: {kk: vv for kk, vv in v.items() if vv is not None} for k, v in out.items()}
 
 
 class CarbonDb(dict):
@@ -69,16 +91,17 @@ def source_files(data_dir: Path = DATA) -> list[Path]:
     return [data_dir / name for name in read_json(data_dir / "index.json")["sources"]]
 
 
+def property_files(data_dir: Path = DATA) -> list[Path]:
+    return [data_dir / name for name in read_json(data_dir / "index.json").get("properties", [])]
+
+
 def load(data_dir: Path | str = DATA, validate: bool = True) -> CarbonDb:
     data_dir = Path(data_dir)
-    schema = read_json(data_dir / "schema.json") if validate else None
     db = CarbonDb()
     for path in source_files(data_dir):
         doc = read_json(path)
-        if schema:
-            errors = validate_doc(doc, schema)
-            if errors:
-                raise ValueError(f"{path.name}:\n  " + "\n  ".join(errors))
+        if validate:
+            _raise(path, validate_doc(doc, data_dir / "schema.json"))
         sid = doc["source"]["id"]
         db.sources[sid] = doc["source"]
         for f in doc["factors"]:
@@ -86,7 +109,22 @@ def load(data_dir: Path | str = DATA, validate: bool = True) -> CarbonDb:
             if f["id"] in db:
                 db.overrides.append((f["id"], db[f["id"]]["source"], sid))
             db[f["id"]] = f
+    entries = {}  # factor id -> (entry, properties source id); later files win
+    for path in property_files(data_dir):
+        doc = read_json(path)
+        if validate:
+            _raise(path, validate_properties(doc, data_dir / "properties.schema.json", db))
+        db.sources[doc["source"]["id"]] = doc["source"]
+        for e in doc["properties"]:
+            entries[e["factor"]] = (e, doc["source"]["id"])
+    for fid, f in db.items():
+        f["physical"] = physical(f, *entries.get(fid, (None, None)))
     return db
+
+
+def _raise(path: Path, errors: list[str]):
+    if errors:
+        raise ValueError(f"{path.name}:\n  " + "\n  ".join(errors))
 
 
 # ---------- validation: the subset of JSON Schema that schema.json uses ----------
@@ -94,10 +132,11 @@ def load(data_dir: Path | str = DATA, validate: bool = True) -> CarbonDb:
 _TYPES = {"object": dict, "array": list, "string": str, "boolean": bool}
 
 
-def _check(value, schema, root, path, errors):
+def _check(value, schema, root, path, errors, base: Path = DATA):
     if "$ref" in schema:
-        node = root
-        for part in schema["$ref"].lstrip("#/").split("/"):
+        file, _, pointer = schema["$ref"].partition("#")
+        node = root = read_json(base / file) if file else root
+        for part in pointer.strip("/").split("/"):
             node = node[part]
         schema = {**node, **{k: v for k, v in schema.items() if k != "$ref"}}
     t = schema.get("type")
@@ -123,17 +162,19 @@ def _check(value, schema, root, path, errors):
                 errors.append(f"{path}: missing '{key}'")
         for key, v in value.items():
             if key in props:
-                _check(v, props[key], root, f"{path}.{key}", errors)
+                _check(v, props[key], root, f"{path}.{key}", errors, base)
             elif schema.get("additionalProperties") is False:
                 errors.append(f"{path}: unknown field '{key}'")
     if isinstance(value, list) and "items" in schema:
         for i, v in enumerate(value):
-            _check(v, schema["items"], root, f"{path}[{i}]", errors)
+            _check(v, schema["items"], root, f"{path}[{i}]", errors, base)
 
 
-def validate_doc(doc, schema) -> list[str]:
+def validate_doc(doc, schema_path: Path = DATA / "schema.json") -> list[str]:
+    """Problems with a factor source file."""
+    schema = read_json(schema_path)
     errors: list[str] = []
-    _check(doc, schema, schema, "$", errors)
+    _check(doc, schema, schema, "$", errors, schema_path.parent)
     ids = [f.get("id") for f in doc.get("factors", []) if isinstance(f, dict)]
     errors += [f"duplicate id {i!r}" for i in sorted({i for i in ids if ids.count(i) > 1})]
     for i, f in enumerate(doc.get("factors", [])):
@@ -148,21 +189,46 @@ def validate_doc(doc, schema) -> list[str]:
     return errors
 
 
+def validate_properties(doc, schema_path: Path = DATA / "properties.schema.json", db: CarbonDb | None = None) -> list[str]:
+    """Problems with a properties file; with `db`, also ids that match no factor."""
+    schema = read_json(schema_path)
+    errors: list[str] = []
+    _check(doc, schema, schema, "$", errors, schema_path.parent)
+    ids = [e.get("factor") for e in doc.get("properties", []) if isinstance(e, dict)]
+    errors += [f"duplicate factor {i!r}" for i in sorted({i for i in ids if ids.count(i) > 1})]
+    if db is not None:
+        errors += [f"no factor with id {i!r}" for i in ids if i not in db]
+    for i, e in enumerate(doc.get("properties", [])):
+        if isinstance(e, dict) and e.get("density") is None and e.get("conductivity") is None:
+            errors.append(f"$.properties[{i}]: gives neither density nor conductivity")
+    return errors
+
+
 # ---------- command line ----------
 
 def _check_cmd():
-    schema = read_json(DATA / "schema.json")
     ok = True
-    for path in source_files():
+
+    def report(path, check):
+        nonlocal ok
         try:
-            errors = validate_doc(read_json(path), schema)
+            errors = check(read_json(path))
         except json.JSONDecodeError as e:
             errors = [f"invalid JSON: {e}"]
         print(f"{'OK ' if not errors else 'ERR'} {path.name}" + "".join(f"\n    {e}" for e in errors))
         ok &= not errors
+
+    for path in source_files():
+        report(path, validate_doc)
+    if ok:
+        db = load(validate=False)
+        for path in property_files():
+            report(path, lambda doc: validate_properties(doc, db=db))
     if ok:
         db = load()
-        print(f"{len(db)} factors from {len(db.sources)} sources")
+        n_d = sum("density" in f["physical"] for f in db.values())
+        n_k = sum("conductivity" in f["physical"] for f in db.values())
+        print(f"{len(db)} factors; {n_d} with density, {n_k} with thermal conductivity")
         for fid, old, new in db.overrides:
             print(f"  note: {new} overrides {fid} from {old}")
     return 0 if ok else 1
@@ -171,7 +237,10 @@ def _check_cmd():
 def _list_cmd(text):
     for f in load().search(text):
         g = f["gwp"]["per_unit"]["default"]
-        print(f"{f['id']:<70} {g:>10g} kgCO2e/{f['declared_unit']}")
+        d = f["physical"].get("density", {}).get("value")
+        k = f["physical"].get("conductivity", {}).get("value")
+        print(f"{f['id']:<70} {g:>10g} kgCO2e/{f['declared_unit']:<4}"
+              f" {'' if d is None else f'{d:g} kg/m³':>12} {'' if k is None else f'λ {k:g}':>9}")
     return 0
 
 

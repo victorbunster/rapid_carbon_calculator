@@ -79,6 +79,20 @@
             "per_kg": { "type": "number", "minimum": 0 }
           }
         },
+        "density": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Density of the material, kg/m³. For factors declared per m³, mass_per_unit is used when this is absent; otherwise a properties file (index.json 'properties') can supply it."
+        },
+        "conductivity": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "description": "Thermal conductivity λ, W/m·K, of the homogeneous material. U-values of assemblies belong in an assemblies dataset, not here."
+        },
+        "properties_reference": {
+          "type": "string",
+          "description": "Where density and conductivity come from (standard and table, EPD, datasheet)."
+        },
         "mass_per_unit": {
           "type": "number",
           "exclusiveMinimum": 0,

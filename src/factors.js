@@ -5,6 +5,7 @@
 //   const f = db.get("nabers/concrete-in-situ/over-25-mpa-to-max-32-mpa");
 //   db.carbon(f, 120, "m3");          // kgCO2e for 120 m³ with the default factor
 //   db.search("plasterboard");
+//   db.physical(f);                   // { density, conductivity }, each { value, source, reference, ... }
 //
 // Sources load in the order listed in index.json. A factor whose id appears again
 // in a later source replaces the earlier one. Factors kept outside the files (for
@@ -37,6 +38,34 @@ export class FactorDb {
         this.factors = new Map(); // id -> factor (with .source = source id)
         this.sources = new Map(); // source id -> source record
         this.overrides = []; // { id, from, to, replaced }: a later source replaced an earlier factor
+        this.properties = new Map(); // factor id -> { entry, source }: density / conductivity from a properties file
+    }
+
+    /** Attach a properties file (see properties.schema.json); later files win per factor id. */
+    addProperties(doc) {
+        this.sources.set(doc.source.id, doc.source);
+        for (const entry of doc.properties ?? []) this.properties.set(entry.factor, { entry, source: doc.source.id });
+        return this;
+    }
+
+    /**
+     * Density (kg/m³) and thermal conductivity (W/m·K) of a factor, each with where it comes from.
+     * Order: values the factor sets itself; for density, a factor declared per m³ uses its
+     * mass_per_unit; then the properties file entry for its id. Missing values are left out.
+     */
+    physical(factor) {
+        const f = typeof factor === "string" ? this.get(factor) : factor;
+        const out = {};
+        if (!f) return out;
+        const { entry, source } = this.properties.get(f.id) ?? {};
+        const clean = (o) => Object.fromEntries(Object.entries(o).filter(([, v]) => v != null));
+        if (f.density != null) out.density = clean({ value: f.density, source: f.source, reference: f.properties_reference });
+        else if (f.declared_unit === "m3" && f.mass_per_unit) out.density = { value: f.mass_per_unit, source: f.source, reference: "mass per declared unit (m³)" };
+        else if (entry?.density != null) out.density = clean({ value: entry.density, source, reference: entry.reference, note: entry.note });
+        if (f.conductivity != null) out.conductivity = clean({ value: f.conductivity, source: f.source, reference: f.properties_reference });
+        else if (entry?.conductivity != null)
+            out.conductivity = clean({ value: entry.conductivity, source, reference: entry.reference, at_density: entry.density, note: entry.note });
+        return out;
     }
 
     add(sourceRecord, factors) {
@@ -60,6 +89,7 @@ export class FactorDb {
         db.sources = new Map(this.sources);
         db.factors = new Map(this.factors);
         db.overrides = [...this.overrides];
+        db.properties = new Map(this.properties);
         return db.add(sourceRecord, factors);
     }
 
@@ -130,6 +160,8 @@ export function validateFactor(f) {
     for (const [k, v] of Object.entries(f.carbon_storage ?? {})) {
         if (!isNum(v) || v < 0) e.push(`Carbon storage ${k.replace("_", " ")} must be a number ≥ 0.`);
     }
+    if (f.density != null && (!isNum(f.density) || f.density <= 0)) e.push("Density must be a positive number.");
+    if (f.conductivity != null && (!isNum(f.conductivity) || f.conductivity <= 0)) e.push("Thermal conductivity must be a positive number.");
     return e;
 }
 
@@ -156,9 +188,13 @@ async function fetchJson(url) {
 export async function loadFactorDb({ baseUrl = DATA_URL, extra = [], read = fetchJson } = {}) {
     const base = new URL(baseUrl, globalThis.location?.href);
     const index = await read(new URL("index.json", base));
-    const docs = await Promise.all(index.sources.map((name) => read(new URL(name, base))));
+    const [docs, props] = await Promise.all([
+        Promise.all(index.sources.map((name) => read(new URL(name, base)))),
+        Promise.all((index.properties ?? []).map((name) => read(new URL(name, base)))),
+    ]);
     const db = new FactorDb();
     for (const doc of docs) db.add(doc.source, doc.factors);
+    for (const doc of props) db.addProperties(doc);
     if (extra.length) db.add({ id: "user", name: "Added in this browser" }, extra);
     return db;
 }

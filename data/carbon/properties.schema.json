@@ -1,0 +1,28 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "properties.schema.json",
+  "title": "Material properties for carbon factors",
+  "description": "Physical properties from one reference, attached to factors by id. Listed under 'properties' in index.json. A value a factor sets itself (density, conductivity) wins over these.",
+  "type": "object",
+  "required": ["source", "properties"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "source": { "$ref": "schema.json#/$defs/source" },
+    "properties": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["factor", "reference"],
+        "additionalProperties": false,
+        "properties": {
+          "factor": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._/-]*$", "description": "Id of the factor these values apply to." },
+          "density": { "type": "number", "exclusiveMinimum": 0, "description": "kg/m³, as given by the cited row. For factors declared per m³ the factor's own mass_per_unit is the density, and this is the density the conductivity was measured at." },
+          "conductivity": { "type": "number", "exclusiveMinimum": 0, "description": "Thermal conductivity λ, W/m·K." },
+          "reference": { "type": "string", "description": "Table and row in the source." },
+          "note": { "type": "string", "description": "How the row was matched to the factor, and its limits." }
+        }
+      }
+    }
+  }
+}

@@ -74,7 +74,9 @@ function sourceLabel(id) {
     if (id === "browser") return "Browser";
     if (id === "custom") return "custom.json";
     const s = ui.db.sources.get(id);
-    return s?.publisher?.startsWith("NABERS") ? `NABERS ${s.version}` : (s?.name ?? id);
+    if (s?.publisher?.startsWith("NABERS")) return `NABERS ${s.version}`;
+    if (s?.version?.startsWith("NCC")) return s.version;
+    return s?.name ?? id;
 }
 
 function badge(sourceId) {
@@ -98,7 +100,7 @@ function renderFilters() {
     const sources = $("cf-source");
     sources.replaceChildren(
         h("option", { value: "" }, "All sources"),
-        ...[...ui.db.sources.keys()].map((s) => h("option", { value: s, selected: s === ui.source }, sourceLabel(s))),
+        ...[...new Set(ui.db.all().map((f) => f.source))].map((s) => h("option", { value: s, selected: s === ui.source }, sourceLabel(s))),
     );
 }
 
@@ -136,6 +138,20 @@ function select(id) {
 
 // ---------- detail ----------
 
+/** A density or conductivity value with its source, reference and matching note. */
+function propertyCell(p, unit, density) {
+    if (!p) return null;
+    const at = p.at_density != null && p.at_density !== density?.value ? ` at ${num(p.at_density)} kg/m³` : "";
+    const from = [sourceLabel(p.source), p.reference].filter(Boolean).join(" · ");
+    return h(
+        "div",
+        {},
+        h("div", {}, `${num(p.value)} ${unit}${at}`),
+        from ? h("div", { class: "cf-src" }, from) : null,
+        p.note ? h("div", { class: "cf-src" }, p.note) : null,
+    );
+}
+
 function statsRow(label, s, unit) {
     if (!s) return null;
     return h("tr", {}, h("td", {}, label), ...["default", "average", "min", "max"].map((k) => h("td", { class: "num" }, num(s[k]))), h("td", { class: "unit" }, unit));
@@ -155,12 +171,16 @@ function renderDetail() {
     const replaced = ui.db.overrides.findLast((o) => o.id === f.id && o.to === f.source)?.replaced;
     const u = unitLabel(f.declared_unit);
     const dq = f.data_quality ?? {};
+    const phys = ui.db.physical(f);
     const info = [
         ["Id", h("code", {}, f.id)],
         ["Type", f.type],
         ["Category", f.category],
         ["Stages", f.stages ?? ui.db.sources.get(f.source)?.stages],
         ["Mass per unit", f.mass_per_unit != null ? `${num(f.mass_per_unit)} kg/${u}` : null],
+        // Density and λ from the same row share a note: show it once, under λ.
+        ["Density", propertyCell(phys.density && phys.density.note === phys.conductivity?.note ? { ...phys.density, note: undefined } : phys.density, "kg/m³")],
+        ["Thermal conductivity λ", propertyCell(phys.conductivity, "W/m·K", phys.density)],
         ["Carbon storage", f.carbon_storage?.per_unit ? `${num(f.carbon_storage.per_unit)} kgCO2e/${u}` : null],
         ["Data quality", [dq.rating, dq.uncertainty_factor && dq.uncertainty_factor !== 1 ? `× ${dq.uncertainty_factor} uncertainty` : null, dq.weighted_average ? "weighted average" : null].filter(Boolean).join(" · ") || null],
         ["Reference", f.reference],
@@ -217,6 +237,12 @@ function edit(mode, base = null) {
     $("cf-detail").querySelector("input[name=name]")?.focus();
 }
 
+/** Reference text for density / λ copied from another factor. */
+function propertyRefText(phys) {
+    const refs = [...new Set(Object.values(phys).map((p) => [sourceLabel(p.source), p.reference].filter(Boolean).join(" · ")))];
+    return refs.join("; ");
+}
+
 function field(label, input, hint) {
     return h("label", { class: "cf-field" }, h("span", {}, label), input, hint ? h("small", {}, hint) : null);
 }
@@ -227,6 +253,7 @@ function renderForm(box) {
     // Override / copy start from the original's quantities but not its provenance.
     const f = base ?? {};
     const fromOther = mode === "override" || mode === "copy";
+    const phys = base ? ui.db.physical(base) : {};
     const v = {
         name: mode === "copy" ? `${f.name} (copy)` : (f.name ?? ""),
         id: keepsId ? f.id : "",
@@ -242,6 +269,11 @@ function renderForm(box) {
         perKg: fromOther ? undefined : f.gwp?.per_kg?.default,
         mass: f.mass_per_unit,
         storage: f.carbon_storage?.per_unit,
+        // Own density / λ. A copy takes the original's resolved values with their reference;
+        // an override inherits them by id, so its fields start empty.
+        density: mode === "copy" ? phys.density?.value : mode === "override" ? undefined : f.density,
+        conductivity: mode === "copy" ? phys.conductivity?.value : mode === "override" ? undefined : f.conductivity,
+        propRef: mode === "copy" ? propertyRefText(phys) : mode === "override" ? "" : (f.properties_reference ?? ""),
         stages: f.stages ?? (fromOther ? ui.db.sources.get(f.source)?.stages : undefined) ?? "",
         rating: fromOther ? (mode === "override" ? "EPD" : "") : (f.data_quality?.rating ?? ""),
         reference: fromOther ? "" : (f.reference ?? ""),
@@ -262,6 +294,8 @@ function renderForm(box) {
     };
     const unitSel = h("select", { name: "unit" }, ...UNITS.map((u) => h("option", { value: u, selected: u === v.unit }, unitLabel(u))));
     const massInput = numInput("mass", v.mass, { min: 0 });
+    const inherited = (p, unit) => (mode === "override" && p ? `${num(p.value)} ${unit} (${sourceLabel(p.source)})` : undefined);
+    const densityInput = numInput("density", v.density, { min: 0, placeholder: inherited(phys.density, "kg/m³") });
     const unitNames = form.getElementsByClassName("cf-unit");
     const syncUnit = () => {
         const u = unitSel.value;
@@ -269,6 +303,10 @@ function renderForm(box) {
         const fixed = MASS_UNITS[u];
         massInput.disabled = fixed != null;
         if (fixed != null) massInput.value = fixed;
+        // Per m³, the mass per unit is the density.
+        densityInput.disabled = u === "m3";
+        if (u === "m3") densityInput.value = "";
+        densityInput.placeholder = u === "m3" ? "= mass per m³" : (inherited(phys.density, "kg/m³") ?? "");
     };
     unitSel.addEventListener("change", syncUnit);
 
@@ -291,6 +329,17 @@ function renderForm(box) {
             { class: "cf-row" },
             field("Declared unit *", unitSel),
             field(["Mass per ", h("span", { class: "cf-unit" }), " (kg)"], massInput, "Density, or mass per m². Lets quantities in kg use this factor."),
+        ),
+        h(
+            "div",
+            { class: "cf-row" },
+            field("Density (kg/m³)", densityInput),
+            field("Thermal conductivity λ (W/m·K)", numInput("conductivity", v.conductivity, { min: 0, placeholder: inherited(phys.conductivity, "W/m·K") })),
+        ),
+        field(
+            "Density / λ reference",
+            h("input", { type: "text", name: "propRef", value: v.propRef, placeholder: "e.g. NCC 2025 Spec 36 Table S36C2c, or product datasheet" }),
+            mode === "override" ? "Leave density and λ empty to keep the values shown." : null,
         ),
         h("div", { class: "cf-group" }, "GWP, kgCO2e per ", h("span", { class: "cf-unit" })),
         h(
@@ -365,6 +414,9 @@ function save(form, mode, base) {
         },
         carbon_storage: stats({ per_unit: number("storage") }),
         mass_per_unit: MASS_UNITS[unit] ?? number("mass"),
+        density: unit === "m3" ? undefined : number("density"),
+        conductivity: number("conductivity"),
+        properties_reference: text("propRef"),
         data_quality: stats({ rating: text("rating") }),
         reference: text("reference"),
         notes: text("notes"),

@@ -265,3 +265,4 @@ table.metrics.cf-info td:last-child { text-align: left; }
 .cf-errors:empty { display: none; }
 .cf-errors { color: #c0392b; background: #fdecea; border-radius: 6px; padding: 6px 8px; }
 .cf-foot { padding: 6px 14px; border-top: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+.cf-src { color: var(--muted); font-size: 11px; margin-top: 2px; }
