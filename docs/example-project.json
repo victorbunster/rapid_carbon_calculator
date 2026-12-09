@@ -1,0 +1,113 @@
+{
+  "version": 1,
+  "site": {
+    "name": "Melbourne",
+    "latitude": -37.8136,
+    "longitude": 144.9631,
+    "north": 0,
+    "width": 120,
+    "depth": 80
+  },
+  "buildings": [
+    {
+      "name": "Office tower",
+      "x": -30,
+      "y": 15,
+      "width": 30,
+      "depth": 24,
+      "footprint": "rect",
+      "towerFloors": 12,
+      "towerF2F": 3.6,
+      "towerUse": "office",
+      "podiumFloors": 3,
+      "podiumF2F": 4.5,
+      "podiumUse": "retail",
+      "towerSetback": 3,
+      "wwr": 60,
+      "roofType": "flat"
+    },
+    {
+      "name": "Courtyard housing",
+      "x": 22,
+      "y": 15,
+      "width": 36,
+      "depth": 30,
+      "footprint": "courtyard",
+      "wing": 9,
+      "towerFloors": 6,
+      "towerF2F": 3.1,
+      "towerUse": "residential",
+      "wwr": 35,
+      "roofType": "flat"
+    },
+    {
+      "name": "Hotel",
+      "x": -2,
+      "y": -22,
+      "width": 18,
+      "footprint": "round",
+      "towerFloors": 8,
+      "towerF2F": 3.2,
+      "towerUse": "hotel",
+      "wwr": 45,
+      "roofType": "vault"
+    },
+    {
+      "name": "School",
+      "x": 38,
+      "y": -22,
+      "width": 30,
+      "depth": 20,
+      "footprint": "L",
+      "wing": 9,
+      "towerFloors": 3,
+      "towerF2F": 3.8,
+      "towerUse": "education",
+      "wwr": 40,
+      "roofType": "skillion",
+      "roofPitch": 8
+    },
+    {
+      "name": "House 1",
+      "x": -50,
+      "y": -27,
+      "width": 8,
+      "depth": 12,
+      "towerFloors": 2,
+      "towerF2F": 3,
+      "towerUse": "residential",
+      "roofType": "gable",
+      "roofPitch": 35,
+      "ridgeAxis": "long",
+      "wwr": 25
+    },
+    {
+      "name": "House 2",
+      "x": -40,
+      "y": -27,
+      "width": 8,
+      "depth": 12,
+      "towerFloors": 2,
+      "towerF2F": 3,
+      "towerUse": "residential",
+      "roofType": "gable",
+      "roofPitch": 35,
+      "ridgeAxis": "long",
+      "wwr": 25
+    },
+    {
+      "name": "House 3",
+      "x": -30,
+      "y": -27,
+      "width": 8,
+      "depth": 12,
+      "towerFloors": 2,
+      "towerF2F": 3,
+      "towerUse": "residential",
+      "roofType": "gable",
+      "roofPitch": 35,
+      "ridgeAxis": "long",
+      "wwr": 25
+    }
+  ]
+}

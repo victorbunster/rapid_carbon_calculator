@@ -1,0 +1,417 @@
+{
+  "$schema": "./properties.schema.json",
+  "source": {
+    "id": "ncc2025-s36",
+    "name": "NCC 2025 Volume One, Specification 36 Material properties (Tables S36C2a–S36C2e)",
+    "publisher": "Australian Building Codes Board",
+    "version": "NCC 2025",
+    "url": "https://ncc.abcb.gov.au/editions/ncc-2025/adopted/volume-one/j-energy-efficiency/36-material-properties",
+    "region": "AU",
+    "notes": "Typical density and thermal conductivity of common construction materials, mapped to NABERS factors. Values are identical in NCC 2022. For cored or hollow products NCC gives gross density (mass over external dimensions). NCC is © Commonwealth of Australia and the States and Territories, published by the Australian Building Codes Board, licensed CC BY-ND 4.0. Factors without an entry have no NCC value; leave them empty rather than estimate."
+  },
+  "properties": [
+    {
+      "factor": "nabers/concrete-in-situ/max-10-mpa",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "NCC gives one value for solid concrete regardless of strength grade or reinforcement."
+    },
+    {
+      "factor": "nabers/concrete-in-situ/over-10-mpa-to-max-20-mpa",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "NCC gives one value for solid concrete regardless of strength grade or reinforcement."
+    },
+    {
+      "factor": "nabers/concrete-in-situ/over-20-mpa-to-max-25-mpa",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "NCC gives one value for solid concrete regardless of strength grade or reinforcement."
+    },
+    {
+      "factor": "nabers/concrete-in-situ/over-25-mpa-to-max-32-mpa",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "NCC gives one value for solid concrete regardless of strength grade or reinforcement."
+    },
+    {
+      "factor": "nabers/concrete-in-situ/over-32-mpa-to-max-40-mpa",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "NCC gives one value for solid concrete regardless of strength grade or reinforcement."
+    },
+    {
+      "factor": "nabers/concrete-in-situ/over-40-mpa-to-max-50-mpa",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "NCC gives one value for solid concrete regardless of strength grade or reinforcement."
+    },
+    {
+      "factor": "nabers/concrete-in-situ/over-50-mpa-to-max-65-mpa",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "NCC gives one value for solid concrete regardless of strength grade or reinforcement."
+    },
+    {
+      "factor": "nabers/concrete-in-situ/over-65-mpa-to-max-80-mpa",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "NCC gives one value for solid concrete regardless of strength grade or reinforcement."
+    },
+    {
+      "factor": "nabers/concrete-in-situ/over-80-mpa-plus",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "NCC gives one value for solid concrete regardless of strength grade or reinforcement."
+    },
+    {
+      "factor": "nabers/concrete-in-situ/kerb",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "NCC gives one value for solid concrete regardless of strength grade or reinforcement."
+    },
+    {
+      "factor": "nabers/concrete-shotcrete/shotcrete",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "Solid concrete row used for shotcrete."
+    },
+    {
+      "factor": "nabers/concrete-precast-panel/precast-concrete-panel-inc-reinforcing",
+      "density": 2400,
+      "conductivity": 1.44,
+      "reference": "Table S36C2c: Solid concrete",
+      "note": "Solid concrete row used for precast panels."
+    },
+    {
+      "factor": "nabers/concrete-precast-panel/hollow-core-precast-concrete-inc-reinforcing",
+      "density": 1680,
+      "conductivity": 0.8,
+      "reference": "Table S36C2c: Prestressed hollow core concrete panel",
+      "note": "Gross density and conductivity (mass over external dimensions), per NCC S36C2(2)."
+    },
+    {
+      "factor": "nabers/concrete-block/concrete-block-exc-core-fill-or-reinforcing",
+      "density": 1100,
+      "conductivity": 1.1,
+      "reference": "Table S36C2c: Concrete block: 190 mm dense or 90 mm dense solid (190 mm dense hollow)",
+      "note": "Assumes 190 mm dense hollow block, gross density. NCC gives 0.55–1.1 W/m·K depending on block size and density; pick the row for the actual block."
+    },
+    {
+      "factor": "nabers/concrete-block/solid-aac-no-fill-or-reinforcing",
+      "density": 510,
+      "conductivity": 0.15,
+      "reference": "Table S36C2c: Autoclaved aerated concrete (510 kg/m³ row)",
+      "note": "NCC lists AAC at 350, 510 and 900 kg/m³; the 510 row is the nearest at or above the NABERS density (conservative)."
+    },
+    {
+      "factor": "nabers/ceilings-and-walls/aac-panel-inc-reinforced",
+      "density": 510,
+      "conductivity": 0.15,
+      "reference": "Table S36C2c: Autoclaved aerated concrete (510 kg/m³ row)",
+      "note": "NCC lists AAC at 350, 510 and 900 kg/m³; the 510 row is assumed for panels. Check the product density."
+    },
+    {
+      "factor": "nabers/reinforcing-steel/bar-and-mesh-reinforcing-steel",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2a: Steel"
+    },
+    {
+      "factor": "nabers/reinforcing-steel/fibre-and-strand-reinforcing-steel",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2a: Steel"
+    },
+    {
+      "factor": "nabers/structural-steel/structural-sections-steel-welded-beam-columns-angles-plates-piles-etc-hot-rolled",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2a: Steel"
+    },
+    {
+      "factor": "nabers/structural-steel/structural-formwork-and-decking-steel-cold-rolled-light-weight",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2a: Steel"
+    },
+    {
+      "factor": "nabers/structural-steel/structural-framing-steel-cold-rolled-lightweight",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2a: Steel"
+    },
+    {
+      "factor": "nabers/structural-steel/galvanised-structural-sections-steel-welded-beam-columns-angles-plates-piles-etc-hot-rolled",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2a: Steel"
+    },
+    {
+      "factor": "nabers/structural-steel/painted-structural-sections-steel-welded-beam-columns-angles-plates-piles-etc-hot-rolled",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2a: Steel"
+    },
+    {
+      "factor": "nabers/external-shading/steel-construction",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2a: Steel"
+    },
+    {
+      "factor": "nabers/ceilings-and-walls/steel-frame",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2a: Steel"
+    },
+    {
+      "factor": "nabers/timber/softwood",
+      "density": 506,
+      "conductivity": 0.12,
+      "reference": "Table S36C2a: Timber – Radiata pine (across the grain)",
+      "note": "Radiata pine, the most common Australian softwood."
+    },
+    {
+      "factor": "nabers/ceilings-and-walls/timber-frame",
+      "density": 506,
+      "conductivity": 0.12,
+      "reference": "Table S36C2a: Timber – Radiata pine (across the grain)",
+      "note": "Radiata pine framing."
+    },
+    {
+      "factor": "nabers/timber/hardwood",
+      "density": 677,
+      "conductivity": 0.16,
+      "reference": "Table S36C2a: Timber – kiln dried hardwood (across the grain)"
+    },
+    {
+      "factor": "nabers/timber/timber-poles-and-piles",
+      "density": 677,
+      "conductivity": 0.16,
+      "reference": "Table S36C2a: Timber – kiln dried hardwood (across the grain)"
+    },
+    {
+      "factor": "nabers/floors/timber-flooring",
+      "density": 677,
+      "conductivity": 0.16,
+      "reference": "Table S36C2d: Timber – kiln dried hardwood (across the grain)"
+    },
+    {
+      "factor": "nabers/timber-engineered/glt-and-clt-softwood",
+      "density": 506,
+      "conductivity": 0.12,
+      "reference": "Table S36C2a: Timber – Radiata pine (across the grain)",
+      "note": "Radiata pine row used for softwood GLT/CLT; NCC has no separate value for laminated timber."
+    },
+    {
+      "factor": "nabers/timber-engineered/glt-and-clt-hardwood",
+      "density": 677,
+      "conductivity": 0.16,
+      "reference": "Table S36C2a: Timber – kiln dried hardwood (across the grain)",
+      "note": "Hardwood row used for hardwood GLT/CLT; NCC has no separate value for laminated timber."
+    },
+    {
+      "factor": "nabers/timber-engineered/lvl",
+      "density": 506,
+      "conductivity": 0.12,
+      "reference": "Table S36C2a: Timber – Radiata pine (across the grain)",
+      "note": "Radiata pine row used for LVL; NCC has no separate value for LVL."
+    },
+    {
+      "factor": "nabers/timber-engineered/plywood",
+      "density": 530,
+      "conductivity": 0.14,
+      "reference": "Table S36C2c: Plywood"
+    },
+    {
+      "factor": "nabers/timber-cladding/plywood",
+      "density": 530,
+      "conductivity": 0.14,
+      "reference": "Table S36C2c: Plywood"
+    },
+    {
+      "factor": "nabers/timber-engineered/particleboard",
+      "density": 640,
+      "conductivity": 0.12,
+      "reference": "Table S36C2d: Particleboard"
+    },
+    {
+      "factor": "nabers/timber-cladding/particleboard",
+      "density": 640,
+      "conductivity": 0.12,
+      "reference": "Table S36C2d: Particleboard"
+    },
+    {
+      "factor": "nabers/ceilings-and-walls/particleboard-wall-ceiling",
+      "density": 640,
+      "conductivity": 0.12,
+      "reference": "Table S36C2d: Particleboard"
+    },
+    {
+      "factor": "nabers/timber-cladding/timber-weatherboards",
+      "density": 506,
+      "conductivity": 0.1,
+      "reference": "Table S36C2c: Pine weatherboards"
+    },
+    {
+      "factor": "nabers/brick/clay-brick",
+      "density": 1690,
+      "conductivity": 0.65,
+      "reference": "Table S36C2c: Clay brick: 3.25 kg",
+      "note": "NCC lists clay bricks of 2.75, 3.25 and 3.75 kg (0.55–0.78 W/m·K); the middle row is used. Pick the row for the actual brick."
+    },
+    {
+      "factor": "nabers/brick/concrete-brick",
+      "density": 2200,
+      "conductivity": 1.1,
+      "reference": "Table S36C2c: Concrete block: 190 mm dense or 90 mm dense solid (90 mm dense solid)",
+      "note": "Dense solid concrete masonry row used for concrete bricks."
+    },
+    {
+      "factor": "nabers/pavers-tiles/concrete-paver-tile",
+      "density": 2200,
+      "conductivity": 1.1,
+      "reference": "Table S36C2c: Concrete block: 190 mm dense or 90 mm dense solid (90 mm dense solid)",
+      "note": "Dense solid concrete masonry row used for concrete pavers; NCC has no paver value."
+    },
+    {
+      "factor": "nabers/roof-tiles/clay-and-terracotta-roof-tiles",
+      "density": 1922,
+      "conductivity": 0.81,
+      "reference": "Table S36C2b: Concrete or terra cotta tiles"
+    },
+    {
+      "factor": "nabers/roof-tiles/concrete-roof-tiles",
+      "density": 1922,
+      "conductivity": 0.81,
+      "reference": "Table S36C2b: Concrete or terra cotta tiles"
+    },
+    {
+      "factor": "nabers/steel-cladding-roofing/steel-sheeting-metallic-coat",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2b: Steel sheeting"
+    },
+    {
+      "factor": "nabers/steel-cladding-roofing/steel-sheeting-painted",
+      "density": 7850,
+      "conductivity": 47.5,
+      "reference": "Table S36C2b: Steel sheeting"
+    },
+    {
+      "factor": "nabers/aluminium-cladding-roofing/aluminium-sheeting",
+      "density": 2680,
+      "conductivity": 210,
+      "reference": "Table S36C2b: Aluminium sheeting"
+    },
+    {
+      "factor": "nabers/extruded-aluminium/aluminium-extruded-uncoated",
+      "density": 2680,
+      "conductivity": 210,
+      "reference": "Table S36C2b: Aluminium sheeting",
+      "note": "Aluminium sheeting row used for extruded aluminium; NCC has no separate value for extrusions."
+    },
+    {
+      "factor": "nabers/extruded-aluminium/aluminium-extruded-powder-coated",
+      "density": 2680,
+      "conductivity": 210,
+      "reference": "Table S36C2b: Aluminium sheeting",
+      "note": "Aluminium sheeting row used for extruded aluminium; NCC has no separate value for extrusions."
+    },
+    {
+      "factor": "nabers/extruded-aluminium/aluminium-extruded-anodised",
+      "density": 2680,
+      "conductivity": 210,
+      "reference": "Table S36C2b: Aluminium sheeting",
+      "note": "Aluminium sheeting row used for extruded aluminium; NCC has no separate value for extrusions."
+    },
+    {
+      "factor": "nabers/external-shading/aluminium-louvre",
+      "density": 2680,
+      "conductivity": 210,
+      "reference": "Table S36C2b: Aluminium sheeting",
+      "note": "Aluminium sheeting row used for extruded aluminium; NCC has no separate value for extrusions."
+    },
+    {
+      "factor": "nabers/external-shading/aluminium-construction",
+      "density": 2680,
+      "conductivity": 210,
+      "reference": "Table S36C2b: Aluminium sheeting",
+      "note": "Aluminium sheeting row used for extruded aluminium; NCC has no separate value for extrusions."
+    },
+    {
+      "factor": "nabers/cement-cladding-roofing/fibre-cement-board",
+      "density": 1360,
+      "conductivity": 0.25,
+      "reference": "Table S36C2c: Fibre-cement"
+    },
+    {
+      "factor": "nabers/ceilings-and-walls/fibre-cement-sheet",
+      "density": 1360,
+      "conductivity": 0.25,
+      "reference": "Table S36C2c: Fibre-cement"
+    },
+    {
+      "factor": "nabers/cement-cladding-roofing/plasterboard",
+      "density": 880,
+      "conductivity": 0.17,
+      "reference": "Table S36C2c: Gypsum plasterboard"
+    },
+    {
+      "factor": "nabers/ceilings-and-walls/plasterboard",
+      "density": 880,
+      "conductivity": 0.17,
+      "reference": "Table S36C2c: Gypsum plasterboard"
+    },
+    {
+      "factor": "nabers/plastic-cladding-roofing/plastic-sheeting",
+      "density": 1200,
+      "conductivity": 0.2,
+      "reference": "Table S36C2e: Polycarbonates",
+      "note": "Polycarbonate row; NABERS's category covers several plastics."
+    },
+    {
+      "factor": "nabers/glazing/glass-treated-or-untreated",
+      "density": 2500,
+      "conductivity": 1.0,
+      "reference": "Table S36C2e: Soda lime glass"
+    },
+    {
+      "factor": "nabers/ceilings-and-walls/glass",
+      "density": 2500,
+      "conductivity": 1.0,
+      "reference": "Table S36C2e: Soda lime glass"
+    },
+    {
+      "factor": "nabers/floors/carpet-flooring",
+      "conductivity": 0.05,
+      "reference": "Table S36C2d: Carpet",
+      "note": "NCC gives no density for carpet."
+    },
+    {
+      "factor": "nabers/floors/vinyl-flooring",
+      "density": 2050,
+      "conductivity": 0.79,
+      "reference": "Table S36C2d: Vinyl floor tiles"
+    },
+    {
+      "factor": "nabers/aggregate/stabilised-sand",
+      "density": 1800,
+      "conductivity": 1.64,
+      "reference": "Table S36C2e: Sand (6% moisture content)",
+      "note": "Value for plain sand at 6% moisture; the stabiliser is not accounted for."
+    }
+  ]
+}

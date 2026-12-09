@@ -1,0 +1,109 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Massing — parametric building massing on Chili3D</title>
+    <link rel="stylesheet" href="src/style.css" />
+    <script type="importmap">
+        { "imports": { "three": "./vendor/three/three.module.js" } }
+    </script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand"><span class="logo">▦</span> Massing <small>on the Chili3D kernel</small></div>
+        <nav class="actions">
+            <button id="btn-new" title="Start a new project">New</button>
+            <button id="btn-open" title="Open a project .json">Open…</button>
+            <button id="btn-save" title="Save the project as .json">Save</button>
+            <span class="sep"></span>
+            <button id="btn-step" title="Export all floor solids as STEP">Export STEP</button>
+            <button id="btn-csv" title="Export metrics as CSV">Export CSV</button>
+            <span class="sep"></span>
+            <button id="btn-factors" title="Browse the embodied carbon factor database and add your own factors">Carbon factors</button>
+            <input id="file-open" type="file" accept=".json,application/json" hidden />
+        </nav>
+        <div id="status" class="status">Loading geometry kernel…</div>
+    </header>
+
+    <aside class="panel left">
+        <section>
+            <h2>Site</h2>
+            <div id="site-form" class="form"></div>
+        </section>
+        <section>
+            <div class="section-head">
+                <h2>Buildings</h2>
+                <div class="mini-actions">
+                    <button id="btn-add" title="Add a 15 × 30 m, two-storey building with a flat roof">＋ Add building</button>
+                    <button id="btn-dup" title="Duplicate selected">⧉</button>
+                    <button id="btn-del" title="Delete selected">🗑</button>
+                </div>
+            </div>
+            <ul id="building-list" class="list"></ul>
+        </section>
+        <section id="params-section">
+            <h2>Parameters</h2>
+            <div id="building-form" class="form"></div>
+            <div id="building-warnings"></div>
+        </section>
+    </aside>
+
+    <main id="viewport" class="viewport">
+        <div class="overlay top-right">
+            <button id="btn-fit" title="Zoom to fit">Fit view</button>
+        </div>
+        <div id="legend" class="overlay bottom-left legend"></div>
+    </main>
+
+    <aside class="panel right">
+        <section>
+            <h2>Site summary</h2>
+            <div id="kpis" class="kpis"></div>
+        </section>
+        <section>
+            <h2>GFA by use</h2>
+            <div id="use-bars"></div>
+        </section>
+        <section>
+            <h2>Selected building</h2>
+            <div id="building-metrics"></div>
+        </section>
+        <section>
+            <h2>Façade by orientation</h2>
+            <div id="orientation"></div>
+        </section>
+    </aside>
+
+    <dialog id="carbon-dialog" class="carbon-dialog" aria-labelledby="cf-heading">
+        <div class="cf-shell">
+            <header class="cf-head">
+                <h2 id="cf-heading">Carbon factors</h2>
+                <input id="cf-search" type="search" placeholder="Search name, type, id…" aria-label="Search factors" />
+                <select id="cf-type" aria-label="Filter by type"></select>
+                <select id="cf-source" aria-label="Filter by source"></select>
+                <span class="cf-spacer"></span>
+                <button id="cf-new" class="primary" title="Add a factor of your own">＋ New factor</button>
+                <button id="cf-import" title="Add factors from a JSON file (custom.json format)">Import…</button>
+                <button id="cf-export" title="Download custom.json: the factors in data/carbon/custom.json plus those added in this browser">Export custom.json</button>
+                <button id="cf-clear" title="Remove the factors added in this browser">Clear browser factors</button>
+                <button id="cf-close" title="Close" aria-label="Close">✕</button>
+                <input id="cf-file" type="file" accept=".json,application/json" hidden />
+            </header>
+            <div class="cf-body">
+                <div class="cf-list">
+                    <table>
+                        <thead><tr><th>Factor</th><th class="num">kgCO2e</th><th>per</th><th>Source</th></tr></thead>
+                        <tbody id="cf-rows"></tbody>
+                    </table>
+                    <p id="cf-empty" class="empty" hidden>No factors match.</p>
+                </div>
+                <div id="cf-detail" class="cf-detail"></div>
+            </div>
+            <footer id="cf-count" class="cf-foot"></footer>
+        </div>
+    </dialog>
+
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>

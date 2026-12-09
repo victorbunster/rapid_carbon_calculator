@@ -1,0 +1,9 @@
+{
+  "$schema": "./schema.json",
+  "source": {
+    "id": "custom",
+    "name": "Project-specific and manually added factors",
+    "notes": "Add EPD or other factors here. A factor whose id matches one in an earlier source (e.g. a nabers/... id) replaces it. See data/carbon/README.md for an example entry."
+  },
+  "factors": []
+}
