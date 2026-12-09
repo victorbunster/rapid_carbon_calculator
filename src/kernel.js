@@ -64,8 +64,8 @@ export function polygonWire(points, arena) {
     return unwrap(wasm.ShapeFactory.polygon(pts), "polygon", arena);
 }
 
-export function circleWire(cx, cy, r, arena) {
-    const edge = unwrap(wasm.ShapeFactory.circle(ZUP, v3(cx, cy), r), "circle", arena);
+export function circleWire(cx, cy, r, arena, z = 0) {
+    const edge = unwrap(wasm.ShapeFactory.circle(ZUP, v3(cx, cy, z), r), "circle", arena);
     return unwrap(wasm.ShapeFactory.wire([edge]), "circle wire", arena);
 }
 
@@ -109,6 +109,23 @@ export function fuse(shapes, arena) {
 export function cone(cx, cy, z, r1, r2, h, arena) {
     if (!(r1 > 0.01 && r2 >= 0 && r1 - r2 > 0.01 && h > 0.01)) throw new Error("cone: invalid dimensions");
     return unwrap(wasm.ShapeFactory.cone(ZUP, v3(cx, cy, z), r1, r2, h), "cone", arena);
+}
+
+export function sphere(cx, cy, cz, r, arena) {
+    if (!(r > 0.01)) throw new Error("sphere: invalid radius");
+    return unwrap(wasm.ShapeFactory.sphere(v3(cx, cy, cz), r), "sphere", arena);
+}
+
+/**
+ * Planar face bounded by a circular arc and its chord: the arc starts at `start`,
+ * turns `angle` radians about `normal` around `center`, and ends at `end`.
+ * `normal` must be perpendicular to (start - center), or OCCT throws.
+ */
+export function arcSegmentFace(center, normal, start, end, angle, arena) {
+    const P = ([x, y, z]) => v3(x, y, z);
+    const arc = unwrap(wasm.ShapeFactory.arc(P(normal), P(center), P(start), angle), "arc", arena);
+    const chord = unwrap(wasm.ShapeFactory.line(P(end), P(start)), "chord", arena);
+    return face([unwrap(wasm.ShapeFactory.wire([arc, chord]), "arc wire", arena)], arena);
 }
 
 export function translated(shape, dx, dy, dz, arena) {

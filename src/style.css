@@ -158,3 +158,12 @@ table.metrics { width: 100%; border-collapse: collapse; font-variant-numeric: ta
 table.metrics td { padding: 4px 0; border-bottom: 1px solid #f0f2f4; }
 table.metrics td:last-child { text-align: right; }
 table.metrics td:first-child { color: var(--muted); }
+table.metrics th { font-weight: 600; text-align: right; color: var(--muted); font-size: 11px; padding: 2px 0; }
+table.metrics th:first-child { text-align: left; }
+table.metrics.grid td { text-align: right; }
+table.metrics.grid td:first-child { text-align: left; }
+.note { color: var(--muted); font-size: 11px; margin: 6px 0 0; }
+
+/* The roof parameter (angle or height) currently defining the roof. */
+.field.driver label { color: var(--accent); font-weight: 600; }
+.field.driver label::after { content: " •"; }

@@ -1,61 +1,86 @@
-// Roof generation for massing models.
+// Roof generation for massing models: flat, gabled, hipped, skillion and vaulted.
 //
-// Every roof is built from prisms of convex 2D profiles (kernel-safe operations only):
-//   shed / gable / gambrel  = profile swept along the ridge
-//   hip / mansard           = intersection of a gable / gambrel swept along the ridge
-//                             with the same profile swept across it
-// Non-rectangular footprints (L, U, T, courtyard) are split into rectangular wings.
-// Wings start at the main bar's ridge line so their inner ends are buried and the
-// fused result has proper valleys and hips. Round footprints get conical roofs.
+// A roof is defined by its angle OR its height (rise from wall top to ridge);
+// the other is derived from the roof's span. Angle means the slope for planar
+// roofs and the springing angle (tangent at the eave) for vaults.
+//
+// Every roof is built from kernel-safe operations only:
+//   gabled / skillion  = convex profile swept along the ridge
+//   hipped             = intersection of a gable swept along the ridge and one swept across it
+//   vaulted            = circular-segment profile (exact arc) swept along the ridge
+// L, U, T and courtyard footprints are split into rectangular wings whose inner ends
+// start at the main bar's ridge line, so the fused roof gets proper valleys. Round
+// footprints get a cone (gabled / hipped) or a dome (vaulted).
 
 import * as K from "./kernel.js";
 
 export const ROOFS = {
     flat: "Flat",
-    shed: "Shed (mono-pitch)",
-    gable: "Gable",
-    hip: "Hip",
-    gambrel: "Gambrel",
-    mansard: "Mansard",
+    gable: "Gabled",
+    hip: "Hipped",
+    skillion: "Skillion",
+    vault: "Vaulted",
 };
 
-export const RIDGE_AXES = { x: "Along width", y: "Along depth" };
+export const RIDGE_AXES = { long: "Along longer side", x: "Along width", y: "Along depth" };
 
-/** Pitch of the steep lower slope of gambrel and mansard roofs (degrees). */
-export const LOWER_PITCH = 70;
+export const SKILLION_FALLS = {
+    "-y": "Falls to front (−Y)",
+    "+y": "Falls to back (+Y)",
+    "-x": "Falls to left (−X)",
+    "+x": "Falls to right (+X)",
+};
+
+/** Steepest angle each roof type accepts (degrees). */
+const MAX_ANGLE = { gable: 75, hip: 75, skillion: 60, vault: 90 };
+const MIN_ANGLE = 1;
 
 const rad = (deg) => (deg * Math.PI) / 180;
+const deg = (r) => (r * 180) / Math.PI;
+
+/** Rise above the wall top for a span S (eave to eave, or low to high edge for skillions). */
+export function riseFromAngle(type, S, angle) {
+    if (type === "skillion") return S * Math.tan(rad(angle));
+    if (type === "vault") return (S / 2) * Math.tan(rad(angle) / 2); // circular arc
+    return (S / 2) * Math.tan(rad(angle));
+}
+
+export function angleFromRise(type, S, rise) {
+    if (type === "skillion") return deg(Math.atan(rise / S));
+    if (type === "vault") return 2 * deg(Math.atan((2 * rise) / S));
+    return deg(Math.atan((2 * rise) / S));
+}
 
 /**
- * Rectangular roof wings in local footprint coordinates.
- * `len` runs along the ridge (local axis `axis`), `span` across it. `extStart` /
- * `extEnd` mark ends exposed to the outside that receive the eave overhang.
+ * Rectangular roof wings in local footprint coordinates. `len` runs along the
+ * ridge (local axis `axis`), `span` across it. `extStart` / `extEnd` mark ends
+ * exposed to the outside that receive the eave overhang. `rises` (skillion only)
+ * is +1 / -1: the side of the span (+v / -v) that is high.
  */
-export function roofPieces(f, footprint, ridgeAxis) {
+export function roofPieces(f, b, type) {
     const { W, D, t, stem } = f;
     const x0 = -W / 2;
     const x1 = W / 2;
     const y0 = -D / 2;
     const y1 = D / 2;
-    const bar = (cy) => ({ cx: 0, cy, axis: "x", len: W, span: t, extStart: true, extEnd: true });
-    const wingY = (cx, ya, yb, span, extStart, extEnd) => ({
-        cx,
-        cy: (ya + yb) / 2,
-        axis: "y",
-        len: yb - ya,
-        span,
-        extStart,
-        extEnd,
+    const whole = (axis, extra = {}) => ({
+        cx: 0,
+        cy: 0,
+        axis,
+        len: axis === "x" ? W : D,
+        span: axis === "x" ? D : W,
+        extStart: true,
+        extEnd: true,
+        ...extra,
     });
-    switch (footprint) {
+    const bar = (cy) => ({ cx: 0, cy, axis: "x", len: W, span: t, extStart: true, extEnd: true });
+    const wingY = (cx, ya, yb, span, extStart, extEnd) => ({ cx, cy: (ya + yb) / 2, axis: "y", len: yb - ya, span, extStart, extEnd });
+
+    switch (b.footprint) {
         case "L":
             return [bar(y0 + t / 2), wingY(x0 + t / 2, y0 + t / 2, y1, t, false, true)];
         case "U":
-            return [
-                bar(y0 + t / 2),
-                wingY(x0 + t / 2, y0 + t / 2, y1, t, false, true),
-                wingY(x1 - t / 2, y0 + t / 2, y1, t, false, true),
-            ];
+            return [bar(y0 + t / 2), wingY(x0 + t / 2, y0 + t / 2, y1, t, false, true), wingY(x1 - t / 2, y0 + t / 2, y1, t, false, true)];
         case "T":
             return [bar(y1 - t / 2), wingY(0, y0, y1 - t / 2, stem, true, false)];
         case "courtyard":
@@ -66,29 +91,25 @@ export function roofPieces(f, footprint, ridgeAxis) {
                 wingY(x1 - t / 2, y0 + t / 2, y1 - t / 2, t, false, false),
             ];
         default:
-            return ridgeAxis === "y"
-                ? [{ cx: 0, cy: 0, axis: "y", len: D, span: W, extStart: true, extEnd: true }]
-                : [{ cx: 0, cy: 0, axis: "x", len: W, span: D, extStart: true, extEnd: true }];
+            if (type === "hip") return [whole(W >= D ? "x" : "y")]; // ridge along the longer side
+            if (type === "skillion") {
+                // Axis x: v = +y. Axis y: v = -x (see the piece frame in buildRoof).
+                const fall = b.skillionFall ?? "-y";
+                return [fall[1] === "y" ? whole("x", { rises: fall === "-y" ? 1 : -1 }) : whole("y", { rises: fall === "-x" ? -1 : 1 })];
+            }
+            if (b.ridgeAxis === "x" || b.ridgeAxis === "y") return [whole(b.ridgeAxis)];
+            return [whole(W >= D ? "x" : "y")]; // "long": ridge along the longer side
     }
 }
 
-// ---- 2D profiles: [v, z] points across a span S, z measured from the eave ----
+// ---- profiles across a span S: [v, z] points, z measured from the eave ----
 
-function gableProfile(S, pitch) {
-    return [[-S / 2, 0], [S / 2, 0], [0, (S / 2) * Math.tan(rad(pitch))]];
+function gableProfile(S, angle) {
+    return [[-S / 2, 0], [S / 2, 0], [0, (S / 2) * Math.tan(rad(angle))]];
 }
 
-function shedProfile(S, pitch) {
-    return [[-S / 2, 0], [S / 2, 0], [S / 2, S * Math.tan(rad(pitch))]];
-}
-
-/** Two-slope profile: steep lower slope up to `breakRise`, then `pitch` to the ridge. */
-function gambrelProfile(S, pitch, breakRise) {
-    const lowTan = Math.tan(rad(LOWER_PITCH));
-    const rise = Math.min(breakRise, (S / 2) * 0.8 * lowTan); // keep the break inside the span
-    const run = rise / lowTan;
-    const ridge = rise + (S / 2 - run) * Math.tan(rad(pitch));
-    return [[-S / 2, 0], [S / 2, 0], [S / 2 - run, rise], [0, ridge], [-S / 2 + run, rise]];
+function skillionProfile(S, angle, rises) {
+    return [[-S / 2, 0], [S / 2, 0], [(rises * S) / 2, S * Math.tan(rad(angle))]];
 }
 
 /**
@@ -97,50 +118,52 @@ function gambrelProfile(S, pitch, breakRise) {
  * @param toWorld  maps local [x, y] to world [x, y] (placement + rotation)
  * @param zTop     wall-top height
  * @param overhang eave overhang (0 for the metrics roof)
- * Returns { solid, warnings } or null for flat roofs.
+ * Returns null for flat roofs, else { solid, warnings, angle, height }, where
+ * angle / height are the resolved (driving + derived) values.
  */
 export function buildRoof(b, f, toWorld, zTop, overhang, arena) {
-    const type = b.roofType ?? "flat";
-    if (type === "flat") return null;
+    const requested = b.roofType ?? "flat";
+    if (requested === "flat") return null;
     const warnings = [];
-    const pitch = b.roofPitch;
-    const eavePitch = type === "gambrel" || type === "mansard" ? LOWER_PITCH : pitch;
-    const zEave = zTop - overhang * Math.tan(rad(eavePitch));
+    const round = b.footprint === "round";
 
-    if (b.footprint === "round") {
-        if (type === "shed") warnings.push("Shed roofs need straight edges; using a conical roof.");
-        const [cx, cy] = toWorld([0, 0]);
-        const r1 = f.r + overhang;
-        if (type === "gambrel" || type === "mansard") {
-            const p = gambrelProfile(2 * r1, pitch, b.roofBreak + overhang * Math.tan(rad(LOWER_PITCH)));
-            const [run, rise] = [p[4][0] + r1, p[4][1]]; // break point, measured from the eave
-            const ridge = p[3][1];
-            const r2 = r1 - run;
-            const lower = K.cone(cx, cy, zEave, r1, r2, rise, arena);
-            const upper = K.cone(cx, cy, zEave + rise, r2, 0, ridge - rise, arena);
-            return { solid: K.fuse([lower, upper], arena), warnings };
-        }
-        return { solid: K.cone(cx, cy, zEave, r1, 0, r1 * Math.tan(rad(pitch)), arena), warnings };
+    let type = requested;
+    if (type === "skillion" && b.footprint !== "rect") {
+        warnings.push(round ? "Skillion roofs need straight edges; using a conical roof." : "Skillion roofs are built on rectangular footprints only; using gabled.");
+        type = "gable";
     }
 
-    let roofType = type;
-    if (type === "shed" && b.footprint !== "rect") {
-        warnings.push("Shed roofs are only built on rectangular footprints; using gable.");
-        roofType = "gable";
-    }
-
-    const pieces = roofPieces(f, b.footprint, b.ridgeAxis).filter((p) => p.len > 0.3 && p.span > 0.3);
-    if (pieces.length === 0) {
+    const pieces = round ? [] : roofPieces(f, b, type).filter((p) => p.len > 0.3 && p.span > 0.3);
+    if (!round && pieces.length === 0) {
         warnings.push("Footprint too small for a pitched roof.");
         return { solid: null, warnings };
     }
-    const breakRise = b.roofBreak + overhang * Math.tan(rad(LOWER_PITCH));
-    const profile = (S) =>
-        roofType === "shed"
-            ? shedProfile(S, pitch)
-            : roofType === "gambrel" || roofType === "mansard"
-              ? gambrelProfile(S, pitch, breakRise)
-              : gableProfile(S, pitch);
+
+    // Resolve the driving value (angle or height) on the reference span.
+    const S0 = round ? 2 * f.r : pieces[0].span;
+    let angle = b.roofSetBy === "height" ? angleFromRise(type, S0, Math.max(0.05, b.roofHeight)) : b.roofPitch;
+    if (angle > MAX_ANGLE[type]) {
+        warnings.push(`Roof limited to the maximum ${MAX_ANGLE[type]}° for this type.`);
+        angle = MAX_ANGLE[type];
+    }
+    angle = Math.max(MIN_ANGLE, angle);
+    const height = riseFromAngle(type, S0, angle);
+    const tan = Math.tan(rad(angle));
+
+    if (round) {
+        const [cx, cy] = toWorld([0, 0]);
+        if (type === "vault") {
+            // Spherical cap: sphere of radius R through the eave circle, cut at the eave plane.
+            const R = (f.r * f.r + height * height) / (2 * height);
+            const zc = zTop + height - R;
+            const rEave = Math.min(f.r + overhang, R);
+            const zEave = zc + Math.sqrt(R * R - rEave * rEave);
+            const cap = K.extrude(K.face([K.circleWire(cx, cy, rEave, arena, zEave)], arena), zTop + height - zEave + 1, arena);
+            return { solid: K.common(K.sphere(cx, cy, zc, R, arena), cap, arena), warnings, angle, height };
+        }
+        const r1 = f.r + overhang;
+        return { solid: K.cone(cx, cy, zTop - overhang * tan, r1, 0, r1 * tan, arena), warnings, angle, height };
+    }
 
     const solids = pieces.map((p) => {
         // Piece-local frame: u along the ridge, v across it.
@@ -148,34 +171,52 @@ export function buildRoof(b, f, toWorld, zTop, overhang, arena) {
         const W3 = (u, v, z) => [...toWorld(local(u, v)), z];
         const u0 = -p.len / 2 - (p.extStart ? overhang : 0);
         const u1 = p.len / 2 + (p.extEnd ? overhang : 0);
+        const along = (a, c) => [c[0] - a[0], c[1] - a[1], 0];
+        const ridgeVec = along(W3(u0, 0, 0), W3(u1, 0, 0));
+
+        if (type === "vault") {
+            // Circular arc through both eaves with this piece's rise, continued over the overhang.
+            const S = p.span;
+            const h = riseFromAngle("vault", S, angle);
+            const R = ((S * S) / 4 + h * h) / (2 * h); // h > 0: the angle is clamped to >= 1°
+            const zc = zTop + h - R;
+            const vEnd = Math.min(S / 2 + overhang, R);
+            const zEave = zc + Math.sqrt(Math.max(0, R * R - vEnd * vEnd));
+            const [vx, vy] = along(W3(0, 0, 0), W3(0, 1, 0)); // world direction of +v
+            const face = K.arcSegmentFace(
+                W3(u0, 0, zc),
+                [vy, -vx, 0], // v × z: rotating from +v towards +z goes over the top
+                W3(u0, vEnd, zEave),
+                W3(u0, -vEnd, zEave),
+                2 * Math.asin(vEnd / R),
+                arena,
+            );
+            return K.prismAlong(face, ridgeVec, arena);
+        }
+
         const v0 = -p.span / 2 - overhang;
         const v1 = p.span / 2 + overhang;
-        const vec = (a, c) => [c[0] - a[0], c[1] - a[1], 0];
+        const zEave = zTop - overhang * tan;
+        const profile = (S) => (type === "skillion" ? skillionProfile(S, angle, p.rises) : gableProfile(S, angle));
+        const lengthwise = K.prismAlong(K.polygonFace3(profile(v1 - v0).map(([v, z]) => W3(u0, v, zEave + z)), arena), ridgeVec, arena);
+        if (type !== "hip") return lengthwise;
 
-        // Profile across the ridge, swept from u0 to u1.
-        const along = K.prismAlong(
-            K.polygonFace3(profile(v1 - v0).map(([v, z]) => W3(u0, v, zEave + z)), arena),
-            vec(W3(u0, 0, 0), W3(u1, 0, 0)),
-            arena,
-        );
-        if (roofType !== "hip" && roofType !== "mansard") return along;
-
-        // Same profile family along the ridge, swept across: the intersection hips the ends.
+        // Same gable swept across the ridge: the intersection hips both ends.
         const uc = (u0 + u1) / 2;
         const across = K.prismAlong(
-            K.polygonFace3(profile(u1 - u0).map(([u, z]) => W3(uc + u, v0, zEave + z)), arena),
-            vec(W3(0, v0, 0), W3(0, v1, 0)),
+            K.polygonFace3(gableProfile(u1 - u0, angle).map(([u, z]) => W3(uc + u, v0, zEave + z)), arena),
+            along(W3(0, v0, 0), W3(0, v1, 0)),
             arena,
         );
-        return K.common(along, across, arena);
+        return K.common(lengthwise, across, arena);
     });
-    return { solid: K.fuse(solids, arena), warnings };
+    return { solid: K.fuse(solids, arena), warnings, angle, height };
 }
 
 /**
- * Classifies a roof mesh's triangles using OCCT's outward normals: pitched roof
- * surface (facing up), vertical faces (gable walls) and the downward base.
- * Exact for planar roofs, a close approximation for conical ones.
+ * Classifies a roof mesh's triangles using OCCT's outward normals: roof surface
+ * (facing up), vertical faces (gable / end walls) and the downward base.
+ * Exact for planar roofs, a close approximation for curved ones.
  */
 export function roofSurfaces(mesh) {
     const p = mesh.position;
@@ -183,6 +224,7 @@ export function roofSurfaces(mesh) {
     const idx = mesh.index;
     let sloped = 0;
     let vertical = 0;
+    const byBearing = new Map(); // vertical area per whole-degree outward bearing (model, clockwise from +Y)
     let maxZ = Number.NEGATIVE_INFINITY;
     for (let i = 2; i < p.length; i += 3) maxZ = Math.max(maxZ, p[i]);
     for (let i = 0; i < idx.length; i += 3) {
@@ -197,8 +239,13 @@ export function roofSurfaces(mesh) {
         const vz = p[c + 2] - p[a + 2];
         const area = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
         const nz = (n[a + 2] + n[b + 2] + n[c + 2]) / 3;
-        if (Math.abs(nz) < 0.01) vertical += area;
-        else if (nz > 0) sloped += area;
+        if (Math.abs(nz) < 0.01) {
+            vertical += area;
+            const nx = n[a] + n[b] + n[c];
+            const ny = n[a + 1] + n[b + 1] + n[c + 1];
+            const bearing = Math.round(((Math.atan2(nx, ny) * 180) / Math.PI + 360) % 360) % 360;
+            byBearing.set(bearing, (byBearing.get(bearing) ?? 0) + area);
+        } else if (nz > 0) sloped += area;
     }
-    return { sloped, vertical, maxZ };
+    return { sloped, vertical, verticalElements: [...byBearing].map(([bearing, area]) => [area, bearing]), maxZ };
 }

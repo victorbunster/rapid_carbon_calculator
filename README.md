@@ -4,9 +4,10 @@ A minimal browser app for parametric building massing. It uses the
 [Chili3D](https://github.com/xiangechen/chili3d) geometry kernel (OpenCascade
 compiled to WebAssembly) for the solids and three.js for the 3D view.
 
-You set a site and add buildings, from single houses with pitched roofs to
-towers on podiums. You change parameters with sliders, and the massing
-regenerates live. Areas, volumes and the façade quantities come straight
+You describe the site (location, orientation of north, extent) and add
+buildings. Each new building starts as a 15 × 30 m, two-storey block with a
+flat roof, and every parameter can be changed from there. The massing
+regenerates live. Areas, volumes, façade and window quantities come straight
 from the BRep model. They are the inputs a later embodied-carbon calculation needs.
 
 ## Run
@@ -22,29 +23,63 @@ Then open http://localhost:8173.
 
 ## What you can model
 
-Each building is an optional **podium / base** plus a **main body** (set back
-from the podium edge when there is one), stacked floor by floor and topped by a
-**roof**. A house is simply a main body with no podium and a pitched roof.
+**Workflow.** Click **＋ Add building**. The app places a 15 × 30 m (width ×
+depth), two-storey, flat-roofed building in the first free spot on the site,
+keeping 2 m from other buildings. Then select it and change any parameter:
 
-| Group         | Parameters                                                        |
-|---------------|-------------------------------------------------------------------|
-| Placement     | X, Y, rotation                                                    |
-| Footprint     | Rectangle, L, U, T, courtyard or round; width, depth, wing depth  |
-| Podium / base | floors, floor-to-floor height, use                                |
-| Main body     | floors, floor-to-floor height, setback, use                       |
-| Roof          | flat, shed, gable, hip, gambrel, mansard; pitch, overhang, ridge direction, lower slope height (gambrel/mansard) |
-| Site          | width, depth (used for plot ratio and site coverage)              |
+| Group             | Parameters                                                        |
+|-------------------|-------------------------------------------------------------------|
+| Placement         | X, Y, rotation                                                    |
+| Footprint         | rectangle, L, U, T, courtyard or round; width, depth, wing depth  |
+| Storeys           | number of storeys, floor-to-floor height, use                     |
+| Roof              | flat, gabled, hipped, skillion, vaulted; angle, height, overhang, direction (ridge or slope, where relevant) |
+| Envelope          | window-to-wall ratio (%)                                          |
+| Podium (optional) | podium storeys, floor-to-floor height, use, setback of the storeys above |
 
-**Roofs on every footprint.** L, U, T and courtyard footprints get cross-gable
-and hipped roofs with proper valleys, and round footprints get conical roofs
-(two-stage for gambrel/mansard). Shed roofs are built on rectangles only.
-Other footprints fall back to gable, or to conical on round footprints, and the
-app shows a warning.
+**Site.** The site panel holds:
 
-**Presets.** The **Add…** menu offers housing (detached house, bungalow, L-shaped
-house, townhouse, terrace row, barn/gambrel house) and multi-storey types
-(mansard apartment block, apartment block, tower on podium, courtyard block).
-A new building is placed in the first free spot on the site.
+- the location (a name, plus latitude and longitude in decimal degrees)
+- **North:** the bearing of true north, clockwise from the model's +Y axis
+  (0° means +Y is north)
+- the site width and depth, which drive plot ratio and site coverage
+
+North does three things:
+- rotates the north arrow beside the site
+- sets which façades count as N, E, S or W
+- with the latitude, places the sun
+
+The shadows show the sun at solar noon on an equinox: elevation 90° − |latitude|,
+coming from the equator side. The longitude is stored for later analysis but
+doesn't affect the model yet.
+
+The site defaults to latitude 45°, longitude 0°, so set your own location.
+
+**Roof angle and height.** Both can be edited. They describe the same roof,
+so whichever one you change last drives it (it is highlighted with a •), and
+the other is recalculated from the roof's span. For example, if height drives
+and you widen the house, the height stays fixed and the angle flattens.
+
+- **Angle** is the slope of a gabled, hipped or skillion roof. For a vault it is
+  the springing angle at the eave: 90° gives a semicircle.
+- **Height** is the rise from the wall top to the ridge. For a skillion it is
+  the rise from the low edge to the high edge.
+- Maximum angles: 75° for gabled and hipped, 60° for skillion, 90° for vaulted.
+  If the requested height needs a steeper angle, the roof is capped at the
+  maximum and the app shows a warning.
+
+**Direction.** On rectangular footprints you choose the ridge direction for
+gabled and vaulted roofs (along the longer side, the default, or along width
+or depth), and which way a skillion
+falls (front, back, left or right). A hipped roof always runs its ridge along
+the longer side. On L, U, T and courtyard footprints the wings fix the ridges,
+so the direction control is hidden.
+
+**Roofs on every footprint.** L, U, T and courtyard footprints get cross roofs
+with proper valleys. Round footprints get a cone (gabled or hipped) or a dome
+(vaulted). Skillion roofs are built on rectangles only; other footprints fall
+back to gabled (conical on round footprints) and the app shows a warning.
+Projects saved with an earlier version are converted on load: shed becomes
+skillion, gambrel becomes gabled, and mansard becomes hipped.
 
 Uses: residential, office, retail, hotel, education, car park. Each use has its
 own colour, and GFA is reported per use.
@@ -58,7 +93,8 @@ your browser's `localStorage`.
 - Project file: save and open as `.json`.
 - STEP export of every floor and roof solid, built by the OCCT STEP writer. It opens in
   Rhino, Revit, FreeCAD, or Chili3D itself.
-- Metrics CSV with one row per building.
+- Metrics CSV with one row per building, including façade and window area per
+  orientation.
 
 ## Metrics
 
@@ -71,6 +107,8 @@ your browser's `localStorage`.
 | Roof volume   | Volume enclosed by a pitched roof above the wall top           |
 | Façade area   | Σ footprint perimeter × storey height (courtyard walls included) + gable / shed end walls |
 | Roof area     | Flat: exposed horizontal area (top roof + podium terrace). Pitched: sloped roof surface + podium terrace |
+| Window area   | Façade area × window-to-wall ratio (applied to the whole façade, gable walls included) |
+| Façade / windows by orientation | Each wall's area binned by the true bearing it faces: N 315–45°, E 45–135°, S 135–225°, W 225–315° |
 | Wall-to-floor | Façade area ÷ GFA                                              |
 | Plot ratio    | Total GFA ÷ site area                                          |
 | Site coverage | Total footprint ÷ site area                                    |
@@ -84,8 +122,8 @@ exported, but it is not counted in the metrics.
 ```
 index.html          page shell + import map
 src/kernel.js       thin wrapper over the Chili3D WASM kernel (memory handling, typed casts)
-src/massing.js      parametric definition: footprints, setbacks, podium/body stacking, presets, metrics
-src/roofs.js        roof generation (shed, gable, hip, gambrel, mansard, conical) and roof quantities
+src/massing.js      parametric definition: footprints, storeys and podium, site, window and orientation metrics
+src/roofs.js        roof generation (gabled, hipped, skillion, vaulted, cone, dome) and roof quantities
 src/viewer.js       three.js viewport (Z-up), shared per-storey meshes, picking
 src/main.js         app state, auto-generated parameter UI, save/open, STEP/CSV export
 vendor/chili3d/     prebuilt chili-wasm.js/.wasm from Chili3D (commit a7a176b)
@@ -109,9 +147,10 @@ panel builds itself from that list. Then use the new value in `generateBuilding`
   OCCT's offset.
 - Roofs use only safe operations: prisms of convex profiles, boolean
   intersection, and fuse (booleans report failure through a status flag instead
-  of throwing). A hip roof is the intersection of two perpendicular gable
-  prisms, and a mansard is two perpendicular gambrels. Arguments to the cone
-  constructor, which can throw, are validated first.
+  of throwing). A hipped roof is the intersection of two perpendicular gable
+  prisms. A vault is an exact circular-arc profile swept along the ridge, and a
+  dome is a sphere cut at the eave plane. Arguments to the cone and sphere
+  constructors, which can throw, are validated first.
 
 ## Licence
 

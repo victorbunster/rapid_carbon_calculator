@@ -43,6 +43,7 @@ export class Viewer {
         Object.assign(sun.shadow.camera, { left: -250, right: 250, top: 250, bottom: -250, near: 1, far: 800 });
         sun.shadow.bias = -0.0005;
         scene.add(sun);
+        this.sun = sun;
 
         this.ground = new THREE.Mesh(
             new THREE.PlaneGeometry(2000, 2000),
@@ -91,8 +92,14 @@ export class Viewer {
         return this.materials[key];
     }
 
-    setSite({ width, depth }) {
+    setSite({ width, depth, north = 0, latitude = 45 }) {
+        this.site.traverse((o) => {
+            o.geometry?.dispose();
+            o.material?.map?.dispose();
+        });
         this.site.clear();
+        this.site.add(this.#northArrow(width, depth, north));
+        this.#placeSun(latitude, north);
         const plane = new THREE.Mesh(
             new THREE.PlaneGeometry(width, depth),
             new THREE.MeshStandardMaterial({ color: "#d9e4d1", roughness: 1 }),
@@ -111,6 +118,44 @@ export class Viewer {
         );
         border.computeLineDistances();
         this.site.add(plane, border);
+    }
+
+    /** Flat arrow outside the site's back-right corner, pointing to true north. */
+    #northArrow(width, depth, north) {
+        const s = Math.max(2.5, Math.min(width, depth) * 0.07);
+        const shape = new THREE.Shape();
+        shape.moveTo(0, s);
+        shape.lineTo(s * 0.5, -s * 0.7);
+        shape.lineTo(0, -s * 0.35);
+        shape.lineTo(-s * 0.5, -s * 0.7);
+        shape.closePath();
+        const arrow = new THREE.Mesh(new THREE.ShapeGeometry(shape), new THREE.MeshBasicMaterial({ color: "#2b2f33" }));
+
+        const canvas = Object.assign(document.createElement("canvas"), { width: 64, height: 64 });
+        const ctx = canvas.getContext("2d");
+        ctx.font = "bold 48px system-ui, sans-serif";
+        ctx.textAlign = "center";
+        ctx.textBaseline = "middle";
+        ctx.fillStyle = "#2b2f33";
+        ctx.fillText("N", 32, 34);
+        const label = new THREE.Sprite(new THREE.SpriteMaterial({ map: new THREE.CanvasTexture(canvas) }));
+        label.scale.set(s * 0.9, s * 0.9, 1);
+        label.position.set(0, s * 1.7, 0);
+
+        const group = new THREE.Group();
+        group.add(arrow, label);
+        group.position.set(width / 2 + s * 1.5, depth / 2 + s * 1.5, 0.05);
+        group.rotation.z = -THREE.MathUtils.degToRad(north); // north is clockwise from +Y
+        return group;
+    }
+
+    /** Sun at solar noon on the equinox for the site latitude: elevation 90° − |lat|, towards the equator. */
+    #placeSun(latitude, north) {
+        const elevation = THREE.MathUtils.degToRad(THREE.MathUtils.clamp(90 - Math.abs(latitude), 8, 89));
+        const n = THREE.MathUtils.degToRad(north);
+        const towardsEquator = latitude >= 0 ? -1 : 1; // northern sites see the noon sun in the south
+        const h = Math.cos(elevation) * 300;
+        this.sun.position.set(Math.sin(n) * h * towardsEquator, Math.cos(n) * h * towardsEquator, Math.sin(elevation) * 300);
     }
 
     /** Replace one building's geometry with freshly generated segments. */

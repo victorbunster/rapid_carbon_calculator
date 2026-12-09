@@ -4,7 +4,7 @@
 // towers. All solids, areas and volumes come from the Chili3D/OCCT kernel.
 
 import * as K from "./kernel.js";
-import { buildRoof, RIDGE_AXES, ROOFS, roofSurfaces } from "./roofs.js";
+import { buildRoof, RIDGE_AXES, ROOFS, roofSurfaces, SKILLION_FALLS } from "./roofs.js";
 
 export const USES = {
     residential: { label: "Residential", color: "#e9c46a" },
@@ -27,12 +27,12 @@ export const FOOTPRINTS = {
 const hasWing = (b) => ["L", "U", "T", "courtyard"].includes(b.footprint);
 const notRound = (b) => b.footprint !== "round";
 const hasPodium = (b) => b.podiumFloors > 0;
-const hasTower = (b) => b.towerFloors > 0;
 const pitched = (b) => (b.roofType ?? "flat") !== "flat";
-const twoSlope = (b) => b.roofType === "gambrel" || b.roofType === "mansard";
-const hasRidgeAxis = (b) => b.footprint === "rect" && ["gable", "gambrel", "shed"].includes(b.roofType);
+// Direction only matters where the footprint does not fix it.
+const hasRidgeAxis = (b) => b.footprint === "rect" && (b.roofType === "gable" || b.roofType === "vault");
+const hasFall = (b) => b.footprint === "rect" && b.roofType === "skillion";
 
-/** UI schema: drives the parameter panel. */
+/** UI schema: drives the parameter panel (groups appear in this order). */
 export const BUILDING_PARAMS = [
     { group: "Placement", key: "x", label: "X", unit: "m", min: -150, max: 150, step: 0.5 },
     { group: "Placement", key: "y", label: "Y", unit: "m", min: -150, max: 150, step: 0.5 },
@@ -41,136 +41,84 @@ export const BUILDING_PARAMS = [
     { group: "Footprint", key: "width", label: "Width", unit: "m", min: 3, max: 150, step: 0.1 },
     { group: "Footprint", key: "depth", label: "Depth", unit: "m", min: 3, max: 150, step: 0.1, visible: notRound },
     { group: "Footprint", key: "wing", label: "Wing depth", unit: "m", min: 2, max: 40, step: 0.1, visible: hasWing },
-    { group: "Podium / base", key: "podiumFloors", label: "Floors", min: 0, max: 15, step: 1 },
-    { group: "Podium / base", key: "podiumF2F", label: "Floor to floor", unit: "m", min: 2.4, max: 8, step: 0.1, visible: hasPodium },
-    { group: "Podium / base", key: "podiumUse", label: "Use", options: mapLabels(USES), visible: hasPodium },
-    { group: "Main body", key: "towerFloors", label: "Floors", min: 0, max: 80, step: 1 },
-    { group: "Main body", key: "towerF2F", label: "Floor to floor", unit: "m", min: 2.4, max: 6, step: 0.1, visible: hasTower },
-    { group: "Main body", key: "towerSetback", label: "Setback", unit: "m", min: 0, max: 20, step: 0.5, visible: (b) => hasTower(b) && hasPodium(b) },
-    { group: "Main body", key: "towerUse", label: "Use", options: mapLabels(USES), visible: hasTower },
+    { group: "Storeys", key: "towerFloors", label: "Storeys", min: 1, max: 80, step: 1 },
+    { group: "Storeys", key: "towerF2F", label: "Floor to floor", unit: "m", min: 2.4, max: 6, step: 0.05 },
+    { group: "Storeys", key: "towerUse", label: "Use", options: mapLabels(USES) },
     { group: "Roof", key: "roofType", label: "Type", options: ROOFS },
-    { group: "Roof", key: "roofPitch", label: "Pitch", unit: "°", min: 5, max: 60, step: 1, visible: pitched },
-    { group: "Roof", key: "roofBreak", label: "Lower slope height", unit: "m", min: 1, max: 5, step: 0.1, visible: twoSlope },
-    { group: "Roof", key: "roofOverhang", label: "Overhang", unit: "m", min: 0, max: 1.5, step: 0.05, visible: pitched },
+    // Angle and height are two views of one value: editing either makes it the driver
+    // (`drives` sets roofSetBy) and the other is recalculated from the roof's span.
+    { group: "Roof", key: "roofPitch", label: "Angle", unit: "°", min: 1, max: 90, step: 0.5, visible: pitched, drives: "pitch" },
+    { group: "Roof", key: "roofHeight", label: "Height", unit: "m", min: 0.1, max: 25, step: 0.05, visible: pitched, drives: "height" },
     { group: "Roof", key: "ridgeAxis", label: "Ridge", options: RIDGE_AXES, visible: hasRidgeAxis },
+    { group: "Roof", key: "skillionFall", label: "Slope", options: SKILLION_FALLS, visible: hasFall },
+    { group: "Roof", key: "roofOverhang", label: "Overhang", unit: "m", min: 0, max: 1.5, step: 0.05, visible: pitched },
+    { group: "Envelope", key: "wwr", label: "Window-to-wall", unit: "%", min: 0, max: 95, step: 1 },
+    // A podium is optional: a different base (e.g. retail) under the storeys above.
+    { group: "Podium (optional)", key: "podiumFloors", label: "Podium storeys", min: 0, max: 15, step: 1 },
+    { group: "Podium (optional)", key: "podiumF2F", label: "Floor to floor", unit: "m", min: 2.4, max: 8, step: 0.05, visible: hasPodium },
+    { group: "Podium (optional)", key: "podiumUse", label: "Use", options: mapLabels(USES), visible: hasPodium },
+    { group: "Podium (optional)", key: "towerSetback", label: "Upper setback", unit: "m", min: 0, max: 20, step: 0.5, visible: hasPodium },
 ];
 
+/** Site: geographic location, orientation of true north, and extent. */
 export const SITE_PARAMS = [
+    { key: "name", label: "Location", type: "text" },
+    { key: "latitude", label: "Latitude", unit: "°", min: -90, max: 90, step: 0.0001 },
+    { key: "longitude", label: "Longitude", unit: "°", min: -180, max: 180, step: 0.0001 },
+    // Bearing of true north, clockwise from the model's +Y axis (0 = +Y is north).
+    { key: "north", label: "North", unit: "°", min: -180, max: 180, step: 1 },
     { key: "width", label: "Site width", unit: "m", min: 10, max: 400, step: 1 },
     { key: "depth", label: "Site depth", unit: "m", min: 10, max: 400, step: 1 },
 ];
+
+export const DEFAULT_SITE = { name: "", latitude: 45, longitude: 0, north: 0, width: 60, depth: 40 };
 
 function mapLabels(obj) {
     return Object.fromEntries(Object.entries(obj).map(([k, v]) => [k, v.label]));
 }
 
+/** Roof types from earlier versions mapped onto the current set. */
+const ROOF_ALIASES = { shed: "skillion", gambrel: "gable", mansard: "hip" };
+
 let nextId = 1;
 export function newBuilding(overrides = {}) {
     const id = overrides.id ?? `b${Date.now().toString(36)}${nextId++}`;
-    return {
+    const b = {
+        // Default "Add building": 15 x 30 m, two storeys, flat roof.
         name: "Building",
         x: 0,
         y: 0,
         rotation: 0,
         footprint: "rect",
-        width: 40,
-        depth: 25,
-        wing: 12,
-        podiumFloors: 3,
-        podiumF2F: 4.5,
-        podiumUse: "retail",
-        towerFloors: 12,
-        towerF2F: 3.2,
-        towerSetback: 4,
+        width: 15,
+        depth: 30,
+        wing: 6,
+        towerFloors: 2,
+        towerF2F: 3,
         towerUse: "residential",
+        podiumFloors: 0,
+        podiumF2F: 4,
+        podiumUse: "retail",
+        towerSetback: 2,
+        wwr: 30,
         roofType: "flat",
+        roofSetBy: "pitch",
         roofPitch: 35,
-        roofBreak: 2.4,
+        roofHeight: 3,
         roofOverhang: 0.4,
-        ridgeAxis: "x",
+        ridgeAxis: "long",
+        skillionFall: "-y",
         ...overrides,
         id,
     };
+    b.roofType = ROOF_ALIASES[b.roofType] ?? (b.roofType in ROOFS ? b.roofType : "flat");
+    delete b.roofBreak;
+    return b;
 }
 
 export function defaultProject() {
-    return {
-        version: 1,
-        site: { width: 140, depth: 90 },
-        buildings: [
-            newBuilding({ name: "Tower A", x: -30, y: 0, footprint: "rect", width: 40, depth: 28, towerFloors: 18 }),
-            newBuilding({
-                name: "Block B",
-                x: 35,
-                y: 5,
-                footprint: "courtyard",
-                width: 50,
-                depth: 45,
-                wing: 13,
-                podiumFloors: 2,
-                podiumUse: "office",
-                towerFloors: 5,
-                towerSetback: 2,
-                towerUse: "office",
-            }),
-        ],
-    };
+    return { version: 1, site: { ...DEFAULT_SITE }, buildings: [newBuilding({ name: "Building 1" })] };
 }
-
-/** Starting points for "Add building": small-scale housing through to large blocks. */
-const house = { podiumFloors: 0, towerSetback: 0, towerUse: "residential", podiumUse: "residential" };
-export const PRESETS = {
-    detached: {
-        label: "Detached house",
-        group: "Housing",
-        make: { ...house, footprint: "rect", width: 10, depth: 8, towerFloors: 2, towerF2F: 2.9, roofType: "gable", roofPitch: 35 },
-    },
-    bungalow: {
-        label: "Bungalow",
-        group: "Housing",
-        make: { ...house, footprint: "rect", width: 14, depth: 10, towerFloors: 1, towerF2F: 3, roofType: "hip", roofPitch: 25, roofOverhang: 0.6 },
-    },
-    lhouse: {
-        label: "L-shaped house",
-        group: "Housing",
-        make: { ...house, footprint: "L", width: 14, depth: 12, wing: 7, towerFloors: 2, towerF2F: 2.9, roofType: "hip", roofPitch: 30 },
-    },
-    townhouse: {
-        label: "Townhouse",
-        group: "Housing",
-        make: { ...house, footprint: "rect", width: 6, depth: 11, towerFloors: 3, towerF2F: 3, roofType: "gable", roofPitch: 40, roofOverhang: 0.2 },
-    },
-    terrace: {
-        label: "Terrace row",
-        group: "Housing",
-        make: { ...house, footprint: "rect", width: 30, depth: 9, towerFloors: 2, towerF2F: 2.8, roofType: "gable", roofPitch: 35, roofOverhang: 0.3 },
-    },
-    barn: {
-        label: "Barn / gambrel house",
-        group: "Housing",
-        make: { ...house, footprint: "rect", width: 12, depth: 9, towerFloors: 1, towerF2F: 3, roofType: "gambrel", roofPitch: 25, roofBreak: 2.4 },
-    },
-    mansardBlock: {
-        label: "Mansard apartment block",
-        group: "Multi-storey",
-        make: { ...house, footprint: "rect", width: 24, depth: 14, towerFloors: 4, towerF2F: 3.1, roofType: "mansard", roofPitch: 20, roofBreak: 2.8, roofOverhang: 0.2 },
-    },
-    apartment: {
-        label: "Apartment block",
-        group: "Multi-storey",
-        make: { ...house, footprint: "rect", width: 40, depth: 14, towerFloors: 6, towerF2F: 3.1, roofType: "flat" },
-    },
-    podiumTower: {
-        label: "Tower on podium",
-        group: "Multi-storey",
-        make: { footprint: "rect", width: 40, depth: 25, podiumFloors: 3, towerFloors: 12, towerSetback: 4, roofType: "flat" },
-    },
-    courtyard: {
-        label: "Courtyard block",
-        group: "Multi-storey",
-        make: { footprint: "courtyard", width: 50, depth: 45, wing: 13, podiumFloors: 1, podiumUse: "retail", towerFloors: 5, towerSetback: 0, towerUse: "residential", roofType: "flat" },
-    },
-};
 
 // ---- footprint typologies (local coordinates, centred on the origin) ----
 
@@ -315,7 +263,7 @@ export function generateBuilding(b, arena) {
     let z = 0;
 
     if (b.podiumFloors > 0) {
-        segments.push({ role: "podium", face: base, floors: b.podiumFloors, f2f: b.podiumF2F, use: b.podiumUse, z0: z });
+        segments.push({ role: "podium", geom: baseGeom, face: base, floors: b.podiumFloors, f2f: b.podiumF2F, use: b.podiumUse, z0: z });
         z += b.podiumFloors * b.podiumF2F;
     }
     if (b.towerFloors > 0) {
@@ -323,10 +271,10 @@ export function generateBuilding(b, arena) {
         const towerGeom = insetGeometry(baseGeom, setback);
         if (towerGeom) {
             const towerFace = towerGeom === baseGeom ? base : toFace(towerGeom, arena);
-            segments.push({ role: "tower", face: towerFace, floors: b.towerFloors, f2f: b.towerF2F, use: b.towerUse, z0: z, setback });
+            segments.push({ role: "tower", geom: towerGeom, face: towerFace, floors: b.towerFloors, f2f: b.towerF2F, use: b.towerUse, z0: z, setback });
             z += b.towerFloors * b.towerF2F;
         } else {
-            warnings.push("Tower setback is larger than the footprint allows; tower omitted.");
+            warnings.push("The upper setback is larger than the footprint allows; upper storeys omitted.");
         }
     }
 
@@ -349,10 +297,12 @@ export function generateBuilding(b, arena) {
         const shown = buildRoof(b, dims, toWorld, z, b.roofOverhang, arena);
         warnings.push(...(shown?.warnings ?? []));
         if (shown?.solid) {
-            roof = { solid: shown.solid, mesh: K.mesh(shown.solid) };
+            roof = { solid: shown.solid, mesh: K.mesh(shown.solid), angle: shown.angle, height: shown.height };
             const exact = b.roofOverhang > 0 ? buildRoof(b, dims, toWorld, z, 0, arena)?.solid : shown.solid;
             const s = roofSurfaces(exact === shown.solid ? roof.mesh : K.mesh(exact));
-            roofStats = { ...s, volume: K.volume(exact), rise: s.maxZ - z };
+            // Exact rise of the main roof; the mesh's top only matters if a wing rises higher
+            // (mesh vertices can miss the crown of a curved roof by a few millimetres).
+            roofStats = { ...s, volume: K.volume(exact), rise: Math.max(shown.height, s.maxZ - z) };
         }
     }
 
@@ -368,6 +318,12 @@ export function generateBuilding(b, arena) {
         vol += s.floorVolume * s.floors;
         facade += s.perimeter * s.f2f * s.floors;
     }
+
+    // Façade pieces as [area, outward bearing in model degrees], for orientation breakdowns.
+    const facadeElements = segments.flatMap((s) => wallElements(s.geom, s.f2f * s.floors));
+    if (roofStats) facadeElements.push(...roofStats.verticalElements);
+    const facadeArea = facade + (roofStats?.vertical ?? 0);
+    const wwr = Math.min(95, Math.max(0, b.wwr ?? 0)) / 100;
 
     // Exposed horizontal area: top roof + podium terrace = lowest footprint. A pitched
     // roof replaces the top plate's share with its sloped surface; gables count as façade.
@@ -388,7 +344,10 @@ export function generateBuilding(b, arena) {
             height: z,
             ridgeHeight: z + (roofStats?.rise ?? 0),
             floors: segments.reduce((n, s) => n + s.floors, 0),
-            facadeArea: facade + (roofStats?.vertical ?? 0),
+            facadeArea,
+            facadeElements,
+            wwr,
+            windowArea: facadeArea * wwr,
             roofArea,
             roofType: roofStats ? b.roofType : "flat",
         },
@@ -398,18 +357,59 @@ export function generateBuilding(b, arena) {
 /** Totals across buildings and site-level planning ratios. */
 export function siteMetrics(project, results) {
     const siteArea = project.site.width * project.site.depth;
-    const t = { gfa: 0, footprintArea: 0, volume: 0, facadeArea: 0, roofArea: 0, height: 0, gfaByUse: {} };
+    const t = { gfa: 0, footprintArea: 0, volume: 0, facadeArea: 0, windowArea: 0, roofArea: 0, height: 0, gfaByUse: {} };
     for (const r of results) {
         const m = r.metrics;
         t.gfa += m.gfa;
         t.footprintArea += m.footprintArea;
         t.volume += m.volume;
         t.facadeArea += m.facadeArea;
+        t.windowArea += m.windowArea;
         t.roofArea += m.roofArea;
         t.height = Math.max(t.height, m.ridgeHeight);
         for (const [u, a] of Object.entries(m.gfaByUse)) t.gfaByUse[u] = (t.gfaByUse[u] ?? 0) + a;
     }
     return { ...t, siteArea, far: t.gfa / siteArea, coverage: t.footprintArea / siteArea };
+}
+
+// ---- orientation ----
+
+const bearingOf = (nx, ny) => ((Math.atan2(nx, ny) * 180) / Math.PI + 360) % 360;
+
+/** Wall pieces of a footprint extruded to `height`: [area, outward bearing (model, clockwise from +Y)]. */
+function wallElements(geom, height) {
+    if (geom.circle) {
+        const n = 72;
+        const piece = ((2 * Math.PI * geom.circle.r) / n) * height;
+        return Array.from({ length: n }, (_, i) => {
+            const a = ((i + 0.5) / n) * 2 * Math.PI;
+            return [piece, bearingOf(Math.cos(a), Math.sin(a))];
+        });
+    }
+    const out = [];
+    geom.loops.forEach((loop, li) => {
+        // Outward = away from the building: right of travel on a CCW outer loop, flipped for CW loops and holes.
+        const sign = (li === 0) === signedArea(loop) > 0 ? 1 : -1;
+        loop.forEach((p, i) => {
+            const q = loop[(i + 1) % loop.length];
+            const ux = q[0] - p[0];
+            const uy = q[1] - p[1];
+            out.push([Math.hypot(ux, uy) * height, bearingOf(uy * sign, -ux * sign)]);
+        });
+    });
+    return out;
+}
+
+export const ORIENTATIONS = ["N", "E", "S", "W"];
+
+/** Sums façade pieces into N / E / S / W quadrants, given true north's bearing in the model. */
+export function byOrientation(elements, north) {
+    const out = { N: 0, E: 0, S: 0, W: 0 };
+    for (const [area, bearing] of elements) {
+        const trueBearing = (((bearing - north) % 360) + 360) % 360;
+        out[ORIENTATIONS[Math.floor(((trueBearing + 45) % 360) / 90)]] += area;
+    }
+    return out;
 }
 
 /** All floor and roof solids of all buildings, positioned, for STEP export. */

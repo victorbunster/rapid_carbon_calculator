@@ -6,8 +6,10 @@ import {
     defaultProject,
     floorSolids,
     generateBuilding,
+    byOrientation,
+    DEFAULT_SITE,
     newBuilding,
-    PRESETS,
+    ORIENTATIONS,
     SITE_PARAMS,
     siteMetrics,
     USES,
@@ -43,7 +45,7 @@ function loadProject() {
 }
 
 function normalise(p) {
-    return { version: 1, site: { width: 140, depth: 90, ...p.site }, buildings: p.buildings.map((b) => newBuilding(b)) };
+    return { version: 1, site: { ...DEFAULT_SITE, ...p.site }, buildings: p.buildings.map((b) => newBuilding(b)) };
 }
 
 function persist() {
@@ -70,12 +72,21 @@ function rebuild(b) {
         const result = generateBuilding(b, arena);
         state.built.set(b.id, { result, arena });
         viewer.setBuilding(result);
+        syncDerivedRoof(b, result);
     } catch (err) {
         arena.dispose();
         state.built.delete(b.id);
         viewer.removeBuilding(b.id);
         throw err;
     }
+}
+
+/** Roof angle and height describe one value: write back the one that was derived. */
+function syncDerivedRoof(b, result) {
+    if (!result.roof) return;
+    const derived = b.roofSetBy === "height" ? ["roofPitch", Math.round(result.roof.angle * 10) / 10] : ["roofHeight", Math.round(result.roof.height * 100) / 100];
+    b[derived[0]] = derived[1];
+    if (b.id === state.selectedId) formRows[derived[0]]?.setValue(derived[1]);
 }
 
 function rebuildAll() {
@@ -179,8 +190,16 @@ function field(def, value, onChange) {
     });
     label.textContent = def.unit ? `${def.label} (${def.unit})` : def.label;
     row.append(range, num);
+    // Lets derived values (e.g. roof height from angle) update the inputs in place.
+    row.setValue = (v) => {
+        if (document.activeElement !== num) num.value = v;
+        range.value = v;
+    };
     return row;
 }
+
+/** Rows of the selected building's form, by parameter key. */
+let formRows = {};
 
 function renderSiteForm() {
     const form = $("site-form");
@@ -200,6 +219,7 @@ function renderSiteForm() {
 function renderBuildingForm() {
     const form = $("building-form");
     form.replaceChildren();
+    formRows = {};
     const b = selected();
     if (!b) {
         form.innerHTML = `<p class="empty">Select a building in the list or click one in the view.</p>`;
@@ -225,14 +245,19 @@ function renderBuildingForm() {
             form.append(h);
         }
         form.append(
-            field(def, b[def.key], (v, structural) => {
+            (formRows[def.key] = field(def, b[def.key], (v, structural) => {
                 b[def.key] = v;
+                if (def.drives) {
+                    b.roofSetBy = def.drives;
+                    markRoofDriver(b);
+                }
                 scheduleRebuild(b);
                 // Some parameters show or hide others (e.g. footprint type, floor counts).
                 if (structural || def.key.endsWith("Floors")) queueMicrotask(maybeRefreshForm);
-            }),
+            })),
         );
     }
+    markRoofDriver(b);
     form.dataset.signature = visibilitySignature(b);
     renderWarnings();
 }
@@ -246,6 +271,13 @@ function renderWarnings() {
         p.className = "warning";
         p.textContent = w;
         box.append(p);
+    }
+}
+
+/** Highlights whichever of angle / height currently defines the roof. */
+function markRoofDriver(b) {
+    for (const def of BUILDING_PARAMS) {
+        if (def.drives) formRows[def.key]?.classList.toggle("driver", b.roofSetBy === def.drives);
     }
 }
 
@@ -301,6 +333,8 @@ function renderMetrics() {
         [`${fmt(s.height, 1)} m`, "Max height"],
         [`${fmt(s.volume)} m³`, "Built volume"],
         [m2(s.facadeArea), "Façade area"],
+        [m2(s.windowArea), "Window area"],
+        [`${fmt(s.facadeArea ? (s.windowArea / s.facadeArea) * 100 : 0)} %`, "Window-to-wall"],
     ]
         .map(([v, l]) => `<div class="kpi"><div class="v">${v}</div><div class="l">${l}</div></div>`)
         .join("");
@@ -319,13 +353,15 @@ function renderMetrics() {
     const m = b && state.built.get(b.id)?.result.metrics;
     $("building-metrics").innerHTML = m
         ? `<table class="metrics">${[
-              ["Floors", fmt(m.floors)],
+              ["Storeys", fmt(m.floors)],
               [m.roofType === "flat" ? "Height" : "Eave height", `${fmt(m.height, 1)} m`],
               ...(m.roofType === "flat" ? [] : [["Ridge height", `${fmt(m.ridgeHeight, 1)} m`]]),
               ["Footprint", m2(m.footprintArea)],
               ["GFA", m2(m.gfa)],
               ["Volume", `${fmt(m.volume)} m³`],
               ["Façade area", m2(m.facadeArea)],
+              ["Window area", `${m2(m.windowArea)} (${fmt(m.wwr * 100)} %)`],
+              ["Opaque wall", m2(m.facadeArea - m.windowArea)],
               ["Roof area", m2(m.roofArea)],
               ...(m.roofType === "flat" ? [] : [["Roof volume", `${fmt(m.roofVolume)} m³`]]),
               ["Wall-to-floor", fmt(m.gfa ? m.facadeArea / m.gfa : 0, 2)],
@@ -333,6 +369,27 @@ function renderMetrics() {
               .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
               .join("")}</table>`
         : `<p class="empty">Nothing selected.</p>`;
+
+    renderOrientation(m);
+}
+
+/** Façade and window area per orientation, for the selected building or else the whole site. */
+function renderOrientation(m) {
+    const north = state.project.site.north ?? 0;
+    const rows = m ? [m] : results().map((r) => r.metrics);
+    const wall = { N: 0, E: 0, S: 0, W: 0 };
+    const win = { N: 0, E: 0, S: 0, W: 0 };
+    for (const x of rows) {
+        const o = byOrientation(x.facadeElements, north);
+        for (const k of ORIENTATIONS) {
+            wall[k] += o[k];
+            win[k] += o[k] * x.wwr;
+        }
+    }
+    const row = (label, v) => `<tr><td>${label}</td>${ORIENTATIONS.map((k) => `<td>${fmt(v[k])}</td>`).join("")}</tr>`;
+    $("orientation").innerHTML = `<table class="metrics grid"><tr><th>m²</th>${ORIENTATIONS.map((k) => `<th>${k}</th>`).join("")}</tr>
+        ${row("Façade", wall)}${row("Windows", win)}</table>
+        <p class="note">${m ? "Selected building" : "All buildings"} · true north at ${fmt(north)}° from +Y</p>`;
 }
 
 function renderLegend() {
@@ -356,20 +413,10 @@ function addBuilding(b) {
 }
 
 function bindActions() {
-    const presetMenu = $("add-preset");
-    presetMenu.add(new Option("＋ Add…", ""));
-    for (const group of new Set(Object.values(PRESETS).map((p) => p.group))) {
-        const og = document.createElement("optgroup");
-        og.label = group;
-        for (const [key, p] of Object.entries(PRESETS)) if (p.group === group) og.append(new Option(p.label, key));
-        presetMenu.append(og);
-    }
-    presetMenu.onchange = () => {
-        const preset = PRESETS[presetMenu.value];
-        presetMenu.value = "";
-        if (!preset) return;
-        const n = state.project.buildings.filter((b) => b.name.startsWith(preset.label)).length + 1;
-        const b = newBuilding({ ...preset.make, name: `${preset.label} ${n}` });
+    $("btn-add").onclick = () => {
+        // Always the same starting point (15 x 30 m, two storeys, flat roof); everything is editable after.
+        const used = state.project.buildings.map((b) => Number(/^Building (\d+)$/.exec(b.name)?.[1] ?? 0));
+        const b = newBuilding({ name: `Building ${Math.max(0, ...used) + 1}` });
         Object.assign(b, freeSpot(b));
         addBuilding(b);
     };
@@ -433,29 +480,41 @@ function bindActions() {
     $("btn-fit").onclick = () => viewer.fit();
 }
 
-/** First position on a 1 m grid inside the site where `b` clears every other building. */
+/** Half extents of a building's rotated footprint bounding box. */
+function halfExtents(b) {
+    const a = (b.rotation * Math.PI) / 180;
+    const w = b.width / 2;
+    const d = (b.footprint === "round" ? b.width : b.depth) / 2;
+    return [Math.abs(w * Math.cos(a)) + Math.abs(d * Math.sin(a)), Math.abs(w * Math.sin(a)) + Math.abs(d * Math.cos(a))];
+}
+
+/** First position on a 1 m grid inside the site where `b` keeps 2 m clear of every other building. */
 function freeSpot(b) {
-    const radius = (x) => Math.hypot(x.width, x.footprint === "round" ? x.width : x.depth) / 2;
-    const r = radius(b);
+    const gap = 2;
+    const [ex, ey] = halfExtents(b);
     const { width: W, depth: D } = state.project.site;
-    const others = state.project.buildings.map((o) => ({ x: o.x, y: o.y, r: radius(o) }));
-    const clear = (x, y) => others.every((o) => Math.hypot(o.x - x, o.y - y) > o.r + r + 1);
-    for (let y = -D / 2 + r + 1; y <= D / 2 - r - 1; y += 1) {
-        for (let x = -W / 2 + r + 1; x <= W / 2 - r - 1; x += 1) {
+    const others = state.project.buildings.map((o) => [o.x, o.y, ...halfExtents(o)]);
+    const clear = (x, y) => others.every(([ox, oy, oex, oey]) => Math.abs(ox - x) >= ex + oex + gap || Math.abs(oy - y) >= ey + oey + gap);
+    for (let y = -D / 2 + ey + 1; y <= D / 2 - ey - 1; y += 1) {
+        for (let x = -W / 2 + ex + 1; x <= W / 2 - ex - 1; x += 1) {
             if (clear(x, y)) return { x, y };
         }
     }
-    return { x: 0, y: -D / 2 - r - 5 }; // site full: park it just outside the front boundary
+    // Site full: place it to the right of everything, outside the boundary.
+    const right = Math.max(W / 2, ...others.map(([ox, , oex]) => ox + oex));
+    return { x: right + ex + gap * 2, y: 0 };
 }
 
 function metricsCsv() {
     const uses = Object.keys(USES);
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "roof_m2", ...uses.map((u) => `gfa_${u}_m2`)];
+    const north = state.project.site.north ?? 0;
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`)];
     const rows = state.project.buildings.map((b) => {
         const m = state.built.get(b.id)?.result.metrics;
         if (!m) return [b.name, b.footprint];
         const r = (n) => n.toFixed(2);
-        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0))];
+        const o = byOrientation(m.facadeElements, north);
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0))];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
