@@ -78,6 +78,39 @@ export function extrude(profile, height, arena) {
     return unwrap(wasm.ShapeFactory.prism(profile, v3(0, 0, height)), "extrude", arena);
 }
 
+/** Planar face through 3D points [[x, y, z], ...] (any plane, e.g. a vertical roof profile). */
+export function polygonFace3(points, arena) {
+    const pts = points.map(([x, y, z]) => v3(x, y, z));
+    pts.push(pts[0]);
+    return face([unwrap(wasm.ShapeFactory.polygon(pts), "polygon", arena)], arena);
+}
+
+/** Linear sweep of a face along an arbitrary vector [dx, dy, dz]. */
+export function prismAlong(profile, [dx, dy, dz], arena) {
+    return unwrap(wasm.ShapeFactory.prism(profile, v3(dx, dy, dz)), "prism", arena);
+}
+
+/** Boolean intersection. Booleans report failure via a status (they do not throw). */
+export function common(a, b, arena) {
+    return unwrap(wasm.ShapeFactory.booleanCommon([a], [b]), "common", arena);
+}
+
+/** Boolean union of several solids, with coplanar faces merged so no seams remain. */
+export function fuse(shapes, arena) {
+    if (shapes.length === 1) return shapes[0];
+    const fused = unwrap(wasm.ShapeFactory.booleanFuse([shapes[0]], shapes.slice(1)), "fuse", arena);
+    return unwrap(wasm.ShapeFactory.simplifyShape(fused, true, true, [], 1e-6, 1e-6), "simplify", arena);
+}
+
+/**
+ * Upright cone or frustum. BRepPrimAPI_MakeCone throws (= kernel abort) on bad
+ * input, so the arguments are validated here first.
+ */
+export function cone(cx, cy, z, r1, r2, h, arena) {
+    if (!(r1 > 0.01 && r2 >= 0 && r1 - r2 > 0.01 && h > 0.01)) throw new Error("cone: invalid dimensions");
+    return unwrap(wasm.ShapeFactory.cone(ZUP, v3(cx, cy, z), r1, r2, h), "cone", arena);
+}
+
 export function translated(shape, dx, dy, dz, arena) {
     const t = new wasm.gp_Trsf();
     t.setValues(1, 0, 0, dx, 0, 1, 0, dy, 0, 0, 1, dz);

@@ -7,11 +7,12 @@ import {
     floorSolids,
     generateBuilding,
     newBuilding,
+    PRESETS,
     SITE_PARAMS,
     siteMetrics,
     USES,
 } from "./massing.js";
-import { Viewer } from "./viewer.js";
+import { ROOF_COLOR, Viewer } from "./viewer.js";
 
 const STORAGE_KEY = "massing.project.v1";
 const $ = (id) => document.getElementById(id);
@@ -279,7 +280,7 @@ function renderList() {
         li.classList.toggle("active", b.id === state.selectedId);
         const m = state.built.get(b.id)?.result.metrics;
         const use = b.towerFloors > 0 ? b.towerUse : b.podiumUse;
-        li.innerHTML = `<span class="swatch" style="background:${USES[use]?.color}"></span><span></span><span class="meta">${m ? `${fmt(m.height, 1)} m` : "error"}</span>`;
+        li.innerHTML = `<span class="swatch" style="background:${USES[use]?.color}"></span><span></span><span class="meta">${m ? `${fmt(m.ridgeHeight, 1)} m` : "error"}</span>`;
         li.children[1].textContent = b.name;
         li.addEventListener("click", () => select(b.id));
         ul.append(li);
@@ -319,12 +320,14 @@ function renderMetrics() {
     $("building-metrics").innerHTML = m
         ? `<table class="metrics">${[
               ["Floors", fmt(m.floors)],
-              ["Height", `${fmt(m.height, 1)} m`],
+              [m.roofType === "flat" ? "Height" : "Eave height", `${fmt(m.height, 1)} m`],
+              ...(m.roofType === "flat" ? [] : [["Ridge height", `${fmt(m.ridgeHeight, 1)} m`]]),
               ["Footprint", m2(m.footprintArea)],
               ["GFA", m2(m.gfa)],
               ["Volume", `${fmt(m.volume)} m³`],
               ["Façade area", m2(m.facadeArea)],
               ["Roof area", m2(m.roofArea)],
+              ...(m.roofType === "flat" ? [] : [["Roof volume", `${fmt(m.roofVolume)} m³`]]),
               ["Wall-to-floor", fmt(m.gfa ? m.facadeArea / m.gfa : 0, 2)],
           ]
               .map(([k, v]) => `<tr><td>${k}</td><td>${v}</td></tr>`)
@@ -333,7 +336,7 @@ function renderMetrics() {
 }
 
 function renderLegend() {
-    $("legend").innerHTML = Object.values(USES)
+    $("legend").innerHTML = [...Object.values(USES), { label: "Pitched roof", color: ROOF_COLOR }]
         .map((u) => `<span><i style="background:${u.color}"></i>${u.label}</span>`)
         .join("");
 }
@@ -353,9 +356,22 @@ function addBuilding(b) {
 }
 
 function bindActions() {
-    $("btn-add").onclick = () => {
-        const n = state.project.buildings.length + 1;
-        addBuilding(newBuilding({ name: `Building ${n}`, x: 0, y: -20, podiumFloors: 2, towerFloors: 8 }));
+    const presetMenu = $("add-preset");
+    presetMenu.add(new Option("＋ Add…", ""));
+    for (const group of new Set(Object.values(PRESETS).map((p) => p.group))) {
+        const og = document.createElement("optgroup");
+        og.label = group;
+        for (const [key, p] of Object.entries(PRESETS)) if (p.group === group) og.append(new Option(p.label, key));
+        presetMenu.append(og);
+    }
+    presetMenu.onchange = () => {
+        const preset = PRESETS[presetMenu.value];
+        presetMenu.value = "";
+        if (!preset) return;
+        const n = state.project.buildings.filter((b) => b.name.startsWith(preset.label)).length + 1;
+        const b = newBuilding({ ...preset.make, name: `${preset.label} ${n}` });
+        Object.assign(b, freeSpot(b));
+        addBuilding(b);
     };
     $("btn-dup").onclick = () => {
         const b = selected();
@@ -417,14 +433,29 @@ function bindActions() {
     $("btn-fit").onclick = () => viewer.fit();
 }
 
+/** First position on a 1 m grid inside the site where `b` clears every other building. */
+function freeSpot(b) {
+    const radius = (x) => Math.hypot(x.width, x.footprint === "round" ? x.width : x.depth) / 2;
+    const r = radius(b);
+    const { width: W, depth: D } = state.project.site;
+    const others = state.project.buildings.map((o) => ({ x: o.x, y: o.y, r: radius(o) }));
+    const clear = (x, y) => others.every((o) => Math.hypot(o.x - x, o.y - y) > o.r + r + 1);
+    for (let y = -D / 2 + r + 1; y <= D / 2 - r - 1; y += 1) {
+        for (let x = -W / 2 + r + 1; x <= W / 2 - r - 1; x += 1) {
+            if (clear(x, y)) return { x, y };
+        }
+    }
+    return { x: 0, y: -D / 2 - r - 5 }; // site full: park it just outside the front boundary
+}
+
 function metricsCsv() {
     const uses = Object.keys(USES);
-    const head = ["name", "footprint", "floors", "height_m", "footprint_m2", "gfa_m2", "volume_m3", "facade_m2", "roof_m2", ...uses.map((u) => `gfa_${u}_m2`)];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "roof_m2", ...uses.map((u) => `gfa_${u}_m2`)];
     const rows = state.project.buildings.map((b) => {
         const m = state.built.get(b.id)?.result.metrics;
         if (!m) return [b.name, b.footprint];
         const r = (n) => n.toFixed(2);
-        return [b.name, b.footprint, m.floors, r(m.height), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.facadeArea), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0))];
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0))];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");

@@ -5,6 +5,8 @@ import * as THREE from "three";
 import { OrbitControls } from "../vendor/three/OrbitControls.js";
 import { USES } from "./massing.js";
 
+export const ROOF_COLOR = "#8d6e63";
+
 export class Viewer {
     constructor(container, { onPick } = {}) {
         this.container = container;
@@ -73,7 +75,7 @@ export class Viewer {
     #material(use, selected) {
         const key = `${use}:${selected}`;
         if (!this.materials[key]) {
-            const color = new THREE.Color(USES[use]?.color ?? "#cccccc");
+            const color = new THREE.Color(use === "roof" ? ROOF_COLOR : (USES[use]?.color ?? "#cccccc"));
             this.materials[key] = new THREE.MeshStandardMaterial({
                 color,
                 roughness: 0.85,
@@ -137,6 +139,20 @@ export class Viewer {
                 group.add(m, l);
             }
         }
+        if (result.roof) {
+            const { mesh } = result.roof;
+            const geom = new THREE.BufferGeometry();
+            geom.setAttribute("position", new THREE.BufferAttribute(mesh.position, 3));
+            geom.setAttribute("normal", new THREE.BufferAttribute(mesh.normal, 3));
+            geom.setIndex(new THREE.BufferAttribute(mesh.index, 1));
+            const m = new THREE.Mesh(geom, this.#material("roof", selected));
+            m.castShadow = true;
+            m.receiveShadow = true;
+            m.userData = { id: result.id, use: "roof" };
+            const edges = new THREE.BufferGeometry();
+            edges.setAttribute("position", new THREE.BufferAttribute(mesh.edges, 3));
+            group.add(m, new THREE.LineSegments(edges, selected ? this.edgeMaterialSelected : this.edgeMaterial));
+        }
         this.groups.set(result.id, group);
         this.scene.add(group);
     }
@@ -168,10 +184,13 @@ export class Viewer {
         if (box.isEmpty()) return;
         const center = box.getCenter(new THREE.Vector3());
         const r = box.getBoundingSphere(new THREE.Sphere()).radius;
-        const dist = r / Math.sin(THREE.MathUtils.degToRad(this.camera.fov / 2));
+        // Fit the bounding sphere into the narrower of the vertical / horizontal fields of view.
+        const vHalf = THREE.MathUtils.degToRad(this.camera.fov / 2);
+        const hHalf = Math.atan(Math.tan(vHalf) * this.camera.aspect);
+        const dist = r / Math.sin(Math.min(vHalf, hHalf));
         const dir = new THREE.Vector3(-0.55, -0.7, 0.55).normalize();
         this.controls.target.copy(center);
-        this.camera.position.copy(center).addScaledVector(dir, dist * 0.9);
+        this.camera.position.copy(center).addScaledVector(dir, dist * 0.95);
     }
 
     #resize() {

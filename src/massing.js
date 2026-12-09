@@ -1,8 +1,10 @@
 // Parametric definition of a building massing: a footprint (one of several
-// typologies) extruded as a podium and an optional setback tower, floor by floor.
-// All solids, areas and volumes come from the Chili3D/OCCT kernel.
+// typologies) extruded as an optional podium and a main body (with setback),
+// floor by floor, topped by a flat or pitched roof. Works from single houses to
+// towers. All solids, areas and volumes come from the Chili3D/OCCT kernel.
 
 import * as K from "./kernel.js";
+import { buildRoof, RIDGE_AXES, ROOFS, roofSurfaces } from "./roofs.js";
 
 export const USES = {
     residential: { label: "Residential", color: "#e9c46a" },
@@ -26,6 +28,9 @@ const hasWing = (b) => ["L", "U", "T", "courtyard"].includes(b.footprint);
 const notRound = (b) => b.footprint !== "round";
 const hasPodium = (b) => b.podiumFloors > 0;
 const hasTower = (b) => b.towerFloors > 0;
+const pitched = (b) => (b.roofType ?? "flat") !== "flat";
+const twoSlope = (b) => b.roofType === "gambrel" || b.roofType === "mansard";
+const hasRidgeAxis = (b) => b.footprint === "rect" && ["gable", "gambrel", "shed"].includes(b.roofType);
 
 /** UI schema: drives the parameter panel. */
 export const BUILDING_PARAMS = [
@@ -33,16 +38,21 @@ export const BUILDING_PARAMS = [
     { group: "Placement", key: "y", label: "Y", unit: "m", min: -150, max: 150, step: 0.5 },
     { group: "Placement", key: "rotation", label: "Rotation", unit: "°", min: -180, max: 180, step: 1 },
     { group: "Footprint", key: "footprint", label: "Type", options: FOOTPRINTS },
-    { group: "Footprint", key: "width", label: "Width", unit: "m", min: 5, max: 150, step: 0.5 },
-    { group: "Footprint", key: "depth", label: "Depth", unit: "m", min: 5, max: 150, step: 0.5, visible: notRound },
-    { group: "Footprint", key: "wing", label: "Wing depth", unit: "m", min: 3, max: 40, step: 0.5, visible: hasWing },
-    { group: "Podium", key: "podiumFloors", label: "Floors", min: 0, max: 15, step: 1 },
-    { group: "Podium", key: "podiumF2F", label: "Floor to floor", unit: "m", min: 2.7, max: 8, step: 0.1, visible: hasPodium },
-    { group: "Podium", key: "podiumUse", label: "Use", options: mapLabels(USES), visible: hasPodium },
-    { group: "Tower", key: "towerFloors", label: "Floors", min: 0, max: 80, step: 1 },
-    { group: "Tower", key: "towerF2F", label: "Floor to floor", unit: "m", min: 2.7, max: 6, step: 0.1, visible: hasTower },
-    { group: "Tower", key: "towerSetback", label: "Setback", unit: "m", min: 0, max: 20, step: 0.5, visible: (b) => hasTower(b) && hasPodium(b) },
-    { group: "Tower", key: "towerUse", label: "Use", options: mapLabels(USES), visible: hasTower },
+    { group: "Footprint", key: "width", label: "Width", unit: "m", min: 3, max: 150, step: 0.1 },
+    { group: "Footprint", key: "depth", label: "Depth", unit: "m", min: 3, max: 150, step: 0.1, visible: notRound },
+    { group: "Footprint", key: "wing", label: "Wing depth", unit: "m", min: 2, max: 40, step: 0.1, visible: hasWing },
+    { group: "Podium / base", key: "podiumFloors", label: "Floors", min: 0, max: 15, step: 1 },
+    { group: "Podium / base", key: "podiumF2F", label: "Floor to floor", unit: "m", min: 2.4, max: 8, step: 0.1, visible: hasPodium },
+    { group: "Podium / base", key: "podiumUse", label: "Use", options: mapLabels(USES), visible: hasPodium },
+    { group: "Main body", key: "towerFloors", label: "Floors", min: 0, max: 80, step: 1 },
+    { group: "Main body", key: "towerF2F", label: "Floor to floor", unit: "m", min: 2.4, max: 6, step: 0.1, visible: hasTower },
+    { group: "Main body", key: "towerSetback", label: "Setback", unit: "m", min: 0, max: 20, step: 0.5, visible: (b) => hasTower(b) && hasPodium(b) },
+    { group: "Main body", key: "towerUse", label: "Use", options: mapLabels(USES), visible: hasTower },
+    { group: "Roof", key: "roofType", label: "Type", options: ROOFS },
+    { group: "Roof", key: "roofPitch", label: "Pitch", unit: "°", min: 5, max: 60, step: 1, visible: pitched },
+    { group: "Roof", key: "roofBreak", label: "Lower slope height", unit: "m", min: 1, max: 5, step: 0.1, visible: twoSlope },
+    { group: "Roof", key: "roofOverhang", label: "Overhang", unit: "m", min: 0, max: 1.5, step: 0.05, visible: pitched },
+    { group: "Roof", key: "ridgeAxis", label: "Ridge", options: RIDGE_AXES, visible: hasRidgeAxis },
 ];
 
 export const SITE_PARAMS = [
@@ -73,6 +83,11 @@ export function newBuilding(overrides = {}) {
         towerF2F: 3.2,
         towerSetback: 4,
         towerUse: "residential",
+        roofType: "flat",
+        roofPitch: 35,
+        roofBreak: 2.4,
+        roofOverhang: 0.4,
+        ridgeAxis: "x",
         ...overrides,
         id,
     };
@@ -102,26 +117,88 @@ export function defaultProject() {
     };
 }
 
+/** Starting points for "Add building": small-scale housing through to large blocks. */
+const house = { podiumFloors: 0, towerSetback: 0, towerUse: "residential", podiumUse: "residential" };
+export const PRESETS = {
+    detached: {
+        label: "Detached house",
+        group: "Housing",
+        make: { ...house, footprint: "rect", width: 10, depth: 8, towerFloors: 2, towerF2F: 2.9, roofType: "gable", roofPitch: 35 },
+    },
+    bungalow: {
+        label: "Bungalow",
+        group: "Housing",
+        make: { ...house, footprint: "rect", width: 14, depth: 10, towerFloors: 1, towerF2F: 3, roofType: "hip", roofPitch: 25, roofOverhang: 0.6 },
+    },
+    lhouse: {
+        label: "L-shaped house",
+        group: "Housing",
+        make: { ...house, footprint: "L", width: 14, depth: 12, wing: 7, towerFloors: 2, towerF2F: 2.9, roofType: "hip", roofPitch: 30 },
+    },
+    townhouse: {
+        label: "Townhouse",
+        group: "Housing",
+        make: { ...house, footprint: "rect", width: 6, depth: 11, towerFloors: 3, towerF2F: 3, roofType: "gable", roofPitch: 40, roofOverhang: 0.2 },
+    },
+    terrace: {
+        label: "Terrace row",
+        group: "Housing",
+        make: { ...house, footprint: "rect", width: 30, depth: 9, towerFloors: 2, towerF2F: 2.8, roofType: "gable", roofPitch: 35, roofOverhang: 0.3 },
+    },
+    barn: {
+        label: "Barn / gambrel house",
+        group: "Housing",
+        make: { ...house, footprint: "rect", width: 12, depth: 9, towerFloors: 1, towerF2F: 3, roofType: "gambrel", roofPitch: 25, roofBreak: 2.4 },
+    },
+    mansardBlock: {
+        label: "Mansard apartment block",
+        group: "Multi-storey",
+        make: { ...house, footprint: "rect", width: 24, depth: 14, towerFloors: 4, towerF2F: 3.1, roofType: "mansard", roofPitch: 20, roofBreak: 2.8, roofOverhang: 0.2 },
+    },
+    apartment: {
+        label: "Apartment block",
+        group: "Multi-storey",
+        make: { ...house, footprint: "rect", width: 40, depth: 14, towerFloors: 6, towerF2F: 3.1, roofType: "flat" },
+    },
+    podiumTower: {
+        label: "Tower on podium",
+        group: "Multi-storey",
+        make: { footprint: "rect", width: 40, depth: 25, podiumFloors: 3, towerFloors: 12, towerSetback: 4, roofType: "flat" },
+    },
+    courtyard: {
+        label: "Courtyard block",
+        group: "Multi-storey",
+        make: { footprint: "courtyard", width: 50, depth: 45, wing: 13, podiumFloors: 1, podiumUse: "retail", towerFloors: 5, towerSetback: 0, towerUse: "residential", roofType: "flat" },
+    },
+};
+
 // ---- footprint typologies (local coordinates, centred on the origin) ----
 
-function outline(b) {
+/** Effective dimensions (wing depth clamped per typology), optionally inset by a setback `d`. */
+function footprintDims(b, d = 0) {
     const W = b.width;
     const D = b.depth;
+    const m = Math.min(W, D);
+    // Wing depth limited per typology so the outline never self-intersects.
+    const tMax = { L: m - 1, U: Math.min(W / 2 - 1, D - 1), T: D - 1, courtyard: m / 2 - 1 }[b.footprint] ?? m;
+    const t = Math.max(1, Math.min(b.wing, tMax));
+    const stem = Math.min(b.wing, W * 0.9);
+    return { W: W - 2 * d, D: D - 2 * d, t: t - 2 * d, stem: stem - 2 * d, r: W / 2 - d };
+}
+
+function outline(b) {
+    const { W, D, t, stem } = footprintDims(b);
     const x0 = -W / 2;
     const x1 = W / 2;
     const y0 = -D / 2;
     const y1 = D / 2;
-    // Wing depth limited per typology so the outline never self-intersects.
-    const m = Math.min(W, D);
-    const tMax = { L: m - 1, U: Math.min(W / 2 - 1, D - 1), T: D - 1, courtyard: m / 2 - 1 }[b.footprint] ?? m;
-    const t = Math.max(1, Math.min(b.wing, tMax));
     switch (b.footprint) {
         case "L":
             return [[[x0, y0], [x1, y0], [x1, y0 + t], [x0 + t, y0 + t], [x0 + t, y1], [x0, y1]]];
         case "U":
             return [[[x0, y0], [x1, y0], [x1, y1], [x1 - t, y1], [x1 - t, y0 + t], [x0 + t, y0 + t], [x0 + t, y1], [x0, y1]]];
         case "T": {
-            const h = Math.min(b.wing, W * 0.9) / 2;
+            const h = stem / 2;
             return [[[x0, y1], [x0, y1 - t], [-h, y1 - t], [-h, y0], [h, y0], [h, y1 - t], [x1, y1 - t], [x1, y1]]];
         }
         case "courtyard":
@@ -242,10 +319,11 @@ export function generateBuilding(b, arena) {
         z += b.podiumFloors * b.podiumF2F;
     }
     if (b.towerFloors > 0) {
-        const towerGeom = b.podiumFloors > 0 ? insetGeometry(baseGeom, b.towerSetback) : baseGeom;
+        const setback = b.podiumFloors > 0 ? b.towerSetback : 0;
+        const towerGeom = insetGeometry(baseGeom, setback);
         if (towerGeom) {
             const towerFace = towerGeom === baseGeom ? base : toFace(towerGeom, arena);
-            segments.push({ role: "tower", face: towerFace, floors: b.towerFloors, f2f: b.towerF2F, use: b.towerUse, z0: z });
+            segments.push({ role: "tower", face: towerFace, floors: b.towerFloors, f2f: b.towerF2F, use: b.towerUse, z0: z, setback });
             z += b.towerFloors * b.towerF2F;
         } else {
             warnings.push("Tower setback is larger than the footprint allows; tower omitted.");
@@ -258,6 +336,24 @@ export function generateBuilding(b, arena) {
         s.perimeter = K.perimeter(s.face);
         s.floorVolume = K.volume(s.floorSolid);
         s.mesh = K.mesh(s.floorSolid);
+    }
+
+    // Roof on the top segment: a display roof (with overhang) and an exact metrics roof
+    // (without overhang, so areas and volumes describe the building envelope itself).
+    let roof = null;
+    let roofStats = null;
+    const top = segments.at(-1);
+    if (top && pitched(b)) {
+        const dims = footprintDims(b, top.setback ?? 0);
+        const toWorld = (p) => place(b, p);
+        const shown = buildRoof(b, dims, toWorld, z, b.roofOverhang, arena);
+        warnings.push(...(shown?.warnings ?? []));
+        if (shown?.solid) {
+            roof = { solid: shown.solid, mesh: K.mesh(shown.solid) };
+            const exact = b.roofOverhang > 0 ? buildRoof(b, dims, toWorld, z, 0, arena)?.solid : shown.solid;
+            const s = roofSurfaces(exact === shown.solid ? roof.mesh : K.mesh(exact));
+            roofStats = { ...s, volume: K.volume(exact), rise: s.maxZ - z };
+        }
     }
 
     const footprintArea = K.area(base);
@@ -273,20 +369,28 @@ export function generateBuilding(b, arena) {
         facade += s.perimeter * s.f2f * s.floors;
     }
 
+    // Exposed horizontal area: top roof + podium terrace = lowest footprint. A pitched
+    // roof replaces the top plate's share with its sloped surface; gables count as façade.
+    const flatRoofArea = segments.length ? segments[0].floorArea : 0;
+    const roofArea = roofStats ? flatRoofArea - top.floorArea + roofStats.sloped : flatRoofArea;
+
     return {
         id: b.id,
         segments,
+        roof,
         warnings,
         metrics: {
             footprintArea,
             gfa,
             gfaByUse,
-            volume: vol,
+            volume: vol + (roofStats?.volume ?? 0),
+            roofVolume: roofStats?.volume ?? 0,
             height: z,
+            ridgeHeight: z + (roofStats?.rise ?? 0),
             floors: segments.reduce((n, s) => n + s.floors, 0),
-            facadeArea: facade,
-            // Exposed horizontal area: tower roof + podium terrace = lowest footprint.
-            roofArea: segments.length ? segments[0].floorArea : 0,
+            facadeArea: facade + (roofStats?.vertical ?? 0),
+            roofArea,
+            roofType: roofStats ? b.roofType : "flat",
         },
     };
 }
@@ -302,16 +406,17 @@ export function siteMetrics(project, results) {
         t.volume += m.volume;
         t.facadeArea += m.facadeArea;
         t.roofArea += m.roofArea;
-        t.height = Math.max(t.height, m.height);
+        t.height = Math.max(t.height, m.ridgeHeight);
         for (const [u, a] of Object.entries(m.gfaByUse)) t.gfaByUse[u] = (t.gfaByUse[u] ?? 0) + a;
     }
     return { ...t, siteArea, far: t.gfa / siteArea, coverage: t.footprintArea / siteArea };
 }
 
-/** All floor solids of all buildings, positioned, for STEP export. */
+/** All floor and roof solids of all buildings, positioned, for STEP export. */
 export function floorSolids(results, arena) {
     const out = [];
     for (const r of results) {
+        if (r.roof) out.push(r.roof.solid);
         for (const s of r.segments) {
             for (let i = 0; i < s.floors; i++) {
                 out.push(K.translated(s.floorSolid, 0, 0, s.z0 + i * s.f2f, arena));
