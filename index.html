@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="en">
+<head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Massing — parametric building massing on Chili3D</title>
+    <link rel="stylesheet" href="src/style.css" />
+    <script type="importmap">
+        { "imports": { "three": "./vendor/three/three.module.js" } }
+    </script>
+</head>
+<body>
+    <header class="topbar">
+        <div class="brand"><span class="logo">▦</span> Massing <small>on the Chili3D kernel</small></div>
+        <nav class="actions">
+            <button id="btn-new" title="Start a new project">New</button>
+            <button id="btn-open" title="Open a project .json">Open…</button>
+            <button id="btn-save" title="Save the project as .json">Save</button>
+            <span class="sep"></span>
+            <button id="btn-step" title="Export all floor solids as STEP">Export STEP</button>
+            <button id="btn-csv" title="Export metrics as CSV">Export CSV</button>
+            <input id="file-open" type="file" accept=".json,application/json" hidden />
+        </nav>
+        <div id="status" class="status">Loading geometry kernel…</div>
+    </header>
+
+    <aside class="panel left">
+        <section>
+            <h2>Site</h2>
+            <div id="site-form" class="form"></div>
+        </section>
+        <section>
+            <div class="section-head">
+                <h2>Buildings</h2>
+                <div class="mini-actions">
+                    <button id="btn-add" title="Add building">＋</button>
+                    <button id="btn-dup" title="Duplicate selected">⧉</button>
+                    <button id="btn-del" title="Delete selected">🗑</button>
+                </div>
+            </div>
+            <ul id="building-list" class="list"></ul>
+        </section>
+        <section id="params-section">
+            <h2>Parameters</h2>
+            <div id="building-form" class="form"></div>
+            <div id="building-warnings"></div>
+        </section>
+    </aside>
+
+    <main id="viewport" class="viewport">
+        <div class="overlay top-right">
+            <button id="btn-fit" title="Zoom to fit">Fit view</button>
+        </div>
+        <div id="legend" class="overlay bottom-left legend"></div>
+    </main>
+
+    <aside class="panel right">
+        <section>
+            <h2>Site summary</h2>
+            <div id="kpis" class="kpis"></div>
+        </section>
+        <section>
+            <h2>GFA by use</h2>
+            <div id="use-bars"></div>
+        </section>
+        <section>
+            <h2>Selected building</h2>
+            <div id="building-metrics"></div>
+        </section>
+    </aside>
+
+    <script type="module" src="src/main.js"></script>
+</body>
+</html>
