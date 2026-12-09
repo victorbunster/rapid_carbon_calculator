@@ -8,8 +8,8 @@ import { ensureFactorDb, isEstimate } from "./factorPanel.js";
 import { slug, UNIT_LABELS, UNITS } from "./factors.js";
 import { family, FAMILY_FILL, sectionSvg } from "./sectionDiagram.js";
 
-const STORE_KEY = "massing.assemblies.v1";
-const AUTHOR_KEY = "massing.carbonFactors.author";
+const STORE_KEY = "rcc.assemblies.v1";
+const AUTHOR_KEY = "rcc.carbonFactors.author";
 const BROWSER = { id: "browser", name: "Added in this browser" };
 const LAYER_ORDER = {
     wall: "Outside → inside",

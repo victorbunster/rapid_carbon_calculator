@@ -48,6 +48,7 @@ button:disabled { opacity: 0.5; cursor: default; }
 }
 .brand { font-weight: 650; font-size: 15px; white-space: nowrap; }
 .brand small { font-weight: 400; color: var(--muted); font-size: 12px; margin-left: 4px; }
+@media (max-width: 1000px) { .brand small { display: none; } }
 .logo { color: var(--accent); }
 .actions { display: flex; gap: 6px; align-items: center; }
 .sep { width: 1px; height: 20px; background: var(--line); margin: 0 4px; }

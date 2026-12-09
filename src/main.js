@@ -18,8 +18,17 @@ import {
 } from "./massing.js";
 import { ROOF_COLOR, Viewer } from "./viewer.js";
 
-const STORAGE_KEY = "massing.project.v1";
+const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
+
+// The app was called Massing: move anything saved under its keys to the new ones.
+for (const key of ["project.v1", "carbonFactors.v1", "carbonFactors.author", "assemblies.v1"]) {
+    try {
+        const old = localStorage.getItem(`massing.${key}`);
+        if (old != null && localStorage.getItem(`rcc.${key}`) == null) localStorage.setItem(`rcc.${key}`, old);
+        localStorage.removeItem(`massing.${key}`);
+    } catch {}
+}
 
 const state = {
     project: loadProject(),
@@ -448,7 +457,7 @@ function bindActions() {
         select(null);
         viewer.fit();
     };
-    $("btn-save").onclick = () => download("massing-project.json", JSON.stringify(state.project, null, 2), "application/json");
+    $("btn-save").onclick = () => download("rapid-carbon-project.json", JSON.stringify(state.project, null, 2), "application/json");
     $("btn-open").onclick = () => $("file-open").click();
     $("file-open").onchange = async (e) => {
         const file = e.target.files[0];
@@ -470,7 +479,7 @@ function bindActions() {
         try {
             setStatus("Writing STEP…");
             const step = toStep(floorSolids(results(), arena));
-            download("massing.step", step, "application/step");
+            download("rapid-carbon-model.step", step, "application/step");
             setStatus("STEP exported");
         } catch (e) {
             setStatus(`STEP export failed: ${e.message}`, true);
@@ -478,7 +487,7 @@ function bindActions() {
             arena.dispose();
         }
     };
-    $("btn-csv").onclick = () => download("massing-metrics.csv", metricsCsv(), "text/csv");
+    $("btn-csv").onclick = () => download("rapid-carbon-metrics.csv", metricsCsv(), "text/csv");
     $("btn-fit").onclick = () => viewer.fit();
 }
 
