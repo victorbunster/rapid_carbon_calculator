@@ -7,6 +7,11 @@ place index data/geo/search/ (build it first: `python tools/geodata.py build --o
 Leaves out what only the Python tools use: data/geo/raw/ and places.sqlite. Adds .nojekyll so
 GitHub Pages serves every file as it is. .github/workflows/pages.yml runs this.
 
+src/ is published as src-<hash>/, named after a hash of its contents, and index.html is pointed at
+it. Pages lets browsers keep files for 10 minutes, so without this a reload just after a deploy can
+pair the new index.html with an old cached main.js (buttons that do nothing). Every module in src/
+reaches data/ and vendor/ through ../, which a sibling folder keeps working.
+
 To try the result locally as Pages would serve it:
 
     python -m http.server 8180 --directory _site      # then open http://localhost:8180/
@@ -14,6 +19,8 @@ To try the result locally as Pages would serve it:
 
 from __future__ import annotations
 
+import hashlib
+import re
 import shutil
 import sys
 from pathlib import Path
@@ -39,10 +46,26 @@ def build(out: Path) -> int:
             shutil.copytree(src, out / name, ignore=EXCLUDE)
         else:
             shutil.copy2(src, out / name)
+    version_src(out)
     (out / ".nojekyll").write_text("")
     files = [f for f in out.rglob("*") if f.is_file()]
     print(f"{out}: {len(files):,} files, {sum(f.stat().st_size for f in files) / 1e6:.0f} MB")
     return 0
+
+
+def version_src(out: Path) -> str:
+    """Rename out/src to out/src-<hash of its files> and point out/index.html at it. Returns the new name."""
+    digest = hashlib.sha256()
+    for f in sorted(p for p in (out / "src").rglob("*") if p.is_file()):
+        digest.update(f.relative_to(out / "src").as_posix().encode() + b"\0" + f.read_bytes() + b"\0")
+    name = f"src-{digest.hexdigest()[:10]}"
+    (out / "src").rename(out / name)
+    index = out / "index.html"
+    html, n = re.subn(r'((?:href|src)=")src/', rf"\g<1>{name}/", index.read_text(encoding="utf-8"))
+    if n == 0:
+        raise SystemExit("index.html loads nothing from src/: nothing to version")
+    index.write_text(html, encoding="utf-8")
+    return name
 
 
 if __name__ == "__main__":
