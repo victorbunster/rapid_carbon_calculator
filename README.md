@@ -514,6 +514,33 @@ panel builds itself from that list. Then use the new value in `generateBuilding`
   dome is a sphere cut at the eave plane. Arguments to the cone and sphere
   constructors, which can throw, are validated first.
 
+## Roadmap
+
+Planned next, roughly in order:
+
+1. **HVAC calculations linked to thermal demand.** Turn the Thermal tab's heating and
+   cooling demand into delivered energy, with system types and their efficiencies
+   (COP, EER, boiler efficiency).
+2. **Carbon from energy use and the local energy mix.** Operational carbon from
+   delivered energy and the emission factors of the site's grid and fuels, chosen
+   from the site location.
+3. **On-site PV generation from the site's solar conditions.** PV output from the
+   roof area, orientation and tilt, and the solar radiation of the site's climate.
+4. **Embodied carbon of PV panels.** Count the panels, mounting and inverters in the
+   embodied carbon, alongside the building elements.
+5. **Life cycle carbon visualisations.** Embodied and operational carbon over the
+   building's life, by stage (A1–A3 and beyond) and over time.
+6. **Global embodied carbon data.** Carbon factors beyond the Australian NABERS
+   database, for sites in other countries.
+7. **Better assembly diagrams.** Clearer, more detailed section diagrams in the
+   Assemblies window.
+8. **Custom windows and internal partitions.** Windows placed and sized by façade
+   rather than only a window-to-wall ratio; internal walls and their carbon.
+9. **Adaptive reuse features.** Model existing buildings, the parts kept and the
+   parts added, and count the carbon saved by keeping structure and envelope.
+10. **Comparative analysis.** Save design options and compare their areas, embodied
+    carbon, thermal demand and life cycle carbon side by side.
+
 ## Licence
 
 The Chili3D kernel files in `vendor/chili3d/` are **AGPL-3.0**. Their licence
