@@ -166,6 +166,9 @@ table.metrics.grid td:first-child { text-align: left; }
 /* ---------- carbon factor dialog ---------- */
 button.primary { background: var(--accent); border-color: var(--accent); color: #fff; }
 button.primary:hover { background: #1a5fd0; border-color: #1a5fd0; }
+button.danger { color: #b42318; }
+button.danger:hover { border-color: #f1aeb5; background: #fef3f2; }
+.site-form { margin-bottom: 8px; padding-bottom: 6px; border-bottom: 1px solid var(--line); }
 
 .carbon-dialog {
     width: min(1120px, 94vw);
@@ -375,7 +378,8 @@ button.link:hover { text-decoration: underline; background: none; }
 .panel.left:not([data-tab="massing"]) .for-massing,
 .panel.left:not([data-tab="constructions"]) .for-constructions { display: none; }
 .panel.right { padding-top: 0; }
-.panel.right:not([data-tab="summary"]) .for-summary,
+.panel.right:not([data-tab="area"]) .for-area,
+.panel.right:not([data-tab="embodied"]) .for-embodied,
 .panel.right:not([data-tab="thermal"]) .for-thermal { display: none; }
 
 /* Right panel, Thermal tab: heating and cooling in the climate chart's colours */

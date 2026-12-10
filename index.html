@@ -18,7 +18,7 @@
     <header class="topbar">
         <div class="brand"><span class="logo">▦</span> Rapid Carbon Calculator <small>on the Chili3D kernel</small></div>
         <nav class="actions">
-            <button id="btn-new" title="Start a new project">New</button>
+            <button id="btn-reset" class="danger" title="Reset: discard this project and start again from scratch">Reset</button>
             <button id="btn-open" title="Open a project .json">Open…</button>
             <button id="btn-save" title="Save the project as .json">Save</button>
             <span class="sep"></span>
@@ -34,14 +34,14 @@
 
     <aside id="left-panel" class="panel left" data-tab="massing">
         <nav class="tabs" role="tablist" aria-label="Left panel">
-            <button role="tab" data-tab="site" title="Location, climate, north and site size">Site</button>
+            <button role="tab" data-tab="site" title="North, site size, location and climate">Site</button>
             <button role="tab" data-tab="massing" title="Footprint, storeys, roof and podium of the selected building">Massing</button>
             <button role="tab" data-tab="constructions" title="Walls, windows, roof and floors of the selected building, and their embodied carbon">Constructions</button>
         </nav>
         <section class="for-site">
+            <div id="site-form" class="form site-form"></div>
             <div id="site-location"></div>
             <div id="site-climate"></div>
-            <div id="site-form" class="form"></div>
         </section>
         <section class="for-buildings">
             <div class="section-head">
@@ -70,32 +70,43 @@
         <div id="legend" class="overlay bottom-left legend"></div>
     </main>
 
-    <aside id="right-panel" class="panel right" data-tab="summary">
+    <aside id="right-panel" class="panel right" data-tab="area">
         <nav class="tabs" role="tablist" aria-label="Right panel">
-            <button role="tab" data-tab="summary" title="Areas, ratios, embodied carbon and façades">Summary</button>
+            <button role="tab" data-tab="area" title="Floor areas, ratios, heights and façades">Area</button>
+            <button role="tab" data-tab="embodied" title="Embodied carbon (A1–A3) of the site, each building and each element">Embodied</button>
             <button role="tab" data-tab="thermal" title="Heating and cooling demand by the degree-day method">Thermal</button>
         </nav>
-        <div class="for-summary">
-        <section data-fold="summary">
-            <h2>Site summary</h2>
-            <div id="kpis" class="kpis"></div>
-        </section>
-        <section data-fold="carbon">
-            <h2>Embodied carbon (A1–A3)</h2>
-            <div id="carbon"></div>
-        </section>
-        <section data-fold="uses">
-            <h2>GFA by use</h2>
-            <div id="use-bars"></div>
-        </section>
-        <section data-fold="building">
-            <h2>Selected building</h2>
-            <div id="building-metrics"></div>
-        </section>
-        <section data-fold="orientation">
-            <h2>Façade by orientation</h2>
-            <div id="orientation"></div>
-        </section>
+        <div class="for-area">
+            <section data-fold="summary">
+                <h2>Site summary</h2>
+                <div id="kpis" class="kpis"></div>
+            </section>
+            <section data-fold="uses">
+                <h2>GFA by use</h2>
+                <div id="use-bars"></div>
+            </section>
+            <section data-fold="building">
+                <h2>Selected building</h2>
+                <div id="building-metrics"></div>
+            </section>
+            <section data-fold="orientation">
+                <h2>Façade by orientation</h2>
+                <div id="orientation"></div>
+            </section>
+        </div>
+        <div class="for-embodied">
+            <section data-fold="carbon">
+                <h2>Embodied carbon (A1–A3)</h2>
+                <div id="carbon"></div>
+            </section>
+            <section data-fold="carbon-buildings">
+                <h2>By building</h2>
+                <div id="carbon-buildings"></div>
+            </section>
+            <section data-fold="carbon-elements">
+                <h2>Selected building by element</h2>
+                <div id="carbon-elements"></div>
+            </section>
         </div>
         <div class="for-thermal">
             <section data-fold="thermal">

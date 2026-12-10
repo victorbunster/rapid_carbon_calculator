@@ -79,12 +79,18 @@ function persist() {
 // ---------- panel layout: left tabs, folding groups ----------
 
 const UI_KEY = "rcc.ui.v1";
+const RIGHT_TABS = ["area", "embodied", "thermal"];
+const defaultUi = () => ({ tab: "massing", rightTab: "area", folds: {} });
 const ui = (() => {
+    let u;
     try {
-        return { tab: "massing", rightTab: "summary", folds: {}, ...JSON.parse(localStorage.getItem(UI_KEY)) };
+        u = { ...defaultUi(), ...JSON.parse(localStorage.getItem(UI_KEY)) };
     } catch {
-        return { tab: "massing", rightTab: "summary", folds: {} };
+        u = defaultUi();
     }
+    // The right panel's Summary tab became Area and Embodied.
+    if (!RIGHT_TABS.includes(u.rightTab)) u.rightTab = "area";
+    return u;
 })();
 const saveUi = () => localStorage.setItem(UI_KEY, JSON.stringify(ui));
 
@@ -675,11 +681,15 @@ function renderMetrics() {
     renderThermal();
 }
 
-/** Site total and, for the selected building, carbon per element; else per building. */
+/** Embodied tab: the site total, carbon per building, and the selected building's carbon per element. */
 function renderCarbon() {
     const box = $("carbon");
+    const byBuilding = $("carbon-buildings");
+    const byElement = $("carbon-elements");
     if (!carbon.calc) {
         box.innerHTML = `<p class="empty">${esc(carbon.error ?? "Loading assemblies…")}</p>`;
+        byBuilding.replaceChildren();
+        byElement.replaceChildren();
         return;
     }
     const all = state.project.buildings.map((b) => ({ b, c: carbonOf(b) })).filter((x) => x.c);
@@ -691,10 +701,24 @@ function renderCarbon() {
         <div class="kpi"><div class="v">${tonnes(kg)}${plus(siteComplete)}</div><div class="l">tCO2e, all buildings</div></div>
         <div class="kpi"><div class="v">${fmt(gfa ? kg / gfa : 0)}${plus(siteComplete)}</div><div class="l">kgCO2e/m² GFA</div></div></div>`;
 
+    if (!siteComplete) html += `<p class="note"><span class="as-plus">+</span> incomplete: choose an assembly for every element on the <a href="#" data-tab-link="constructions">Constructions</a> tab.</p>`;
+    box.innerHTML = html;
+
+    if (all.length) {
+        const max = Math.max(...all.map((x) => x.c.kg), 1);
+        byBuilding.innerHTML = all
+            .sort((a, b) => b.c.kg - a.c.kg)
+            .map(
+                ({ b, c }) => `<div class="bar-row"><div class="top"><span>${esc(b.name)}</span><span>${tonnes(c.kg)} t${plus(c.complete)} · ${fmt(c.perGfa)} kg/m²</span></div>
+                <div class="bar"><div style="width:${(c.kg / max) * 100}%;background:var(--accent)"></div></div></div>`,
+            )
+            .join("");
+    } else byBuilding.innerHTML = `<p class="empty">No buildings yet.</p>`;
+
     const sel = selected();
     const c = sel && carbonOf(sel);
     if (c) {
-        html += `<table class="metrics grid carbon-table"><tr><th>${esc(sel.name)}</th><th>m²</th><th>kg/m²</th><th>t</th></tr>${c.rows
+        byElement.innerHTML = `<table class="metrics grid carbon-table"><tr><th>${esc(sel.name)}</th><th>m²</th><th>kg/m²</th><th>t</th></tr>${c.rows
             .filter((r) => r.slot.part !== "podium" || hasPodium(sel))
             .map((r) => {
                 const notSet = r.kg == null && r.area >= 0.01;
@@ -705,18 +729,7 @@ function renderCarbon() {
             .join("")}
             <tr class="total"><td>Total</td><td></td><td>${fmt(c.perGfa)}</td><td>${tonnes(c.kg)}${plus(c.complete)}</td></tr></table>
             <p class="note">kg/m² of each element's own area; the total row is per m² GFA.</p>`;
-    } else if (all.length) {
-        const max = Math.max(...all.map((x) => x.c.kg), 1);
-        html += all
-            .sort((a, b) => b.c.kg - a.c.kg)
-            .map(
-                ({ b, c }) => `<div class="bar-row"><div class="top"><span>${esc(b.name)}</span><span>${tonnes(c.kg)} t${plus(c.complete)}</span></div>
-                <div class="bar"><div style="width:${(c.kg / max) * 100}%;background:var(--accent)"></div></div></div>`,
-            )
-            .join("");
-    }
-    if (!siteComplete) html += `<p class="note"><span class="as-plus">+</span> incomplete: choose an assembly for every element on the <a href="#" data-tab-link="constructions">Constructions</a> tab.</p>`;
-    box.innerHTML = html;
+    } else byElement.innerHTML = `<p class="empty">Select a building in the list or click one in the view.</p>`;
     box.querySelector("[data-tab-link]")?.addEventListener("click", (e) => {
         e.preventDefault();
         setTab("constructions");
@@ -962,15 +975,12 @@ function bindActions() {
         select(null);
         setStatus(`Deleted ${b.name}`);
     };
-    $("btn-new").onclick = () => {
-        if (!confirm("Start a new project? Unsaved changes in this browser will be replaced.")) return;
-        state.project = normalise(defaultProject());
-        persist();
-        renderThermalInputs();
-        renderSiteForm();
-        rebuildAll();
-        select(null);
-        viewer.fit();
+    $("btn-reset").onclick = () => {
+        if (!confirm("Reset the project and start from scratch?\n\nThe buildings, site, climate and thermal settings in this browser are replaced by the defaults, and the panels return to their first tabs. Save first to keep this project. Your own carbon factors and assemblies are kept.")) return;
+        // The default project and panel layout, then a reload, so nothing of the old project stays in the page.
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(normalise(defaultProject())));
+        localStorage.setItem(UI_KEY, JSON.stringify(defaultUi()));
+        location.reload();
     };
     $("btn-save").onclick = () => download("rapid-carbon-project.json", JSON.stringify(state.project, null, 2), "application/json");
     $("btn-open").onclick = () => $("file-open").click();

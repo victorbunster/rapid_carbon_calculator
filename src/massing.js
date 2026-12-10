@@ -69,7 +69,7 @@ export const SITE_PARAMS = [
     // Bearing of true north, clockwise from the model's +Y axis (0 = +Y is north).
     { key: "north", label: "North", unit: "°", min: -180, max: 180, step: 1 },
     { key: "width", label: "Site width", unit: "m", min: 10, max: 400, step: 1 },
-    { key: "depth", label: "Site depth", unit: "m", min: 10, max: 400, step: 1 },
+    { key: "depth", label: "Site length", unit: "m", min: 10, max: 400, step: 1 },
 ];
 
 export const DEFAULT_SITE = { name: "", latitude: 45, longitude: 0, elevation: null, place: null, north: 0, width: 60, depth: 40 };
