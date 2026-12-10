@@ -70,7 +70,12 @@
         <div id="legend" class="overlay bottom-left legend"></div>
     </main>
 
-    <aside class="panel right">
+    <aside id="right-panel" class="panel right" data-tab="summary">
+        <nav class="tabs" role="tablist" aria-label="Right panel">
+            <button role="tab" data-tab="summary" title="Areas, ratios, embodied carbon and façades">Summary</button>
+            <button role="tab" data-tab="thermal" title="Heating and cooling demand by the degree-day method">Thermal</button>
+        </nav>
+        <div class="for-summary">
         <section data-fold="summary">
             <h2>Site summary</h2>
             <div id="kpis" class="kpis"></div>
@@ -91,6 +96,26 @@
             <h2>Façade by orientation</h2>
             <div id="orientation"></div>
         </section>
+        </div>
+        <div class="for-thermal">
+            <section data-fold="thermal">
+                <h2>Thermal demand</h2>
+                <div id="thermal-inputs" class="thermal-inputs"></div>
+                <div id="thermal"></div>
+            </section>
+            <section data-fold="heatloss">
+                <h2>Heat loss coefficient</h2>
+                <div id="thermal-loss"></div>
+            </section>
+            <section data-fold="thermal-monthly">
+                <h2>Monthly demand</h2>
+                <div id="thermal-monthly"></div>
+            </section>
+            <section data-fold="thermal-method">
+                <h2>Method</h2>
+                <div id="thermal-method"></div>
+            </section>
+        </div>
     </aside>
 
     <dialog id="carbon-dialog" class="carbon-dialog" aria-labelledby="cf-heading">

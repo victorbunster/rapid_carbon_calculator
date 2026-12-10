@@ -24,6 +24,7 @@ import { createLocationPicker } from "./location/locationPicker.js";
 import { createAutoLocationService } from "./location/autoService.js";
 import { createClimatePanel } from "./climate/climatePanel.js";
 import { createOpenMeteoClimateService } from "./climate/openMeteo.js";
+import { ACH_PRESETS, buildingHeatLoss, DEFAULT_THERMAL, demand, GROUND_FACTOR, NET_VOLUME_FACTOR } from "./thermal.js";
 
 const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
@@ -64,11 +65,11 @@ function loadProject() {
         const p = JSON.parse(localStorage.getItem(STORAGE_KEY));
         if (p?.site && Array.isArray(p.buildings)) return normalise(p);
     } catch {}
-    return defaultProject();
+    return normalise(defaultProject());
 }
 
 function normalise(p) {
-    return { version: 1, site: { ...DEFAULT_SITE, ...p.site }, buildings: p.buildings.map((b) => newBuilding(b)) };
+    return { version: 1, site: { ...DEFAULT_SITE, ...p.site }, thermal: { ...DEFAULT_THERMAL, ...p.thermal }, buildings: p.buildings.map((b) => newBuilding(b)) };
 }
 
 function persist() {
@@ -80,9 +81,9 @@ function persist() {
 const UI_KEY = "rcc.ui.v1";
 const ui = (() => {
     try {
-        return { tab: "massing", folds: {}, ...JSON.parse(localStorage.getItem(UI_KEY)) };
+        return { tab: "massing", rightTab: "summary", folds: {}, ...JSON.parse(localStorage.getItem(UI_KEY)) };
     } catch {
-        return { tab: "massing", folds: {} };
+        return { tab: "massing", rightTab: "summary", folds: {} };
     }
 })();
 const saveUi = () => localStorage.setItem(UI_KEY, JSON.stringify(ui));
@@ -91,6 +92,13 @@ function setTab(tab) {
     ui.tab = tab;
     $("left-panel").dataset.tab = tab;
     for (const btn of document.querySelectorAll("#left-panel .tabs button")) btn.setAttribute("aria-selected", btn.dataset.tab === tab);
+    saveUi();
+}
+
+function setRightTab(tab) {
+    ui.rightTab = tab;
+    $("right-panel").dataset.tab = tab;
+    for (const btn of document.querySelectorAll("#right-panel .tabs button")) btn.setAttribute("aria-selected", btn.dataset.tab === tab);
     saveUi();
 }
 
@@ -112,6 +120,8 @@ function foldGroup(title, openByDefault = true) {
 function bindLayout() {
     for (const btn of document.querySelectorAll("#left-panel .tabs button")) btn.onclick = () => setTab(btn.dataset.tab);
     setTab(ui.tab);
+    for (const btn of document.querySelectorAll("#right-panel .tabs button")) btn.onclick = () => setRightTab(btn.dataset.tab);
+    setRightTab(ui.rightTab);
     // Right-panel sections fold by clicking their heading.
     for (const sec of document.querySelectorAll(".panel section[data-fold]")) {
         const key = `section:${sec.dataset.fold}`;
@@ -325,6 +335,7 @@ function renderSiteClimate() {
                 state.project.site.climate = record;
                 persist();
                 window.dispatchEvent(new CustomEvent("siteclimatechange", { detail: record.summary }));
+                renderThermal();
             },
         });
     }
@@ -661,6 +672,7 @@ function renderMetrics() {
 
     renderOrientation(m);
     renderCarbon();
+    renderThermal();
 }
 
 /** Site total and, for the selected building, carbon per element; else per building. */
@@ -709,6 +721,180 @@ function renderCarbon() {
         e.preventDefault();
         setTab("constructions");
     });
+}
+
+// ---------- UI: thermal demand (right panel, Thermal tab) ----------
+
+const heatLossOf = (b) => {
+    const m = state.built.get(b.id)?.result.metrics;
+    return m ? buildingHeatLoss(b, m, carbon.calc, state.project.thermal) : null;
+};
+
+/** kWh as [number, unit]: kWh below 1 MWh, else MWh. */
+function energy(kWh) {
+    if (kWh < 1000) return [fmt(kWh), "kWh"];
+    const mwh = kWh / 1000;
+    return [fmt(mwh, mwh < 100 ? 1 : 0), "MWh"];
+}
+const energyText = (kWh) => energy(kWh).join(" ");
+
+/** The site's climate summary, or null when there is none yet or it belongs to an earlier location. */
+function siteClimate() {
+    const site = state.project.site;
+    const s = site.climate?.summary;
+    if (!s?.hdd || !s?.cdd) return null;
+    const near = (a, b) => a != null && b != null && Math.abs(a - b) < 1e-4;
+    return near(s.query?.latitude, site.latitude) && near(s.query?.longitude, site.longitude) ? s : null;
+}
+
+/** The air change rate control and the method notes: built once, kept while the metrics redraw. */
+function renderThermalInputs() {
+    const box = $("thermal-inputs");
+    const t = state.project.thermal;
+    box.innerHTML = `<label for="th-ach">Air change rate, n (1/h): infiltration + ventilation</label>
+        <div class="ach-line">
+            <select id="th-ach-preset" aria-label="Air change rate preset">
+                ${ACH_PRESETS.map((p) => `<option value="${p.ach}">${esc(p.label)}</option>`).join("")}
+                <option value="">Custom</option>
+            </select>
+            <input id="th-ach" type="number" min="0" max="10" step="0.05" title="Air changes per hour" />
+        </div>`;
+    const sel = $("th-ach-preset");
+    const num = $("th-ach");
+    const show = () => {
+        num.value = t.ach;
+        sel.value = ACH_PRESETS.some((p) => p.ach === t.ach) ? String(t.ach) : "";
+    };
+    const set = (v) => {
+        t.ach = Math.min(10, Math.max(0, Number(v) || 0));
+        show();
+        persist();
+        renderThermal();
+    };
+    sel.onchange = () => sel.value && set(sel.value);
+    num.onchange = () => set(num.value);
+    show();
+
+    $("thermal-method").innerHTML = `<ul class="th-method">
+        <li><b>Q = 24 × DD × H / 1000</b> kWh/yr, with HDD for heating and CDD for cooling (Site tab, Climate).</li>
+        <li><b>H = Σ U·A·f + 0.33 × n × V</b> W/K: fabric plus ventilation; 0.33 Wh/m³K is the heat capacity of air.</li>
+        <li>A: walls, windows and roof from the massing; the ground floor counts once (its footprint). Upper and podium floors are internal.</li>
+        <li>U: from each element's assembly (Constructions tab).</li>
+        <li>f = ${GROUND_FACTOR} for the ground floor (warmer ground, soil not in its U-value), else 1.</li>
+        <li>V = ${NET_VOLUME_FACTOR} × the built volume: the internal air volume.</li>
+        <li>Not included: internal and solar gains (heating is overstated and cooling understated, much so for offices), thermal bridges, HVAC efficiency.</li>
+    </ul>`;
+}
+
+function renderThermal() {
+    const climate = siteClimate();
+    const all = state.project.buildings.map((b) => ({ b, h: heatLossOf(b) })).filter((x) => x.h);
+    const H = all.reduce((s, x) => s + x.h.H, 0);
+    const gfa = all.reduce((s, x) => s + x.h.gfa, 0);
+    const complete = all.every((x) => x.h.complete);
+    const plus = (ok) => (ok ? "" : `<span class="as-plus">+</span>`);
+    const siteTab = (text) => `<a href="#" data-tab-link="site">${text}</a>`;
+    const constructionsTab = `<a href="#" data-tab-link="constructions">Constructions</a>`;
+
+    let head;
+    if (climate) {
+        const { hdd, cdd, period } = climate;
+        head = `<p class="th-climate"><b>HDD${fmt(hdd.base, 1)} ${fmt(hdd.annual)}</b> · <b>CDD${fmt(cdd.base, 1)} ${fmt(cdd.annual)}</b> K·day/yr · ${period.start}–${period.end} · ${siteTab("change")}</p>`;
+    } else {
+        const site = state.project.site;
+        head = `<p class="th-climate">${site.name || site.place ? "Waiting for the site's climate data" : "Set the site's location"} on the ${siteTab("Site")} tab to get its degree days.</p>`;
+    }
+    const d = demand(H, climate);
+    const kpi = (cls, v, unit, label, title = "") =>
+        `<div class="kpi ${cls}" title="${esc(title)}"><div class="v">${v}${unit ? ` <span class="u">${unit}</span>` : ""}</div><div class="l">${label}</div></div>`;
+    const dash = "–";
+    const [hv, hu] = d ? energy(d.heating) : [dash, ""];
+    const [cv, cu] = d ? energy(d.cooling) : [dash, ""];
+    $("thermal").innerHTML =
+        head +
+        `<div class="kpis">
+            ${kpi("th-heat", hv + plus(complete), hu ? `${hu}/yr` : "", "Heating demand, all buildings", "24 × HDD × H / 1000")}
+            ${kpi("th-heat", d && gfa ? fmt(d.heating / gfa) + plus(complete) : dash, "", "kWh/m² GFA·yr, heating")}
+            ${kpi("th-cool", cv + plus(complete), cu ? `${cu}/yr` : "", "Cooling demand, all buildings", "24 × CDD × H / 1000, with no internal or solar gains")}
+            ${kpi("th-cool", d && gfa ? fmt(d.cooling / gfa) + plus(complete) : dash, "", "kWh/m² GFA·yr, cooling")}
+            ${kpi("", fmt(H) + plus(complete), "W/K", "Heat loss coefficient H", "Fabric Σ U·A·f plus ventilation 0.33·n·V")}
+            ${kpi("", gfa ? fmt(H / gfa, 2) + plus(complete) : dash, "W/m²K", "H per m² GFA")}
+        </div>` +
+        (complete ? "" : `<p class="note"><span class="as-plus">+</span> incomplete: an envelope element has no U-value. Choose its assembly on the ${constructionsTab} tab.</p>`);
+
+    // Heat loss and monthly demand: the selected building, else all buildings.
+    const sel = selected();
+    const one = sel && all.find((x) => x.b === sel);
+    let loss;
+    if (one) {
+        const h = one.h;
+        const bd = demand(h.H, climate);
+        loss = `<table class="metrics grid thermal-table"><tr><th>${esc(sel.name)}</th><th>m²</th><th>U</th><th>W/K</th></tr>${h.rows
+            .map((r) => {
+                const label = r.f === 1 ? esc(r.slot.label) : `${esc(r.slot.label)} ×${r.f}`;
+                const tip = r.assembly?.name ?? (r.missing ? "Assembly not found" : r.id ? "No U-value for this assembly" : "No assembly chosen");
+                return `<tr${r.H == null ? ` class="unset"` : ""} title="${esc(tip)}"><td>${label}</td><td>${fmt(r.area)}</td><td>${r.U == null ? "–" : fmt(r.U, 2)}</td><td>${r.H == null ? "–" : fmt(r.H)}</td></tr>`;
+            })
+            .join("")}
+            <tr class="sub"><td>Fabric</td><td></td><td></td><td>${fmt(h.Ht)}${plus(h.complete)}</td></tr>
+            <tr title="0.33 × n × V, V = ${NET_VOLUME_FACTOR} × built volume"><td>Ventilation</td><td>${fmt(h.airVolume)} m³</td><td>n ${fmt(h.ach, 2)}</td><td>${fmt(h.Hv)}</td></tr>
+            <tr class="total"><td>Total H</td><td></td><td></td><td>${fmt(h.H)}${plus(h.complete)}</td></tr></table>
+            <p class="note">${bd ? `Heating ${energyText(bd.heating)}/yr (${fmt(h.gfa ? bd.heating / h.gfa : 0)} kWh/m²) · cooling ${energyText(bd.cooling)}/yr (${fmt(h.gfa ? bd.cooling / h.gfa : 0)} kWh/m²). ` : ""}U in W/m²K; ×${GROUND_FACTOR}: ground temperature factor.</p>`;
+    } else if (all.length) {
+        loss = `<table class="metrics grid thermal-table"><tr><th>Building</th><th>W/K</th><th>Heat</th><th>Cool</th></tr>${all
+            .sort((a, b) => b.h.H - a.h.H)
+            .map(({ b, h }) => {
+                const bd = demand(h.H, climate);
+                return `<tr><td>${esc(b.name)}</td><td>${fmt(h.H)}${plus(h.complete)}</td><td>${bd ? energyText(bd.heating) : "–"}</td><td>${bd ? energyText(bd.cooling) : "–"}</td></tr>`;
+            })
+            .join("")}</table><p class="note">Per year. Select a building for its elements.</p>`;
+    } else loss = `<p class="empty">No buildings yet.</p>`;
+    $("thermal-loss").innerHTML = loss;
+
+    const md = one ? demand(one.h.H, climate) : d;
+    $("thermal-monthly").innerHTML = md ? monthlyChart(md) + `<p class="note">${one ? esc(sel.name) : "All buildings"} · degree days of each month × H</p>` : `<p class="empty">Needs the site's climate.</p>`;
+
+    for (const a of document.querySelectorAll(".for-thermal [data-tab-link]")) {
+        a.onclick = (e) => {
+            e.preventDefault();
+            setTab(a.dataset.tabLink);
+        };
+    }
+}
+
+const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
+
+/** Paired heating / cooling bars per month, kWh or MWh. */
+function monthlyChart(d) {
+    const W = 252, Hh = 120, left = 30, bottom = 16, top = 6;
+    const max = Math.max(1, ...d.heatingMonthly, ...d.coolingMonthly);
+    const mwh = max >= 1000;
+    const k = mwh ? 1000 : 1;
+    const step = niceStep(max / k / 3);
+    const ticks = [];
+    for (let v = 0; v <= max / k + 1e-9; v += step) ticks.push(v);
+    const scaleMax = Math.max(max / k, ticks.at(-1));
+    const y = (v) => top + (Hh - top - bottom) * (1 - v / scaleMax);
+    const cw = (W - left) / 12;
+    const bw = Math.max(2, cw / 2 - 2);
+    let svg = `<svg class="th-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Monthly heating and cooling demand">`;
+    for (const t of ticks) svg += `<line class="axis" x1="${left}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${left - 4}" y="${y(t) + 3}" text-anchor="end">${fmt(t, step < 1 ? 1 : 0)}</text>`;
+    for (let i = 0; i < 12; i++) {
+        const x = left + i * cw + cw / 2;
+        const h = d.heatingMonthly[i] / k;
+        const c = d.coolingMonthly[i] / k;
+        svg += `<rect fill="var(--th-heat)" x="${x - bw - 1}" y="${y(h)}" width="${bw}" height="${y(0) - y(h)}"><title>Heating ${energyText(d.heatingMonthly[i])}</title></rect>`;
+        svg += `<rect fill="var(--th-cool)" x="${x + 1}" y="${y(c)}" width="${bw}" height="${y(0) - y(c)}"><title>Cooling ${energyText(d.coolingMonthly[i])}</title></rect>`;
+        svg += `<text x="${x}" y="${Hh - 4}" text-anchor="middle">${MONTH_LETTERS[i]}</text>`;
+    }
+    svg += `</svg>`;
+    return svg + `<div class="th-legend"><span><i style="background:var(--th-heat)"></i>Heating</span><span><i style="background:var(--th-cool)"></i>Cooling</span><span>${mwh ? "MWh" : "kWh"} per month</span></div>`;
+}
+
+/** 1, 2 or 5 × a power of ten, at least `raw`. */
+function niceStep(raw) {
+    const p = 10 ** Math.floor(Math.log10(Math.max(raw, 1e-9)));
+    return [1, 2, 5, 10].map((m) => m * p).find((s) => s >= raw);
 }
 
 /** Façade and window area per orientation, for the selected building or else the whole site. */
@@ -778,8 +964,9 @@ function bindActions() {
     };
     $("btn-new").onclick = () => {
         if (!confirm("Start a new project? Unsaved changes in this browser will be replaced.")) return;
-        state.project = defaultProject();
+        state.project = normalise(defaultProject());
         persist();
+        renderThermalInputs();
         renderSiteForm();
         rebuildAll();
         select(null);
@@ -794,6 +981,7 @@ function bindActions() {
         try {
             state.project = normalise(JSON.parse(await file.text()));
             persist();
+            renderThermalInputs();
             renderSiteForm();
             rebuildAll();
             select(null);
@@ -847,7 +1035,8 @@ function freeSpot(b) {
 function metricsCsv() {
     const uses = Object.keys(USES);
     const north = state.project.site.north ?? 0;
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete"];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete"];
+    const climate = siteClimate();
     const rows = state.project.buildings.map((b) => {
         const m = state.built.get(b.id)?.result.metrics;
         if (!m) return [b.name, b.footprint];
@@ -855,7 +1044,10 @@ function metricsCsv() {
         const o = byOrientation(m.facadeElements, north);
         const c = carbonOf(b);
         const carbonCols = c ? [...c.rows.map((x) => (x.kg == null ? "" : r(x.kg))), r(c.kg), r(c.perGfa), c.complete] : SLOTS.map(() => "").concat(["", "", ""]);
-        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols];
+        const h = heatLossOf(b);
+        const td = demand(h.H, climate);
+        const thermalCols = [h.ach, r(h.Ht), r(h.Hv), r(h.H), td ? r(td.heating) : "", td ? r(td.cooling) : "", h.complete];
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
@@ -869,6 +1061,7 @@ async function main() {
     initFactorPanel({ setStatus });
     initAssemblyPanel({ setStatus });
     renderLegend();
+    renderThermalInputs();
     renderSiteForm();
     renderBuildingForm();
     renderConstructions();

@@ -374,6 +374,33 @@ button.link:hover { text-decoration: underline; background: none; }
 .panel.left[data-tab="site"] .for-buildings,
 .panel.left:not([data-tab="massing"]) .for-massing,
 .panel.left:not([data-tab="constructions"]) .for-constructions { display: none; }
+.panel.right { padding-top: 0; }
+.panel.right:not([data-tab="summary"]) .for-summary,
+.panel.right:not([data-tab="thermal"]) .for-thermal { display: none; }
+
+/* Right panel, Thermal tab: heating and cooling in the climate chart's colours */
+.for-thermal { --th-heat: #257de0; --th-cool: #f47230; }
+.thermal-inputs { margin-bottom: 10px; }
+.thermal-inputs label { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
+.thermal-inputs .ach-line { display: flex; gap: 6px; }
+.thermal-inputs select { flex: 1; min-width: 0; }
+.thermal-inputs input[type="number"] { width: 64px; }
+.th-climate { color: var(--muted); font-size: 11px; margin: 0 0 8px; }
+.th-climate b { color: var(--text); font-weight: 600; }
+.kpi .v .u { font-size: 11px; font-weight: 500; color: var(--muted); }
+.kpi.th-heat .v { color: var(--th-heat); }
+.kpi.th-cool .v { color: var(--th-cool); }
+table.thermal-table td:nth-child(3), table.thermal-table td:nth-child(4) { text-align: right; }
+table.thermal-table tr.unset td { color: var(--warn); }
+table.thermal-table tr.sub td { border-top: 1px solid var(--line); }
+table.metrics tr.total td { font-weight: 600; color: var(--text); }
+.th-chart { display: block; width: 100%; height: auto; font-size: 9px; }
+.th-chart text { fill: var(--muted); }
+.th-chart .axis { stroke: var(--line); }
+.th-legend { display: flex; gap: 12px; color: var(--muted); font-size: 11px; margin-top: 4px; }
+.th-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
+.th-method { margin: 0; padding-left: 16px; color: var(--muted); font-size: 11px; }
+.th-method li { margin: 3px 0; }
 
 details.group { margin: 2px 0 6px; }
 details.group > summary {
