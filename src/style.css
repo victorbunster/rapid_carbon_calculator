@@ -467,3 +467,75 @@ table.carbon-table tr.total td { font-weight: 650; color: var(--text); border-bo
 .loc-coords { display: grid; grid-template-columns: 1fr 1fr 0.8fr; gap: 6px; }
 .loc-coords label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 11px; }
 .loc-coords input { padding: 3px 5px; font-variant-numeric: tabular-nums; }
+
+/* ---------- climate (src/climate/climatePanel.js) ---------- */
+
+.climate {
+    position: relative;
+    --cl-hdd: #257de0; /* categorical slot 1: heating */
+    --cl-cdd: #f47230; /* categorical slot 2: cooling */
+    --cl-temp: #4b5563;
+}
+.cl-controls { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 8px; }
+.cl-controls label { display: flex; flex-direction: column; gap: 2px; color: var(--muted); font-size: 11px; }
+.cl-controls .cl-period { grid-column: 1 / -1; }
+.cl-controls select, .cl-controls input {
+    font: inherit;
+    font-size: 12px;
+    padding: 3px 5px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: #fff;
+    color: var(--text);
+    font-variant-numeric: tabular-nums;
+}
+.cl-body .warning button { margin-left: 6px; }
+.cl-loading::before { content: ""; display: inline-block; width: 9px; height: 9px; margin-right: 6px; border: 2px solid var(--line); border-top-color: var(--accent); border-radius: 50%; animation: cl-spin 0.8s linear infinite; vertical-align: -1px; }
+@keyframes cl-spin { to { transform: rotate(360deg); } }
+.cl-kpis .kpi .l { line-height: 1.3; }
+.cl-range { white-space: nowrap; }
+.cl-legend { display: flex; flex-wrap: wrap; gap: 4px 12px; color: var(--muted); font-size: 11px; margin: -2px 0 2px; }
+.cl-legend span { display: inline-flex; align-items: center; gap: 5px; }
+.cl-sw { display: inline-block; width: 10px; height: 10px; border-radius: 2px; }
+.cl-sw.cl-hdd { background: var(--cl-hdd); }
+.cl-sw.cl-cdd { background: var(--cl-cdd); }
+.cl-sw.cl-line-sw { height: 2px; border-radius: 1px; background: var(--cl-temp); }
+.cl-sw.cl-band-sw { background: color-mix(in srgb, var(--cl-temp) 16%, #fff); }
+.cl-chart { display: block; width: 100%; height: auto; overflow: visible; }
+.cl-chart text { font-size: 9px; font-variant-numeric: tabular-nums; }
+.cl-ax { fill: var(--muted); }
+.cl-grid { stroke: #eef0f3; stroke-width: 1; }
+.cl-grid.cl-zero, .cl-base { stroke: #c9ced6; stroke-width: 1; }
+.cl-hdd { fill: var(--cl-hdd); }
+.cl-cdd { fill: var(--cl-cdd); }
+.cl-band { fill: color-mix(in srgb, var(--cl-temp) 16%, #fff); }
+.cl-line { fill: none; stroke: var(--cl-temp); stroke-width: 2; stroke-linejoin: round; }
+.cl-dot { fill: var(--cl-temp); stroke: #fff; stroke-width: 1.5; }
+.cl-ref { stroke: var(--muted); stroke-width: 1; stroke-dasharray: 3 3; }
+.cl-baselbl { font-size: 8.5px; paint-order: stroke; stroke: #fff; stroke-width: 3px; stroke-linejoin: round; }
+.cl-hit { fill: transparent; }
+.cl-hit.on { fill: rgba(16, 24, 40, 0.05); }
+.cl-tip {
+    position: absolute;
+    z-index: 30;
+    width: 164px;
+    padding: 6px 8px;
+    background: var(--panel);
+    border: 1px solid var(--line);
+    border-radius: 6px;
+    box-shadow: 0 6px 18px rgba(16, 24, 40, 0.12);
+    font-size: 11px;
+    line-height: 1.45;
+    pointer-events: none;
+    font-variant-numeric: tabular-nums;
+}
+table.cl-stats { margin-top: 10px; }
+table.cl-stats td:last-child { white-space: nowrap; }
+details.cl-more { margin-top: 8px; }
+details.cl-more > summary { cursor: pointer; color: var(--accent); font-size: 12px; }
+table.cl-table { font-size: 11px; margin-top: 4px; }
+table.cl-table th, table.cl-table td { padding: 2px 3px; }
+table.cl-table td, table.cl-table td:first-child { text-align: right; color: var(--text); }
+table.cl-table tbody th { text-align: left; color: var(--muted); font-weight: 400; }
+table.cl-table tr.total td, table.cl-table tr.total th { font-weight: 650; color: var(--text); border-top: 1px solid var(--line); }
+.cl-warn { color: var(--warn); }

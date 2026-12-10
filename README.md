@@ -23,7 +23,13 @@ with no account, no install and no external services.
 - **Site location.** Search about 172,000 cities, towns and suburbs worldwide
   (GeoNames), or click a map (MapLibre over Natural Earth). Search and map are
   self-hosted: no geocoding API or tile service. The site records the place's
-  coordinates, elevation, region and country, ready for a climate-data module.
+  coordinates, elevation, region and country.
+- **Site climate.** Once the location is set, the Site tab shows its climate from the
+  [Open-Meteo](https://open-meteo.com/) historical weather API (ERA5-Land and ERA5
+  reanalysis, free plan, no key): heating and cooling degree days (HDD, CDD) with
+  adjustable base temperatures, monthly temperatures, design temperatures, rain, solar
+  radiation, humidity, wind and the Köppen–Geiger class. The result is saved with the
+  project for the thermal-demand estimate.
 - **Sun and orientation.** Set the site location and true north. The shadows
   show the noon sun at the equinox.
 - **Embodied carbon factors.** All 122 factors of the NABERS National material
@@ -171,25 +177,60 @@ other parts of the app can reuse them:
 | `src/location/autoService.js` | `createAutoLocationService()`: the server's search when it runs, else the static one; what the app uses |
 | `src/location/locationMap.js` | `createLocationMap(element, { onPick })` → `setLocation(location)`, `destroy()`: MapLibre over the Natural Earth layers |
 | `src/location/locationPicker.js` | `createLocationPicker(element, { service, createMap, onChange })`: the whole picker; knows nothing about projects |
-| `src/climate/climate.js` | `climateQuery(location)` and `createClimateService().summary(query)`, which returns a `ClimateSummary` (HDD, CDD, temperatures) |
+| `src/climate/climate.js` | `climateQuery(location, { period, heatingBase, coolingBase })`, `recentPeriod(years)`, the `ClimateSummary` typedef; `createClimateService()` is the client of the server's `/api/climate` stub |
+| `src/climate/openMeteo.js` | `createOpenMeteoClimateService()` → `dataset(query)` (daily series, cached), `summary(query)`, `cached(query)`: the Open-Meteo provider the app uses |
+| `src/climate/climateStats.js` | `degreeDays(dataset, { base, kind })`, `climateSummary(dataset, bases)`, `koppen(T, P, lat)`: pure statistics on a daily series |
+| `src/climate/climatePanel.js` | `createClimatePanel(element, { service, onChange })` → `set(location, stored)`: the Site tab's Climate group |
 | `tools/locations.py`, `tools/climate.py` | the same search and climate interfaces in Python, behind `tools/serve.py` |
 
 When the site's location changes, the app sends a `sitelocationchange` event on `window` with the
-`Location` as `detail`. A climate panel can listen for it:
+`Location` as `detail`. When its climate summary changes, it sends `siteclimatechange` with the
+`ClimateSummary`, and stores `{ settings, summary }` in `project.site.climate` (so it is in a saved
+project's `.json`):
 
 ```js
-import { climateQuery, createClimateService } from "./climate/climate.js";
-const climate = createClimateService();
-window.addEventListener("sitelocationchange", async (e) => {
-    const summary = await climate.summary(climateQuery(e.detail)); // HDD, CDD, … from ERA5-Land
+window.addEventListener("siteclimatechange", (e) => {
+    const { hdd, cdd } = e.detail; // { base, annual, monthly[12], byYear } in K·day
 });
+// Degree days at another balance point, from the same daily data (no new request once cached):
+import { climateQuery, recentPeriod } from "./climate/climate.js";
+import { degreeDays } from "./climate/climateStats.js";
+import { createOpenMeteoClimateService } from "./climate/openMeteo.js";
+const ds = await createOpenMeteoClimateService().dataset(climateQuery(location, { period: recentPeriod(10) }));
+const hdd15 = degreeDays(ds, { base: 15.5, kind: "heating" });
 ```
 
-**Climate data is not implemented yet.** `GET /api/climate?lat=&lon=&elevation=` checks its input
-and answers `501 climate_not_available`, and `summary()` rejects with `ClimateUnavailableError`.
-The ERA5-Land reader goes in `tools/climate.py` (`Era5LandProvider`), with its data in
-`data/climate/era5-land/`. The response format it must return is documented there and in
-`src/climate/climate.js`.
+#### Climate data: Open-Meteo
+
+The browser calls `https://archive-api.open-meteo.com/v1/archive` directly, so it works on the
+static site too. Two requests run in parallel: daily mean, maximum and minimum temperature from
+**ERA5-Land** (0.1°, ≈9 km), and precipitation, shortwave radiation, relative humidity and wind
+from **ERA5** (0.25°), which Open-Meteo's ERA5-Land archive does not carry. Where ERA5-Land has no
+data (sea, small islands) the temperatures come from ERA5 as well, with a note. The site's
+elevation, when known, is passed on so Open-Meteo corrects the temperature for it. Daily values
+are aggregated in the site's time zone.
+
+- **Degree days** use the daily-mean method (as in EN ISO 15927-6): HDD = Σ max(0, base − Tmean),
+  CDD = Σ max(0, Tmean − base), in K·day. Bases default to 18 °C and can be set separately.
+  Monthly values are averages over the period's years; the tiles also show the range of the
+  yearly totals.
+- **Design temperatures** are approximated from daily extremes: 0.4 % of days have a minimum
+  below the heating design value, and 0.4 % a maximum above the cooling one. For final design,
+  use hourly-based data (ASHRAE, or the national standard).
+- **Periods**: the last 10 whole years (default), the last 20, or the 1991–2020 normal.
+- **Free-plan limits** are per IP address, so everyone on one network shares them: 600 calls a
+  minute, 5,000 an hour, 10,000 a day, where a request costs days/14 × variables/10 calls.
+  Ten years cost ≈183 calls, twenty ≈365, 1991–2020 ≈548. To stay well inside them the daily
+  data of the last five locations is cached in `localStorage` (about 110 kB for ten years), so
+  changing a base temperature or reopening a project makes no request. A 429 answer is shown as
+  "limit reached, try again in a minute". The free plan is for **non-commercial use**; commercial
+  use needs an Open-Meteo subscription (and its `customer-` API host and key).
+- **Attribution**: Open-Meteo data is CC BY 4.0, and the panel credits it and the Copernicus
+  ERA5 reanalysis.
+
+The server's `GET /api/climate?lat=&lon=&elevation=` is still a stub that answers
+`501 climate_not_available`. It is where a self-hosted ERA5-Land reader (`tools/climate.py`,
+`Era5LandProvider`, data in `data/climate/era5-land/`) would go, behind the same `ClimateSummary`.
 
 **Roof angle and height.** Both can be edited. They describe the same roof,
 so whichever one you change last drives it (it is highlighted with a •), and
@@ -365,7 +406,8 @@ date. After changing the exporter or `fold()`, regenerate them with `python test
 
 The browser modules have their own tests. With `python tools/serve.py` running, open
 http://localhost:8173/tests/browser/. They cover coordinate parsing and the `Location` model,
-the API and climate clients, the map style, and the picker component. They also load the
+the API and climate clients, degree days, the climate statistics and Köppen classes, the
+Open-Meteo connector (with a fake fetch: no network), the map style, and the picker component. They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
 
@@ -391,7 +433,8 @@ src/assemblyPanel.js assembly library dialog: browse, layer editor, import/expor
 src/sectionDiagram.js SVG section of an assembly
 src/location/       site location: Location model and coordinates, API client, static-index search (staticSearch.js),
                     choice between the two (autoService.js), MapLibre map, map style, picker UI
-src/climate/        climate-data interface (client of /api/climate; not implemented on the server yet)
+src/climate/        site climate: interface and ClimateSummary (climate.js), Open-Meteo provider (openMeteo.js),
+                    degree days and statistics (climateStats.js), the Site tab's Climate group (climatePanel.js)
 data/carbon/        factor database as JSON: NABERS 2026.3 (generated), estimates.json (EPD-based estimates), custom.json (hand-edited),
                     NCC 2025 density / conductivity; see its README
 data/assemblies/    assemblies as JSON: example library + custom.json, linked to the factors; see its README

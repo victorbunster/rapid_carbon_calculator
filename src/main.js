@@ -22,6 +22,8 @@ import { applyLocationToSite, siteLocation } from "./location/location.js";
 import { createLocationMap } from "./location/locationMap.js";
 import { createLocationPicker } from "./location/locationPicker.js";
 import { createAutoLocationService } from "./location/autoService.js";
+import { createClimatePanel } from "./climate/climatePanel.js";
+import { createOpenMeteoClimateService } from "./climate/openMeteo.js";
 
 const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
@@ -284,6 +286,7 @@ let locationPicker = null;
 
 function renderSiteLocation() {
     const loc = siteLocation(state.project.site);
+    renderSiteClimate();
     if (locationPicker) return locationPicker.setValue(loc);
     const box = foldGroup("Location");
     $("site-location").append(box);
@@ -299,8 +302,33 @@ function renderSiteLocation() {
             setStatus(`Site location: ${l.label}`);
             // For other modules (e.g. climate data): the site's Location, as in location.js.
             window.dispatchEvent(new CustomEvent("sitelocationchange", { detail: l }));
+            renderSiteClimate();
         },
     });
+}
+
+/** The site's climate statistics (Open-Meteo); created once, then shown the current site. */
+let climatePanel = null;
+
+function renderSiteClimate() {
+    const site = state.project.site;
+    // A project that never had a location set keeps the 45° N, 0° default: no climate for that.
+    const loc = site.name || site.place ? siteLocation(site) : null;
+    if (!climatePanel) {
+        const box = foldGroup("Climate");
+        $("site-climate").append(box);
+        climatePanel = createClimatePanel(box, {
+            service: createOpenMeteoClimateService(),
+            onStatus: setStatus,
+            onChange: (record) => {
+                // Kept with the project (and its saved .json) for the thermal-demand estimate.
+                state.project.site.climate = record;
+                persist();
+                window.dispatchEvent(new CustomEvent("siteclimatechange", { detail: record.summary }));
+            },
+        });
+    }
+    climatePanel.set(loc, site.climate ?? null);
 }
 
 function renderSiteForm() {

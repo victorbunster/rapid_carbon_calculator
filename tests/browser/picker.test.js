@@ -220,10 +220,11 @@ describe("map", () => {
 describe("app", () => {
     test("the Site tab's picker sets the project's site location", async () => {
         // The app saves to localStorage: keep the user's own project and restore it afterwards.
-        const keys = ["rcc.project.v1", "rcc.ui.v1"];
+        // Likewise the climate cache, which must not keep the stubbed data below.
+        const keys = ["rcc.project.v1", "rcc.ui.v1", ...Object.keys(localStorage).filter((k) => k.startsWith("rcc.climate."))];
         const saved = Object.fromEntries(keys.map((k) => [k, localStorage.getItem(k)]));
+        for (const k of keys) localStorage.removeItem(k);
         localStorage.setItem("rcc.ui.v1", JSON.stringify({ tab: "site", folds: {} }));
-        localStorage.removeItem("rcc.project.v1");
         const frame = document.createElement("iframe");
         frame.style.cssText = "width:1200px;height:800px";
         try {
@@ -233,6 +234,19 @@ describe("app", () => {
             const w = frame.contentWindow;
             let event = null;
             w.addEventListener("sitelocationchange", (e) => (event = e.detail));
+            // Answer the climate panel's Open-Meteo requests here: tests must not spend the free plan's quota.
+            const realFetch = w.fetch.bind(w);
+            const climateCalls = [];
+            w.fetch = async (url, init) => {
+                if (!String(url).includes("open-meteo.com")) return realFetch(url, init);
+                climateCalls.push(String(url));
+                const u = new URL(url);
+                const time = [];
+                for (let d = new Date(`${u.searchParams.get("start_date")}T00:00:00Z`); d <= new Date(`${u.searchParams.get("end_date")}T00:00:00Z`); d.setUTCDate(d.getUTCDate() + 1)) time.push(d.toISOString().slice(0, 10));
+                const daily = { time };
+                for (const v of u.searchParams.get("daily").split(",")) daily[v] = time.map(() => (v === "temperature_2m_mean" ? 12 : 5));
+                return new w.Response(JSON.stringify({ latitude: -37.8, longitude: 145, elevation: 20, timezone: "Australia/Sydney", daily }), { headers: { "Content-Type": "application/json" } });
+            };
             const input = doc.querySelector(".loc-search input");
             input.value = "richmond, victoria";
             input.dispatchEvent(new w.Event("input"));
@@ -247,8 +261,16 @@ describe("app", () => {
             assert.equal(event?.geonameId, 2151649);
             assert.ok(doc.getElementById("status").textContent.includes("Richmond, Victoria, Australia"));
             await until(() => doc.querySelector(".loc-map .maplibregl-canvas"), { timeout: 10000, what: "map canvas" });
+            // The Climate group fills in from (stubbed) Open-Meteo and is saved with the site.
+            await until(() => doc.querySelector(".climate .cl-kpis"), { timeout: 5000, what: "climate summary" });
+            assert.equal(climateCalls.length, 2);
+            const climate = JSON.parse(localStorage.getItem("rcc.project.v1")).site.climate;
+            assert.equal(climate.summary.hdd.base, 18);
+            assert.equal(climate.summary.hdd.annual, 2192); // 6 K × 365.3 days a year
+            assert.equal(climate.summary.cdd.annual, 0);
         } finally {
             frame.remove();
+            for (const k of Object.keys(localStorage)) if (k.startsWith("rcc.climate.")) localStorage.removeItem(k);
             for (const [k, v] of Object.entries(saved)) (v == null ? localStorage.removeItem(k) : localStorage.setItem(k, v));
         }
     });
