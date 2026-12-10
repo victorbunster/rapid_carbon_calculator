@@ -8,7 +8,7 @@ with no account, no install and no external services.
 
 **Try it:** https://victorbunster.github.io/rapid_carbon_calculator/
 
-![The app with a Melbourne city block: a 15-storey office tower on a two-storey retail podium beside an L-shaped, seven-storey apartment block over ground-floor shops. On the left, the Site tab with the place search and a map of Melbourne; on the right, the site summary, embodied carbon per element and GFA by use.](docs/images/hero.png)
+![The app with a Melbourne city block: a 15-storey office tower on a two-storey retail podium beside an L-shaped, seven-storey apartment block over ground-floor shops. On the left, the Site tab with the place search and a map of Melbourne; on the right, the results panel.](docs/images/hero.png)
 
 *Part of a city block in Melbourne: an office tower on a retail podium, and apartments over shops in CLT. The project is
 [`docs/example-project.json`](docs/example-project.json); to load it, click **Open…** in the app.*
@@ -43,7 +43,11 @@ with no account, no install and no external services.
   windows, roof, ground floor and upper floors. The app multiplies each
   assembly's kgCO2e/m² by the matching area from the model and reports tCO2e and
   kgCO2e/m² GFA per building and for the site.
+- **Thermal demand.** Heating and cooling demand by the degree-day method, from the
+  site's degree days and each building's heat loss (U-values of its assemblies plus
+  ventilation).
 - **Exports.** Project JSON, a STEP file of every solid, and a metrics CSV.
+- **Reset.** One click starts the project again from scratch.
 
 ## Run
 
@@ -104,12 +108,28 @@ Then open http://localhost:8180. A typical search downloads one name file (under
 
 ## What you can model
 
-**Layout.** The left panel has three tabs: **Site** (location, north, site size),
-**Massing** (the selected building's shape) and **Constructions** (its window-to-wall
-ratio and assemblies, see [Embodied carbon of the model](#embodied-carbon-of-the-model)).
-The building list stays at the top of the Massing and Constructions tabs. Parameter
-groups and the right panel's sections fold away: click their heading. The app
-remembers the tab and which groups are open.
+**Layout.** The left panel has three tabs: **Site** (north and site size at the top,
+then location and climate), **Massing** (the selected building's shape) and
+**Constructions** (its window-to-wall ratio and assemblies, see
+[Embodied carbon of the model](#embodied-carbon-of-the-model)). The building list stays
+at the top of the Massing and Constructions tabs.
+
+The right panel has three tabs for the results:
+
+| Tab          | Shows                                                                                   |
+|--------------|-----------------------------------------------------------------------------------------|
+| **Area**     | site summary (GFA, plot ratio, coverage, height, volume, façade and window area), GFA by use, the selected building's metrics, façade by orientation |
+| **Embodied** | embodied carbon (A1–A3) of the site, a bar per building, and the selected building's carbon per element |
+| **Thermal**  | heating and cooling demand, the heat loss coefficient and monthly demand (see [Thermal demand](#thermal-demand)) |
+
+Parameter groups and the right panel's sections fold away: click their heading. The
+app remembers the tabs and which groups are open.
+
+**Reset.** **Reset** in the top bar starts again from scratch: after you confirm, the
+buildings, site, climate and thermal settings return to the defaults (one 15 × 30 m
+building on a 60 × 40 m site) and both panels return to their first tabs. It cannot be
+undone, so **Save** first to keep the project. Your own carbon factors and assemblies
+are kept.
 
 **Workflow.** Click **＋ Add building**. The app places a 15 × 30 m (width ×
 depth), two-storey, flat-roofed building in the first free spot on the site,
@@ -124,12 +144,14 @@ keeping 2 m from other buildings. Then select it and change any parameter:
 | Envelope          | window-to-wall ratio (%), on the Constructions tab                 |
 | Podium (optional) | podium storeys, floor-to-floor height, use, setback of the storeys above |
 
-**Site.** The site panel holds:
+**Site.** The Site tab holds, from the top:
 
-- the location, set with the location picker (see [Site location](#site-location))
 - **North:** the bearing of true north, clockwise from the model's +Y axis
   (0° means +Y is north)
-- the site width and depth, which drive plot ratio and site coverage
+- **Site width** (along X) and **site length** (along Y), which drive plot ratio and
+  site coverage
+- the location, set with the location picker (see [Site location](#site-location))
+- the climate of that location (Open-Meteo)
 
 North does three things:
 - rotates the north arrow beside the site
@@ -356,8 +378,9 @@ storeys above until you pick another. The elements above then count only the sto
 above the podium, and the ground floor belongs to the podium.
 
 Carbon = area × the assembly's kgCO2e/m² (A1–A3, default factor values). The right
-panel shows the site total, kgCO2e/m² GFA, and a table per element for the selected
-building (or a bar per building when nothing is selected). A **+** marks an incomplete
+panel's **Embodied** tab shows the site total and kgCO2e/m² GFA, a bar per building
+(tCO2e and kgCO2e/m² GFA), and a table per element for the selected building. A **+**
+marks an incomplete
 total: an element with area has no assembly, or an assembly has a layer without a
 carbon factor.
 
@@ -366,6 +389,25 @@ carbon factor.
 - Totals update when you edit assemblies or factors in their windows.
 - The window-to-wall ratio is the same for the podium and the storeys above.
 - Structure, services and stages beyond A1–A3 are not counted.
+
+## Thermal demand
+
+The right panel's **Thermal** tab estimates each building's heating and cooling demand
+by the degree-day method:
+
+- **Q = 24 × DD × H / 1000** kWh/yr, with the site's heating degree days (HDD) for
+  heating and cooling degree days (CDD) for cooling, from the Climate group on the Site
+  tab.
+- **H = Σ U·A·f + 0.33 × n × V** W/K: fabric plus ventilation. A and U come from the
+  same elements and assemblies as the embodied carbon. The ground floor counts with
+  f = 0.5; upper and podium floors are internal. V is 0.8 × the built volume.
+- **n**, the air change rate (infiltration plus ventilation), is set at the top of the
+  tab, from a preset or as a number.
+
+The tab shows the site's demand (kWh or MWh/yr and kWh/m² GFA), the heat loss of each
+element of the selected building (or of each building), and the demand per month. Internal
+and solar gains, thermal bridges and HVAC efficiency are not included, so heating is
+overstated and cooling understated. A **+** marks an element with no U-value.
 
 ## Metrics
 
@@ -424,7 +466,7 @@ src/kernel.js       thin wrapper over the Chili3D WASM kernel (memory handling, 
 src/massing.js      parametric definition: footprints, storeys and podium, site, window and orientation metrics
 src/roofs.js        roof generation (gabled, hipped, skillion, vaulted, cone, dome) and roof quantities
 src/viewer.js       three.js viewport (Z-up), shared per-storey meshes, picking
-src/main.js         app state, left-panel tabs, auto-generated parameter UI, save/open, STEP/CSV export
+src/main.js         app state, panel tabs, auto-generated parameter UI, reset/save/open, STEP/CSV export
 src/carbon.js       construction slots of a building and its embodied carbon (area × assembly kgCO2e/m²)
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
