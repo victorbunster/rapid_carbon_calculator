@@ -1,10 +1,13 @@
 # Rapid Carbon Calculator
 
-A browser app for early-stage building massing and embodied carbon. You model
-the buildings on a site parametrically, give each one walls, windows, roofs and
-floors from an assembly library, and the app reports the areas and the embodied
-carbon (A1–A3) of the scheme as you change it. It runs entirely in the browser,
-with no account, no install and no external services.
+A browser app for early-stage building design: massing, embodied carbon and thermal
+demand. You place the site with a built-in place search and map, then model its
+buildings parametrically. Each building gets walls, windows, roofs and floors from an
+assembly library with kgCO2e/m² and U-values. As you change the scheme, the app reports
+its areas, its embodied carbon (A1–A3) and its heating and cooling demand, using degree
+days from the site's climate. It runs entirely in the browser, with no account and no
+install. The site's climate comes from the free Open-Meteo weather service; everything
+else works offline.
 
 **Try it:** https://victorbunster.github.io/rapid_carbon_calculator/
 
