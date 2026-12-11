@@ -180,6 +180,36 @@ button.danger:hover { border-color: #f1aeb5; background: #fef3f2; }
     color: var(--text);
 }
 .carbon-dialog::backdrop { background: rgba(16, 24, 40, 0.35); }
+/* ---------- about dialog ---------- */
+.about-dialog {
+    width: min(520px, 92vw);
+    padding: 0;
+    border: 1px solid var(--line);
+    border-radius: 10px;
+    box-shadow: 0 12px 40px rgba(16, 24, 40, 0.18);
+    color: var(--text);
+}
+.about-dialog::backdrop { background: rgba(16, 24, 40, 0.35); }
+.about-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--line);
+}
+.about-head h2 { margin: 0; }
+.about-body { padding: 4px 18px 16px; line-height: 1.5; }
+.about-people { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--line); }
+.about-people li {
+    display: flex;
+    justify-content: space-between;
+    gap: 12px;
+    padding: 8px 0;
+    border-bottom: 1px solid var(--line);
+}
+.about-people a { color: var(--accent); font-variant-numeric: tabular-nums; }
+.about-note { color: var(--muted); font-size: 12px; }
+
 .cf-shell { display: grid; grid-template-rows: auto 1fr auto; height: 100%; }
 .cf-head {
     display: flex;

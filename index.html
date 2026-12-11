@@ -27,6 +27,8 @@
             <span class="sep"></span>
             <button id="btn-factors" title="Browse the embodied carbon factor database and add your own factors">Carbon factors</button>
             <button id="btn-assemblies" title="Walls, roofs, floors and windows: layers, section, kgCO2e/m² and U-value">Assemblies</button>
+            <span class="sep"></span>
+            <button id="btn-about" title="About this calculator">About</button>
             <input id="file-open" type="file" accept=".json,application/json" hidden />
         </nav>
         <div id="status" class="status">Loading geometry kernel…</div>
@@ -190,6 +192,28 @@
             <footer id="as-count" class="cf-foot"></footer>
         </div>
         <datalist id="as-materials"></datalist>
+    </dialog>
+
+    <dialog id="about-dialog" class="about-dialog" aria-labelledby="about-heading">
+        <header class="about-head">
+            <h2 id="about-heading">About</h2>
+            <button id="about-close" title="Close" aria-label="Close">✕</button>
+        </header>
+        <div class="about-body">
+            <p><strong>Rapid Carbon Calculator</strong> is a prototype carbon calculator for the Department of Architecture at Monash University.</p>
+            <p>It is developed and maintained by Victor Bunster, with support and guidance from Erik L'Heureux.</p>
+            <ul class="about-people">
+                <li>
+                    <span>Victor Bunster</span>
+                    <a href="https://orcid.org/0000-0002-7665-4567" target="_blank" rel="noopener">ORCID 0000-0002-7665-4567</a>
+                </li>
+                <li>
+                    <span>Erik L'Heureux</span>
+                    <a href="https://orcid.org/0000-0001-5714-3385" target="_blank" rel="noopener">ORCID 0000-0001-5714-3385</a>
+                </li>
+            </ul>
+            <p class="about-note">As a prototype, its results are indicative and should be checked before they are relied on.</p>
+        </div>
     </dialog>
 
     <script type="module" src="src/main.js"></script>
