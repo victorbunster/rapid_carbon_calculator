@@ -29,6 +29,11 @@ import { ACH_PRESETS, buildingHeatLoss, DEFAULT_THERMAL, demand, GROUND_FACTOR, 
 const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
 
+// The About dialog is wired here, apart from the rest, so it opens even if the geometry kernel fails to load.
+$("btn-about").onclick = () => $("about-dialog").showModal();
+$("about-close").onclick = () => $("about-dialog").close();
+$("about-dialog").onclick = (e) => { if (e.target === e.currentTarget) e.currentTarget.close(); };
+
 // The app was called Massing: move anything saved under its keys to the new ones.
 for (const key of ["project.v1", "carbonFactors.v1", "carbonFactors.author", "assemblies.v1"]) {
     try {
