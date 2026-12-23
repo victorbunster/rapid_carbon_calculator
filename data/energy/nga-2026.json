@@ -1,0 +1,382 @@
+{
+  "$schema": "schema.json",
+  "source": {
+    "id": "nga-2026",
+    "name": "NGA Factors 2026",
+    "publisher": "Department of Climate Change, Energy, the Environment and Water (DCCEEW)",
+    "year": 2026,
+    "licence": "CC BY 4.0",
+    "attribution": "DCCEEW 2026, Australian National Greenhouse Accounts Factors, Department of Climate Change, Energy, the Environment and Water, Canberra, August. CC BY 4.0.",
+    "url": "https://www.dcceew.gov.au/climate-change/publications/national-greenhouse-accounts-factors-2026",
+    "notes": "Australian National Greenhouse Accounts Factors 2026, from the XLSX workbook. Electricity: Table 1, location-based scope 2 and scope 3 factors by state and grid (scope 3 covers transmission and distribution losses and the fuels' upstream emissions). Fuels: scope 1 from Tables 4, 5 and 8 and scope 3 from Tables 6 and 8, in kg CO2-e/GJ of gross calorific value, divided by 277.78 kWh/GJ. GeoNames admin1 codes: 01 ACT, 02 NSW, 03 NT, 04 QLD, 05 SA, 06 TAS, 07 VIC, 08 WA."
+  },
+  "factors": [
+    {
+      "id": "electricity/AU",
+      "carrier": "electricity",
+      "country": "AU",
+      "area": "Australia",
+      "scope1_2": 0.59,
+      "scope3": 0.1,
+      "total": 0.69,
+      "year": 2026,
+      "basis": "Location-based",
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.59,
+        "scope3": 0.1,
+        "table": "Table 1, National"
+      },
+      "note": "National average, for an Australian site whose state is not known."
+    },
+    {
+      "id": "electricity/AU-01",
+      "carrier": "electricity",
+      "country": "AU",
+      "region": "01",
+      "area": "Australian Capital Territory",
+      "scope1_2": 0.6,
+      "scope3": 0.07,
+      "total": 0.67,
+      "year": 2026,
+      "basis": "Location-based",
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.6,
+        "scope3": 0.07,
+        "table": "Table 1, New South Wales and Australian Capital Territory"
+      },
+      "note": "On the NSW and ACT grid."
+    },
+    {
+      "id": "electricity/AU-02",
+      "carrier": "electricity",
+      "country": "AU",
+      "region": "02",
+      "area": "New South Wales",
+      "scope1_2": 0.6,
+      "scope3": 0.07,
+      "total": 0.67,
+      "year": 2026,
+      "basis": "Location-based",
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.6,
+        "scope3": 0.07,
+        "table": "Table 1, New South Wales and Australian Capital Territory"
+      }
+    },
+    {
+      "id": "electricity/AU-03",
+      "carrier": "electricity",
+      "country": "AU",
+      "region": "03",
+      "area": "Northern Territory",
+      "scope1_2": 0.55,
+      "scope3": 0.13,
+      "total": 0.68,
+      "year": 2026,
+      "basis": "Location-based",
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.55,
+        "scope3": 0.13,
+        "table": "Table 1, Northern territory - Darwin Katherine Interconnected System (DKIS)"
+      },
+      "note": "The Darwin–Katherine Interconnected System. Other grids in the Territory differ: enter their factor."
+    },
+    {
+      "id": "electricity/AU-04",
+      "carrier": "electricity",
+      "country": "AU",
+      "region": "04",
+      "area": "Queensland",
+      "scope1_2": 0.65,
+      "scope3": 0.11,
+      "total": 0.76,
+      "year": 2026,
+      "basis": "Location-based",
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.65,
+        "scope3": 0.11,
+        "table": "Table 1, Queensland"
+      }
+    },
+    {
+      "id": "electricity/AU-05",
+      "carrier": "electricity",
+      "country": "AU",
+      "region": "05",
+      "area": "South Australia",
+      "scope1_2": 0.21,
+      "scope3": 0.03,
+      "total": 0.24,
+      "year": 2026,
+      "basis": "Location-based",
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.21,
+        "scope3": 0.03,
+        "table": "Table 1, South Australia"
+      }
+    },
+    {
+      "id": "electricity/AU-06",
+      "carrier": "electricity",
+      "country": "AU",
+      "region": "06",
+      "area": "Tasmania",
+      "scope1_2": 0.21,
+      "scope3": 0.03,
+      "total": 0.24,
+      "year": 2026,
+      "basis": "Location-based",
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.21,
+        "scope3": 0.03,
+        "table": "Table 1, Tasmania"
+      }
+    },
+    {
+      "id": "electricity/AU-07",
+      "carrier": "electricity",
+      "country": "AU",
+      "region": "07",
+      "area": "Victoria",
+      "scope1_2": 0.74,
+      "scope3": 0.11,
+      "total": 0.85,
+      "year": 2026,
+      "basis": "Location-based",
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.74,
+        "scope3": 0.11,
+        "table": "Table 1, Victoria"
+      }
+    },
+    {
+      "id": "electricity/AU-08",
+      "carrier": "electricity",
+      "country": "AU",
+      "region": "08",
+      "area": "Western Australia",
+      "scope1_2": 0.45,
+      "scope3": 0.1,
+      "total": 0.55,
+      "year": 2026,
+      "basis": "Location-based",
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.45,
+        "scope3": 0.1,
+        "table": "Table 1, Western Australia - South West Interconnected System (SWIS)"
+      },
+      "note": "The South West Interconnected System (Perth). The North Western system (Pilbara) is 0.56 + 0.09: enter that for a site there."
+    },
+    {
+      "id": "gas/AU",
+      "carrier": "gas",
+      "country": "AU",
+      "area": "Australia",
+      "scope1_2": 0.18551,
+      "total": 0.18551,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 51.53,
+        "table": "Table 5, Natural gas distributed in a pipeline"
+      },
+      "note": "Scope 3 is published by state only: this is scope 1 alone, for an Australian site whose state is not known."
+    },
+    {
+      "id": "gas/AU-01",
+      "carrier": "gas",
+      "country": "AU",
+      "region": "01",
+      "area": "Australian Capital Territory",
+      "scope1_2": 0.18551,
+      "scope3": 0.04716,
+      "total": 0.23267,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 51.53,
+        "scope3": 13.1,
+        "table": "Table 5, Natural gas distributed in a pipeline; Table 6, New South Wales and ACT, Metro"
+      },
+      "note": "Scope 3 for metro distribution networks, which serve households and commercial users."
+    },
+    {
+      "id": "gas/AU-02",
+      "carrier": "gas",
+      "country": "AU",
+      "region": "02",
+      "area": "New South Wales",
+      "scope1_2": 0.18551,
+      "scope3": 0.04716,
+      "total": 0.23267,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 51.53,
+        "scope3": 13.1,
+        "table": "Table 5, Natural gas distributed in a pipeline; Table 6, New South Wales and ACT, Metro"
+      },
+      "note": "Scope 3 for metro distribution networks, which serve households and commercial users."
+    },
+    {
+      "id": "gas/AU-03",
+      "carrier": "gas",
+      "country": "AU",
+      "region": "03",
+      "area": "Northern Territory",
+      "scope1_2": 0.18551,
+      "total": 0.18551,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 51.53,
+        "table": "Table 5, Natural gas distributed in a pipeline; Table 6, Northern Territory: C"
+      },
+      "note": "Scope 3 is not published for this state (confidential): this is scope 1 alone."
+    },
+    {
+      "id": "gas/AU-04",
+      "carrier": "gas",
+      "country": "AU",
+      "region": "04",
+      "area": "Queensland",
+      "scope1_2": 0.18551,
+      "scope3": 0.03168,
+      "total": 0.21719,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 51.53,
+        "scope3": 8.8,
+        "table": "Table 5, Natural gas distributed in a pipeline; Table 6, Queensland, Metro"
+      },
+      "note": "Scope 3 for metro distribution networks, which serve households and commercial users."
+    },
+    {
+      "id": "gas/AU-05",
+      "carrier": "gas",
+      "country": "AU",
+      "region": "05",
+      "area": "South Australia",
+      "scope1_2": 0.18551,
+      "scope3": 0.03852,
+      "total": 0.22403,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 51.53,
+        "scope3": 10.7,
+        "table": "Table 5, Natural gas distributed in a pipeline; Table 6, South Australia, Metro"
+      },
+      "note": "Scope 3 for metro distribution networks, which serve households and commercial users."
+    },
+    {
+      "id": "gas/AU-06",
+      "carrier": "gas",
+      "country": "AU",
+      "region": "06",
+      "area": "Tasmania",
+      "scope1_2": 0.18551,
+      "total": 0.18551,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 51.53,
+        "table": "Table 5, Natural gas distributed in a pipeline; Table 6, Tasmania: C"
+      },
+      "note": "Scope 3 is not published for this state (confidential): this is scope 1 alone."
+    },
+    {
+      "id": "gas/AU-07",
+      "carrier": "gas",
+      "country": "AU",
+      "region": "07",
+      "area": "Victoria",
+      "scope1_2": 0.18551,
+      "scope3": 0.0144,
+      "total": 0.19991,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 51.53,
+        "scope3": 4.0,
+        "table": "Table 5, Natural gas distributed in a pipeline; Table 6, Victoria, Metro"
+      },
+      "note": "Scope 3 for metro distribution networks, which serve households and commercial users."
+    },
+    {
+      "id": "gas/AU-08",
+      "carrier": "gas",
+      "country": "AU",
+      "region": "08",
+      "area": "Western Australia",
+      "scope1_2": 0.18551,
+      "scope3": 0.01476,
+      "total": 0.20027,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 51.53,
+        "scope3": 4.1,
+        "table": "Table 5, Natural gas distributed in a pipeline; Table 6, Western Australia, Metro"
+      },
+      "note": "Scope 3 for metro distribution networks, which serve households and commercial users."
+    },
+    {
+      "id": "lpg/AU",
+      "carrier": "lpg",
+      "country": "AU",
+      "area": "Australia",
+      "scope1_2": 0.21816,
+      "scope3": 0.07272,
+      "total": 0.29088,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 60.6,
+        "scope3": 20.2,
+        "table": "Table 8, Liquefied petroleum gas (LPG)"
+      }
+    },
+    {
+      "id": "oil/AU",
+      "carrier": "oil",
+      "country": "AU",
+      "area": "Australia",
+      "scope1_2": 0.25103,
+      "scope3": 0.0648,
+      "total": 0.31583,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 69.73,
+        "scope3": 18,
+        "table": "Table 8, Heating oil"
+      }
+    },
+    {
+      "id": "biomass/AU",
+      "carrier": "biomass",
+      "country": "AU",
+      "area": "Australia",
+      "scope1_2": 0.00432,
+      "total": 0.00432,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/GJ",
+        "scope1_2": 1.2,
+        "table": "Table 4, Dry wood"
+      },
+      "note": "Methane and nitrous oxide only: the biogenic CO2 of burning wood counts as zero. Scope 3 is not estimated (NE) in the NGA Factors."
+    }
+  ]
+}

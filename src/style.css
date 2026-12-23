@@ -616,3 +616,21 @@ table.cl-table td, table.cl-table td:first-child { text-align: right; color: var
 table.cl-table tbody th { text-align: left; color: var(--muted); font-weight: 400; }
 table.cl-table tr.total td, table.cl-table tr.total th { font-weight: 650; color: var(--text); border-top: 1px solid var(--line); }
 .cl-warn { color: var(--warn); }
+
+/* Operational carbon (Energy tab) and the site's grid (Site tab) */
+.site-grid { color: var(--muted); font-size: 11px; margin: 6px 0 0; }
+.site-grid:empty { display: none; }
+.site-grid b { color: var(--text); font-weight: 600; }
+.site-grid.warn { color: var(--warn); }
+.op-headline { display: flex; align-items: center; gap: 6px; margin: 8px 0 0; color: var(--muted); font-size: 11px; }
+.op-headline select { font-size: 11px; }
+table.op-factors td.sys { color: var(--muted); }
+table.op-factors tr.unset td.sys { color: var(--warn); }
+table.op-factors td a { white-space: nowrap; }
+.op-form { display: grid; gap: 6px; padding: 4px 0; }
+.op-form label { display: grid; gap: 2px; color: var(--muted); font-size: 11px; }
+.op-form input { width: 100%; min-width: 0; box-sizing: border-box; }
+.op-form .note { margin: 0; }
+.op-actions { display: flex; flex-wrap: wrap; gap: 6px; }
+.op-credit a { color: inherit; }
+#op-carbon table.energy-table { margin-top: 8px; }

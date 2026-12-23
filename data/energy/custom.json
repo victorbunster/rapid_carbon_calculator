@@ -1,0 +1,9 @@
+{
+  "$schema": "schema.json",
+  "source": {
+    "id": "custom",
+    "name": "Your own factors",
+    "notes": "Add emission factors here, e.g. a grid or district heating network the other sources don't cover. This file loads first, so its factors win over the others for the same area."
+  },
+  "factors": []
+}

@@ -1,0 +1,81 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema.json",
+  "title": "Energy emission factor source",
+  "description": "One file of emission factors per kWh of delivered energy, by energy carrier and area. Every source file (nga-2026.json, ember.json, uk-ghg-2026.json, custom.json) has this shape. tools/energy_db.py validates files against this schema and the rules it can't express.",
+  "type": "object",
+  "required": ["source", "factors"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "source": { "$ref": "#/$defs/source" },
+    "factors": { "type": "array", "items": { "$ref": "#/$defs/factor" } }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "description": "Short id of this file, e.g. nga-2026 or custom." },
+        "name": { "type": "string", "description": "Short name shown next to each factor in the app." },
+        "publisher": { "type": "string" },
+        "year": { "type": "integer", "description": "Edition or publication year." },
+        "licence": { "type": "string", "description": "Licence of the published data, e.g. CC BY 4.0." },
+        "attribution": { "type": "string", "description": "Attribution text the licence asks for, shown in the app where the factors are used." },
+        "url": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "factor": {
+      "type": "object",
+      "required": ["id", "carrier", "area", "total", "year"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(electricity|gas|lpg|oil|biomass|district_heat|district_cooling)/(world|[A-Z]{2}(-[A-Za-z0-9]+)?)$",
+          "description": "Stable id: <carrier>/world, <carrier>/<country> or <carrier>/<country>-<region>, matching the carrier, country and region fields."
+        },
+        "carrier": {
+          "enum": ["electricity", "gas", "lpg", "oil", "biomass", "district_heat", "district_cooling"],
+          "description": "Energy carrier, as in data/hvac/. Fuels per kWh of their gross calorific value."
+        },
+        "country": { "type": "string", "pattern": "^[A-Z]{2}$", "description": "ISO 3166-1 alpha-2 code, as GeoNames gives it. Leave out for a world default." },
+        "region": { "type": "string", "pattern": "^[A-Za-z0-9]+$", "description": "GeoNames admin1 code within the country (e.g. 07 for Victoria, Australia). Needs country." },
+        "area": { "type": "string", "description": "What the factor applies to, e.g. Victoria, Australia, or World." },
+        "scope1_2": {
+          "type": "number",
+          "minimum": 0,
+          "description": "kgCO2e per kWh delivered: scope 1 for a fuel burnt on site, scope 2 for electricity or heat bought. Leave out when the source gives only a combined value."
+        },
+        "scope3": {
+          "type": "number",
+          "minimum": 0,
+          "description": "kgCO2e per kWh delivered, upstream: extraction, processing and transport of fuels, and electricity lost in transmission and distribution. Leave out when the source doesn't publish it (say so in note)."
+        },
+        "total": {
+          "type": "number",
+          "minimum": 0,
+          "description": "kgCO2e per kWh delivered used for the headline: scope1_2 + scope3 when both are given, scope1_2 when only that is, else the source's combined value (say what it covers in basis)."
+        },
+        "year": { "type": "integer", "description": "Year of the data the factor describes (the edition for a factors publication)." },
+        "basis": { "type": "string", "description": "How the factor is defined, e.g. location-based, life-cycle, generation-based. Required for a combined value." },
+        "published": {
+          "type": "object",
+          "description": "The values as the source publishes them, when they were converted. tools/energy_db.py checks the conversion.",
+          "required": ["unit", "table"],
+          "additionalProperties": false,
+          "properties": {
+            "unit": { "enum": ["kg CO2-e/kWh", "kg CO2-e/GJ", "g CO2-e/kWh"] },
+            "scope1_2": { "type": "number" },
+            "scope3": { "type": "number" },
+            "total": { "type": "number" },
+            "table": { "type": "string", "description": "Where in the source: table, sheet and row." }
+          }
+        },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

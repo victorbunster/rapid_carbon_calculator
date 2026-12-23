@@ -26,6 +26,7 @@ import { createClimatePanel } from "./climate/climatePanel.js";
 import { createOpenMeteoClimateService } from "./climate/openMeteo.js";
 import { ACH_PRESETS, buildingHeatLoss, DEFAULT_THERMAL, demand, GROUND_FACTOR, NET_VOLUME_FACTOR } from "./thermal.js";
 import { CARRIERS, DEFAULT_SYSTEMS, deliveredEnergy, END_USES, loadSystemDb, seasonalEfficiency, SERVICES, sumDelivered } from "./hvac.js";
+import { factorsForSite, HEADLINES, loadEnergyDb, normaliseEnergy, operationalCarbon, siteArea, sumOperational } from "./operational.js";
 
 const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
@@ -56,6 +57,9 @@ const carbon = { adb: null, fdb: null, calc: null, error: null };
 /** Heating and cooling system database (data/hvac/), loaded in the background; `db` is null until it is. */
 const hvac = { db: null, error: null };
 
+/** Emission factors of energy carriers (data/energy/), loaded in the background; `db` is null until they are. */
+const energyData = { db: null, error: null };
+
 const fmt = (n, d = 0) => n.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d });
 const m2 = (n) => `${fmt(n)} m²`;
 const tonnes = (kg) => fmt(kg / 1000, kg < 100000 ? 1 : 0);
@@ -78,7 +82,14 @@ function loadProject() {
 }
 
 function normalise(p) {
-    return { version: 1, site: { ...DEFAULT_SITE, ...p.site }, thermal: { ...DEFAULT_THERMAL, ...p.thermal }, buildings: p.buildings.map((b) => newBuilding(b)) };
+    return {
+        version: 1,
+        site: { ...DEFAULT_SITE, ...p.site },
+        thermal: { ...DEFAULT_THERMAL, ...p.thermal },
+        // Headline and emission factor overrides (operational.js); a factor not overridden follows the site's location.
+        energy: normaliseEnergy(p.energy),
+        buildings: p.buildings.map((b) => newBuilding(b)),
+    };
 }
 
 function persist() {
@@ -328,6 +339,7 @@ function renderSiteLocation() {
             // For other modules (e.g. climate data): the site's Location, as in location.js.
             window.dispatchEvent(new CustomEvent("sitelocationchange", { detail: l }));
             renderSiteClimate();
+            renderEnergy(); // the emission factors follow the location
         },
     });
 }
@@ -724,6 +736,21 @@ function updateSystemNumbers() {
     const ok = d.complete && h.complete;
     systemInfo.total.innerHTML = `<b>${energyText(d.annual)}/yr${ok ? "" : "+"}</b> delivered · ${fmt(h.gfa ? d.annual / h.gfa : 0)} kWh/m² GFA`;
     systemInfo.total.title = ok ? "" : "+ means incomplete: a service with demand has no system, or an envelope element has no U-value";
+}
+
+/** Emission factors at the site (data/energy/ and the project's overrides), or null until the data has loaded. */
+function siteFactors() {
+    return energyData.db ? factorsForSite(state.project.site, energyData.db, state.project.energy.factors) : null;
+}
+
+async function loadEnergyFactors() {
+    try {
+        energyData.db = await loadEnergyDb();
+    } catch (e) {
+        energyData.error = `Could not load the emission factors: ${e.message}`;
+        setStatus(energyData.error, true);
+    }
+    renderEnergy();
 }
 
 async function loadHvac() {
@@ -1173,9 +1200,223 @@ function renderEnergy() {
         <li>Defaults are the minimum seasonal efficiencies of the EU ecodesign regulations (heat pump and chiller SCOP and SEER = ηs × 2.5), so most products do better. Enter a product's declared value on the Systems tab.</li>
         <li>Fans and pumps: auxiliary electricity as a share of demand, where a system's data gives one (none do by default).</li>
         <li>Not included: everything the Thermal tab leaves out (internal and solar gains, thermal bridges), hot water, lighting and appliances, part-load and climate effects on heat pump efficiency.</li>
+        <li><b>Operational carbon = delivered energy × the emission factor of each carrier</b> at the site (EN 15978 stage B6), month by month. The factors follow the site's location; enter a factor of the project's own under Emission factors.</li>
+        <li>Australia: the NGA Factors 2026 by state and territory: location-based scope 2 and scope 3 for grid electricity, scope 1 and scope 3 for fuels (gas scope 3 for metro networks).</li>
+        <li>Other countries' electricity: Ember's emissions intensity of generation in the latest year, a life-cycle value not split by scope, without imports or grid losses. Fuels outside Australia: the UK government's 2026 conversion factors.</li>
+        <li>Fuels per kWh of their gross calorific value, as the boiler efficiencies. Biomass: the biogenic CO2 of burning wood counts as zero; its methane and nitrous oxide count. District heat and cooling depend on the network: enter its factor.</li>
+        <li>Not included: market-based factors (green power, certificates), hourly or marginal factors, future changes to the grid, and refrigerant leakage (stage B1).</li>
     </ul>`;
+    renderOperational(all, one);
+    renderSiteGrid();
     bindTabLinks(".for-energy");
     updateSystemNumbers();
+}
+
+// ---------- UI: operational carbon (right panel, Energy tab) ----------
+
+/** kgCO2e as people read it: kg below a tonne, else t. */
+function carbonPair(kg) {
+    if (kg < 1000) return [fmt(kg), "kgCO2e"];
+    const t = kg / 1000;
+    return [fmt(t, t < 100 ? 1 : 0), "tCO2e"];
+}
+const carbonText = (kg) => carbonPair(kg).join(" ");
+
+/** The carrier whose factor form is open on the Energy tab, or null. */
+let editingFactor = null;
+
+/** Scope of a carrier's direct part: fuels burnt on site are scope 1, energy bought is scope 2. */
+const directScope = (carrier) => (["electricity", "district_heat", "district_cooling"].includes(carrier) ? "scope 2" : "scope 1");
+
+/** Where a factor comes from, for its row in the factors table. */
+function factorWhere(carrier, f) {
+    if (!f) return carrier.startsWith("district") ? "Depends on the network: enter its factor." : "No factor for this site: enter one.";
+    if (f.overridden) {
+        const def = f.default ? `default ${fmt(f.default.value, 3)} (${esc(f.default.area)}, ${esc(f.default.source.name)})` : "no default";
+        return `This project${f.note ? `: ${esc(f.note)}` : ""} · ${def}`;
+    }
+    let split;
+    if (f.combined) split = `${esc((f.basis ?? "combined").toLowerCase())}, not split by scope`;
+    else split = `${directScope(carrier)} ${fmt(f.scope1_2, 3)} + scope 3 ${f.scope3 == null ? "not published" : fmt(f.scope3, 3)}`;
+    const year = f.year && !String(f.source.name).includes(String(f.year)) ? `, ${f.year}` : "";
+    return `${f.fallback ? "No factor for this country: " : ""}${esc(f.area)} · ${esc(f.source.name)}${year} · ${split}${f.note ? `<br>${esc(f.note)}` : ""}`;
+}
+
+/**
+ * KPIs, carbon by carrier, the emission factors with their override forms, and monthly carbon.
+ * `all`: [{ b, h, d }] per building with metrics; `one`: the selected building's entry, if any.
+ */
+function renderOperational(all, one) {
+    const factors = siteFactors();
+    const energy = state.project.energy;
+    const headline = energy.headline;
+    const plus = (ok) => (ok ? "" : `<span class="as-plus">+</span>`);
+    const dash = "–";
+    const ops = all.map((x) => ({ ...x, c: x.d && factors ? operationalCarbon(x.d, factors, { headline }) : null }));
+    const site = sumOperational(ops.map((x) => x.c));
+    const gfa = all.reduce((s, x) => s + x.h.gfa, 0);
+    const thermalComplete = all.every((x) => x.h.complete);
+    const complete = !!site && site.complete && thermalComplete;
+    const label = (c) => CARRIERS[c].label.toLowerCase();
+    const list = (cs) => cs.map(label).join(", ");
+
+    // KPIs and notes.
+    let html = "";
+    if (!energyData.db) html = `<p class="th-climate">${esc(energyData.error ?? "Loading emission factors…")}</p>`;
+    const kpi = (v, unit, l, title = "") => `<div class="kpi" title="${esc(title)}"><div class="v">${v}${unit ? ` <span class="u">${unit}</span>` : ""}</div><div class="l">${l}</div></div>`;
+    const pair = (kg) => (site ? carbonPair(kg) : [dash, ""]);
+    const [tv, tu] = pair(site?.kg ?? 0);
+    const [d1, d1u] = pair(site?.scope1_2 ?? 0);
+    const [d3, d3u] = pair(site?.scope3 ?? 0);
+    html += `<div class="kpis">
+        ${kpi(tv + (site ? plus(complete) : ""), tu ? `${tu}/yr` : "", `All buildings, ${HEADLINES[headline].short}`, "Delivered energy × the emission factor of each carrier")}
+        ${kpi(site && gfa ? fmt(site.kg / gfa, 1) + plus(complete) : dash, "", "kgCO2e/m² GFA·yr")}
+        ${kpi(d1, d1u ? `${d1u}/yr` : "", "Scope 1 and 2", "Fuel burnt on site (scope 1) and electricity or heat bought (scope 2)")}
+        ${kpi(d3, d3u ? `${d3u}/yr` : "", "Scope 3", "Upstream: fuel extraction, processing and transport, and grid losses")}
+    </div>
+    <label class="op-headline">Headline total <select id="op-headline" title="What the headline counts; both parts are shown either way">${Object.entries(HEADLINES)
+        .map(([k, h]) => `<option value="${k}"${k === headline ? " selected" : ""}>${h.label}</option>`)
+        .join("")}</select></label>`;
+    if (site) {
+        const notes = [];
+        if (site.missing.length) notes.push(`<span class="as-plus">+</span> no emission factor for ${list(site.missing)}, so it is not counted: enter one under Emission factors.`);
+        if (site.partial.length && headline === "all") notes.push(`<span class="as-plus">+</span> scope 3 of ${list(site.partial)} is not published for this site, so it counts as 0.`);
+        if (factors?.electricity?.fallback && site.byCarrier.electricity) notes.push(`<span class="as-plus">!</span> no grid factor for ${esc(siteArea(state.project.site).countryName ?? "this site's country")}: the world average is used. Enter the local grid's factor under Emission factors.`);
+        if (site.unsplit > 0) notes.push(`${carbonText(site.unsplit)}/yr is in neither scope part: ${site.combined.length ? `${list(site.combined)} has a life-cycle factor that covers scopes ${site.combined.includes("electricity") ? "2" : "1"} and 3 together` : "a factor of this project's own is not split by scope"}.`);
+        if (!site.complete && site.missing.length === 0 && !(site.partial.length && headline === "all")) notes.push(`<span class="as-plus">+</span> incomplete: a building with heating or cooling demand has no system.`);
+        if (!thermalComplete) notes.push(`<span class="as-plus">+</span> incomplete: an envelope element has no U-value.`);
+        html += notes.map((n) => `<p class="note">${n}</p>`).join("");
+    }
+
+    // Carbon by carrier, split by end use.
+    if (site && Object.keys(site.byCarrier).length) {
+        const split = {};
+        for (const { c } of ops) {
+            if (!c) continue;
+            for (const [k, u] of Object.entries(c.byEndUse)) if (u.carrier && u.kg) (split[u.carrier] ??= { heating: 0, cooling: 0, auxiliary: 0 })[k] += u.kg;
+        }
+        const k = site.kg >= 1000 ? 1000 : 1;
+        const cell = (kg) => (kg ? fmt(kg / k, k > 1 && kg / k < 100 ? 1 : 0) : "–");
+        const uses = Object.keys(END_USES).filter((u) => u !== "auxiliary" || site.byEndUse.auxiliary?.kg > 0);
+        html += `<table class="metrics grid energy-table"><tr><th>${k > 1 ? "tCO2e" : "kgCO2e"}/yr</th>${uses.map((u) => `<th>${END_USES[u].label}</th>`).join("")}<th>Total</th></tr>
+            ${Object.entries(site.byCarrier)
+                .map(([c, v]) => `<tr><td>${CARRIERS[c].label}</td>${uses.map((u) => `<td>${cell(split[c]?.[u])}</td>`).join("")}<td>${cell(v.kg)}</td></tr>`)
+                .join("")}
+            <tr class="total"><td>Total</td>${uses.map((u) => `<td>${cell(site.byEndUse[u]?.kg)}</td>`).join("")}<td>${cell(site.kg)}${plus(complete)}</td></tr></table>
+            <p class="note">Per year, ${HEADLINES[headline].short}. Delivered energy × each carrier's factor below.</p>`;
+    } else if (energyData.db) html += `<p class="empty">${site ? "No delivered energy, so no operational carbon." : "Needs the site's climate and the systems data."}</p>`;
+    $("op-carbon").innerHTML = html;
+    const hsel = $("op-headline");
+    if (hsel)
+        hsel.onchange = () => {
+            energy.headline = hsel.value;
+            persist();
+            renderEnergy();
+        };
+
+    // Emission factors: electricity always, the other carriers in use, and any the project sets.
+    if (factors) {
+        const shown = Object.keys(CARRIERS).filter((c) => c === "electricity" || site?.byCarrier[c] || site?.missing.includes(c) || energy.factors[c] || editingFactor === c);
+        const rows = shown.map((c) => {
+            const f = factors[c];
+            const cls = !f || f.fallback ? ` class="unset"` : "";
+            let row = `<tr${cls}><td>${CARRIERS[c].label}</td><td>${f ? fmt(f.value, 3) : "–"}</td><td><a href="#" data-factor-edit="${c}" title="Enter a factor of this project's own">${f?.overridden ? "edit" : f ? "change" : "enter"}</a></td></tr>
+                <tr${cls}><td class="sys" colspan="3">${factorWhere(c, f)}</td></tr>`;
+            if (editingFactor === c) {
+                const own = energy.factors[c];
+                row += `<tr class="op-edit"><td colspan="3"><div class="op-form" data-carrier="${c}">
+                    <label>kgCO2e per kWh delivered<input type="number" name="value" min="0" max="5" step="0.001" value="${own ? own.value : ""}" placeholder="${f && !f.overridden ? fmt(f.value, 3) : ""}"></label>
+                    <label>Source or note<input type="text" name="note" value="${esc(own?.note ?? "")}" placeholder="e.g. the supplier's or network's published factor"></label>
+                    <p class="note">Counted in full in the headline, whatever scopes it covers.</p>
+                    <div class="op-actions"><button type="button" data-op="save">Save</button>${own ? `<button type="button" data-op="clear">Use the default</button>` : ""}<button type="button" data-op="cancel">Cancel</button></div>
+                </div></td></tr>`;
+            }
+            return row;
+        });
+        const sources = [...new Map(shown.map((c) => factors[c]).filter((f) => f?.source || f?.default?.source).map((f) => f.source ?? f.default.source).map((s) => [s.id, s])).values()];
+        const credit = sources.length
+            ? `<p class="note op-credit">Sources: ${sources.map((s) => (s.url ? `<a href="${esc(s.url)}" target="_blank" rel="noopener">${esc(s.attribution ?? s.name)}</a>` : esc(s.attribution ?? s.name))).join(" ")}</p>`
+            : "";
+        const place = siteArea(state.project.site);
+        const s = state.project.site;
+        const where = s.name || s.place ? `For ${esc([place.regionName, place.countryName].filter(Boolean).join(", ") || s.name || "the site")}, from the ${`<a href="#" data-tab-link="site">site's location</a>`}.` : `Set the site's location on the <a href="#" data-tab-link="site">Site</a> tab to choose its grid.`;
+        $("op-factors").innerHTML = `<p class="note">${where}</p><table class="metrics grid energy-table op-factors"><tr><th>Carrier</th><th>kgCO2e/kWh</th><th></th></tr>${rows.join("")}</table>${credit}`;
+        bindFactorForms();
+    } else $("op-factors").innerHTML = `<p class="empty">${esc(energyData.error ?? "Loading emission factors…")}</p>`;
+
+    // Monthly: the selected building, else all buildings.
+    const oc = one ? ops.find((x) => x.b === one.b)?.c : site;
+    const series = oc && Object.fromEntries(Object.keys(END_USES).map((k) => [k, { annual: oc.byEndUse[k]?.kg ?? 0, monthly: oc.byEndUse[k]?.monthly ?? Array(12).fill(0) }]));
+    $("op-monthly").innerHTML = oc && oc.kg
+        ? stackedMonthlyChart(series, CARBON_CHART) + `<p class="note">${one ? esc(one.b.name) : "All buildings"} · operational carbon per month, by end use (${HEADLINES[headline].short})</p>`
+        : `<p class="empty">${oc ? "No operational carbon." : "Needs the site's climate, the systems and the emission factors."}</p>`;
+}
+
+/** The "change" links and the override form of the emission factors table. */
+function bindFactorForms() {
+    for (const a of document.querySelectorAll("#op-factors [data-factor-edit]")) {
+        a.onclick = (e) => {
+            e.preventDefault();
+            editingFactor = editingFactor === a.dataset.factorEdit ? null : a.dataset.factorEdit;
+            renderEnergy();
+            document.querySelector(`#op-factors .op-form input[name="value"]`)?.focus();
+        };
+    }
+    const form = document.querySelector("#op-factors .op-form");
+    if (!form) return;
+    const carrier = form.dataset.carrier;
+    const value = form.querySelector('input[name="value"]');
+    const note = form.querySelector('input[name="note"]');
+    const done = (status) => {
+        editingFactor = null;
+        persist();
+        renderEnergy();
+        if (status) setStatus(status);
+    };
+    form.querySelector('[data-op="save"]').onclick = () => {
+        const v = Number(value.value);
+        if (value.value === "" || !(v >= 0 && v <= 5)) {
+            value.setCustomValidity("Enter a factor from 0 to 5 kgCO2e/kWh");
+            value.reportValidity();
+            return;
+        }
+        state.project.energy.factors[carrier] = { value: v, note: note.value.trim() };
+        done(`${CARRIERS[carrier].label}: ${fmt(v, 3)} kgCO2e/kWh, this project's own factor`);
+    };
+    value.oninput = () => value.setCustomValidity("");
+    const clear = form.querySelector('[data-op="clear"]');
+    if (clear)
+        clear.onclick = () => {
+            delete state.project.energy.factors[carrier];
+            done(`${CARRIERS[carrier].label}: back to the site's default factor`);
+        };
+    form.querySelector('[data-op="cancel"]').onclick = () => {
+        editingFactor = null;
+        renderEnergy();
+    };
+    form.onkeydown = (e) => {
+        if (e.key === "Enter") form.querySelector('[data-op="save"]').click();
+        if (e.key === "Escape") form.querySelector('[data-op="cancel"]').click();
+    };
+}
+
+/** The Site tab's line under the climate: which grid the site is on and its factor. */
+function renderSiteGrid() {
+    const p = $("site-grid");
+    const s = state.project.site;
+    const f = siteFactors()?.electricity;
+    if (!f || !(s.name || s.place)) {
+        p.innerHTML = "";
+        return;
+    }
+    let where;
+    if (f.overridden) where = "Grid electricity: this project's own factor";
+    else if (f.fallback) where = `No grid factor for ${esc(siteArea(s).countryName ?? "this country")}: world average`;
+    else where = `Grid electricity: ${esc(f.area)}`;
+    const src = f.overridden ? "" : ` (${esc(f.source.name)}${f.year && !String(f.source.name).includes(f.year) ? `, ${f.year}` : ""})`;
+    p.innerHTML = `${where} · <b>${fmt(f.value, 2)}</b> kgCO2e/kWh${src} · <a href="#" data-right-tab-link="energy">Energy tab</a>`;
+    p.classList.toggle("warn", !!f.fallback);
+    bindTabLinks("#site-grid");
 }
 
 /** A rect with its top corners rounded: the free end of a bar, anchored to the baseline. */
@@ -1184,8 +1425,12 @@ function topRounded(x, y, w, h, r) {
     return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
 }
 
-/** Delivered energy per month as stacked bars by end use (heating, cooling, fans and pumps), with a table view. */
-function stackedMonthlyChart(byEndUse) {
+/** Chart settings for delivered energy (the default) and operational carbon. */
+const ENERGY_CHART = { text: (kWh) => energyText(kWh), units: ["kWh", "MWh"], what: "delivered", aria: "Monthly delivered energy by end use" };
+const CARBON_CHART = { text: (kg) => carbonText(kg), units: ["kgCO2e", "tCO2e"], what: "operational carbon", aria: "Monthly operational carbon by end use" };
+
+/** Per month as stacked bars by end use (heating, cooling, fans and pumps), with a table view; byEndUse: { annual, monthly }. */
+function stackedMonthlyChart(byEndUse, { text, units, what, aria } = ENERGY_CHART) {
     const W = 252, Hh = 120, left = 30, bottom = 16, top = 6, gap = 2;
     const keys = Object.keys(END_USES).filter((k) => byEndUse[k].annual > 0);
     const totals = MONTH_LETTERS.map((_, i) => keys.reduce((s, k) => s + byEndUse[k].monthly[i], 0));
@@ -1199,7 +1444,7 @@ function stackedMonthlyChart(byEndUse) {
     const y = (v) => top + (Hh - top - bottom) * (1 - v / scaleMax);
     const cw = (W - left) / 12;
     const bw = Math.max(4, cw - 6);
-    let svg = `<svg class="th-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Monthly delivered energy by end use">`;
+    let svg = `<svg class="th-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="${aria}">`;
     for (const t of ticks) svg += `<line class="axis" x1="${left}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${left - 4}" y="${y(t) + 3}" text-anchor="end">${fmt(t, step < 1 ? 1 : 0)}</text>`;
     for (let i = 0; i < 12; i++) {
         const x = left + i * cw + (cw - bw) / 2;
@@ -1212,17 +1457,17 @@ function stackedMonthlyChart(byEndUse) {
             // A 2 px gap above each segment that has another on top of it.
             const h = Math.max(0, y0 - y1 - (j < segs.length - 1 ? gap : 0));
             const yTop = j < segs.length - 1 ? y1 + gap : y1;
-            const tip = `${MONTHS_FULL[i]}: ${END_USES[s.key].label.toLowerCase()} ${energyText(byEndUse[s.key].monthly[i])}`;
+            const tip = `${MONTHS_FULL[i]}: ${END_USES[s.key].label.toLowerCase()} ${text(byEndUse[s.key].monthly[i])}`;
             const shape = j === segs.length - 1 ? `<path d="${topRounded(x, yTop, bw, h, 4)}"` : `<rect x="${x}" y="${yTop}" width="${bw}" height="${h}"`;
             svg += `${shape} fill="${END_USE_COLORS[s.key]}"><title>${tip}</title>${j === segs.length - 1 ? "</path>" : "</rect>"}`;
         });
-        svg += `<rect x="${left + i * cw}" y="${top}" width="${cw}" height="${Hh - top - bottom}" fill="transparent"><title>${MONTHS_FULL[i]}: ${energyText(totals[i])} delivered${segs.length > 1 ? ` (${segs.map((s) => `${END_USES[s.key].label.toLowerCase()} ${energyText(byEndUse[s.key].monthly[i])}`).join(", ")})` : ""}</title></rect>`;
+        svg += `<rect x="${left + i * cw}" y="${top}" width="${cw}" height="${Hh - top - bottom}" fill="transparent"><title>${MONTHS_FULL[i]}: ${text(totals[i])} ${what}${segs.length > 1 ? ` (${segs.map((s) => `${END_USES[s.key].label.toLowerCase()} ${text(byEndUse[s.key].monthly[i])}`).join(", ")})` : ""}</title></rect>`;
         svg += `<text x="${left + i * cw + cw / 2}" y="${Hh - 4}" text-anchor="middle">${MONTH_LETTERS[i]}</text>`;
     }
     svg += `</svg>`;
-    const legend = `<div class="th-legend">${keys.map((key) => `<span><i style="background:${END_USE_COLORS[key]}"></i>${END_USES[key].label}</span>`).join("")}<span>${mwh ? "MWh" : "kWh"} per month</span></div>`;
+    const legend = `<div class="th-legend">${keys.map((key) => `<span><i style="background:${END_USE_COLORS[key]}"></i>${END_USES[key].label}</span>`).join("")}<span>${units[mwh ? 1 : 0]} per month</span></div>`;
     const table = `<details class="en-values"><summary>Monthly values</summary><table class="metrics grid"><tr><th></th>${keys.map((key) => `<th>${END_USES[key].label}</th>`).join("")}<th>Total</th></tr>${MONTHS_FULL.map(
-        (m, i) => `<tr><td>${m.slice(0, 3)}</td>${keys.map((key) => `<td>${energyText(byEndUse[key].monthly[i])}</td>`).join("")}<td>${energyText(totals[i])}</td></tr>`,
+        (m, i) => `<tr><td>${m.slice(0, 3)}</td>${keys.map((key) => `<td>${text(byEndUse[key].monthly[i])}</td>`).join("")}<td>${text(totals[i])}</td></tr>`,
     ).join("")}</table></details>`;
     return svg + legend + table;
 }
@@ -1399,7 +1644,15 @@ function freeSpot(b) {
 function metricsCsv() {
     const uses = Object.keys(USES);
     const north = state.project.site.north ?? 0;
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete"];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`)];
+    const factors = siteFactors();
+    const headline = state.project.energy.headline;
+    const factorCols = Object.keys(CARRIERS).map((c) => factors?.[c]?.value ?? "").concat(
+        Object.keys(CARRIERS).map((c) => {
+            const f = factors?.[c];
+            return !f ? "" : f.overridden ? `project${f.note ? `: ${f.note}` : ""}` : `${f.source.id}: ${f.area} ${f.year ?? ""}`.trim();
+        }),
+    );
     const climate = siteClimate();
     const rows = state.project.buildings.map((b) => {
         const m = state.built.get(b.id)?.result.metrics;
@@ -1426,7 +1679,11 @@ function metricsCsv() {
             dl ? r(dl.annual) : "",
             dl ? dl.complete && h.complete : "",
         ];
-        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols];
+        const oc = dl && factors ? operationalCarbon(dl, factors, { headline }) : null;
+        const opCols = oc
+            ? [...Object.keys(CARRIERS).map((c) => r(oc.byCarrier[c]?.kg ?? 0)), r(oc.scope1_2), r(oc.scope3), r(oc.unsplit), r(oc.kg), r(h.gfa ? oc.kg / h.gfa : 0), headline, oc.complete && h.complete]
+            : [...Object.keys(CARRIERS).map(() => ""), "", "", "", "", "", headline, ""];
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...opCols, ...factorCols];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
@@ -1447,6 +1704,7 @@ async function main() {
     renderSystems();
     loadCarbon(); // in the background, next to the kernel
     loadHvac();
+    loadEnergyFactors();
     try {
         const t0 = performance.now();
         await initKernel();

@@ -5,7 +5,8 @@ demand. You place the site with a built-in place search and map, then model its
 buildings parametrically. Each building gets walls, windows, roofs and floors from an
 assembly library with kgCO2e/m² and U-values. As you change the scheme, the app reports
 its areas, its embodied carbon (A1–A3), its heating and cooling demand, using degree
-days from the site's climate, and the energy its heating and cooling systems use. It runs entirely in the browser, with no account and no
+days from the site's climate, the energy its heating and cooling systems use, and the carbon
+of that energy from the site's grid and fuels. It runs entirely in the browser, with no account and no
 install. The site's climate comes from the free Open-Meteo weather service; everything
 else works offline.
 
@@ -54,6 +55,9 @@ else works offline.
   system's seasonal efficiency (SCOP, SEER, boiler efficiency) and reports delivered energy by
   energy carrier, per year and per month. Defaults are the EU ecodesign minimums; enter a
   product's own value.
+- **Operational carbon.** Delivered energy × the emission factor of each energy carrier at the
+  site, chosen from its location: Australian states from the NGA Factors, other countries'
+  grids from Ember. Scope 1 and 2 and scope 3 are reported apart; any factor can be overridden.
 - **Exports.** Project JSON, a STEP file of every solid, and a metrics CSV.
 - **Reset.** One click starts the project again from scratch.
 
@@ -130,13 +134,13 @@ The right panel has four tabs for the results:
 | **Area**     | site summary (GFA, plot ratio, coverage, height, volume, façade and window area), GFA by use, the selected building's metrics, façade by orientation |
 | **Embodied** | embodied carbon (A1–A3) of the site, a bar per building, and the selected building's carbon per element |
 | **Thermal**  | heating and cooling demand, the heat loss coefficient and monthly demand (see [Thermal demand](#thermal-demand)) |
-| **Energy**   | delivered energy by end use and energy carrier, the selected building's systems, and delivered energy per month (see [Delivered energy](#delivered-energy)) |
+| **Energy**   | delivered energy by end use and energy carrier, operational carbon and the emission factors used, the selected building's systems, and delivered energy and carbon per month (see [Delivered energy](#delivered-energy) and [Operational carbon](#operational-carbon)) |
 
 Parameter groups and the right panel's sections fold away: click their heading. The
 app remembers the tabs and which groups are open.
 
 **Reset.** **Reset** in the top bar starts again from scratch: after you confirm, the
-buildings, site, climate and thermal settings return to the defaults (one 15 × 30 m
+buildings, site, climate, thermal settings and emission factor overrides return to the defaults (one 15 × 30 m
 building with a reverse-cycle split system on a 60 × 40 m site) and both panels return to their first tabs. It cannot be
 undone, so **Save** first to keep the project. Your own carbon factors and assemblies
 are kept.
@@ -305,7 +309,8 @@ your browser's `localStorage`.
   Rhino, Revit, FreeCAD, or Chili3D itself.
 - Metrics CSV with one row per building, including the assembly ids and carbon
   per element, façade and window area per orientation, the heating and cooling
-  systems, and delivered energy by end use and by carrier.
+  systems, delivered energy by end use and by carrier, and operational carbon by carrier and
+  by scope with the emission factors used.
 
 ## Carbon factors
 
@@ -465,6 +470,35 @@ itself is incomplete.
   the effect of part load and of the climate on heat pump efficiency. Fans and pumps count only
   where a system's data gives them; none do by default.
 
+## Operational carbon
+
+The **Energy** tab also turns delivered energy into operational carbon (EN 15978 stage B6):
+
+- **kgCO2e/yr = Σ delivered kWh/yr × kgCO2e/kWh** of each carrier, month by month.
+- The factors follow the site's location (Site tab): its state or region first, then its
+  country, then a world default. A line under the Site tab's climate names the grid and its
+  factor.
+- Scope 1 (fuel burnt on site) or scope 2 (electricity bought) and scope 3 (upstream: fuel
+  supply and grid losses) are shown apart. **Headline total** chooses what the headline counts:
+  scopes 1, 2 and 3 (the default) or scopes 1 and 2.
+- **change** next to a factor enters a factor of the project's own, with a note. It is saved
+  with the project and counted in full. **Use the default** goes back to the site's factor.
+
+| Where | Electricity | Fuels |
+| --- | --- | --- |
+| Australia | NGA Factors 2026 by state and territory (location-based scope 2 + scope 3) | NGA Factors 2026 (scope 1 + scope 3; gas scope 3 by state) |
+| Other countries | Ember: emissions intensity of generation, latest year (life-cycle, not split by scope) | UK government conversion factors 2026 |
+| Nowhere in the data | world average from Ember, with a warning to enter the local grid's factor | as above |
+
+District heat and cooling depend on the network: enter the network's factor. Fuels are per kWh
+of gross calorific value, as the boiler efficiencies. The biogenic CO2 of burning wood counts as
+zero. The factors, their sources and their limits are in [`data/energy/`](data/energy/README.md).
+
+A **+** marks an incomplete total: a carrier in use has no factor, a factor's scope 3 isn't
+published (Tasmania's and the Northern Territory's gas), or delivered energy is incomplete. Not
+included: market-based factors (green power, certificates), hourly or marginal factors, future
+changes to the grid, and refrigerant leakage (stage B1).
+
 ## Metrics
 
 | Metric        | Definition                                                     |
@@ -499,7 +533,10 @@ validation and the climate stub, rebuilding the database while the server runs, 
 committed map layers.
 
 `test_hvac_db.py` runs the heating and cooling system checker on `data/hvac/` and on broken
-examples, and checks that the app's default systems exist.
+examples, and checks that the app's default systems exist. `test_energy_db.py` does the same for
+the emission factors in `data/energy/`: every Australian state and territory has its own
+electricity factor, matching falls back from region to country to world, and the Ember import
+works.
 
 `test_static.py` checks the static index: every key can be found where the browser looks for
 it, and the committed fixture index and fold test vectors in `tests/fixtures/static/` are up to
@@ -509,8 +546,8 @@ The browser modules have their own tests. With `python tools/serve.py` running, 
 http://localhost:8173/tests/browser/. They cover coordinate parsing and the `Location` model,
 the API and climate clients, degree days, the climate statistics and Köppen classes, the
 Open-Meteo connector (with a fake fetch: no network), the map style, the picker component, and
-delivered energy from the heating and cooling systems (against hand calculations) with the
-committed system data. They also load the
+delivered energy from the heating and cooling systems and operational carbon (against hand
+calculations) with the committed system and emission factor data. They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
 
@@ -531,6 +568,7 @@ src/main.js         app state, panel tabs, auto-generated parameter UI, reset/sa
 src/carbon.js       construction slots of a building and its embodied carbon (area × assembly kgCO2e/m²)
 src/thermal.js      heat loss coefficient and heating / cooling demand by the degree-day method
 src/hvac.js         heating and cooling systems: system database, delivered energy by carrier and end use
+src/operational.js  emission factors for the site and operational carbon by carrier, end use and scope
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
 src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)
@@ -544,7 +582,8 @@ data/carbon/        factor database as JSON: NABERS 2026.3 (generated), estimate
                     NCC 2025 density / conductivity; see its README
 data/assemblies/    assemblies as JSON: example library + custom.json, linked to the factors; see its README
 data/hvac/          heating and cooling systems with seasonal efficiencies (EU ecodesign minimums) + custom.json; see its README
-tools/              import_nabers.py (workbook → JSON), carbon_db.py, assembly_db.py and hvac_db.py (Python loaders and `check` validators),
+data/energy/        emission factors of energy carriers: NGA (Australia), Ember (electricity), UK (fuels) + custom.json; see its README
+tools/              import_nabers.py (workbook → JSON), carbon_db.py, assembly_db.py, hvac_db.py and energy_db.py (Python loaders and `check` validators),
                     serve.py (app server + location/climate API), geodata.py (download and build data/geo/),
                     locations.py (place search), climate.py (climate interface), build_site.py (static site for Pages)
 data/geo/           place search index and its static copy (both built), Natural Earth map layers and glyphs; see its README
@@ -585,9 +624,8 @@ Planned next, roughly in order. Each item has an implementation prompt in
 
 1. **HVAC calculations linked to thermal demand.** Done: see
    [Delivered energy](#delivered-energy).
-2. **Carbon from energy use and the local energy mix.** Operational carbon from
-   delivered energy and the emission factors of the site's grid and fuels, chosen
-   from the site location.
+2. **Carbon from energy use and the local energy mix.** Done: see
+   [Operational carbon](#operational-carbon).
 3. **On-site PV generation from the site's solar conditions.** PV output from the
    roof area, orientation and tilt, and the solar radiation of the site's climate.
 4. **Embodied carbon of PV panels.** Count the panels, mounting and inverters in the
@@ -623,6 +661,16 @@ Geographic data in `data/geo/` (details in [its README](data/geo/README.md)):
 
 Data in `data/hvac/`: seasonal efficiencies cited from EU ecodesign regulations
 (EUR-Lex), each with its regulation, annex and point.
+
+Data in `data/energy/` (details in [its README](data/energy/README.md)):
+
+- **Australia:** DCCEEW 2026, Australian National Greenhouse Accounts Factors,
+  [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+- **Electricity elsewhere:** Ember (2026), Yearly Electricity Data, CC BY 4.0.
+- **Fuels elsewhere:** UK government GHG conversion factors 2026, © Crown copyright,
+  Open Government Licence v3.0.
+
+The app credits each source next to the factors it uses.
 
 Data in `data/carbon/`:
 

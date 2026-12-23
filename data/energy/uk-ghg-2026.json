@@ -1,0 +1,77 @@
+{
+  "$schema": "schema.json",
+  "source": {
+    "id": "uk-ghg-2026",
+    "name": "UK GHG conversion factors 2026",
+    "publisher": "UK Department for Energy Security and Net Zero",
+    "year": 2026,
+    "licence": "Open Government Licence v3.0",
+    "attribution": "Greenhouse gas reporting: conversion factors 2026, full set. © Crown copyright 2026, Open Government Licence v3.0.",
+    "url": "https://www.gov.uk/government/publications/greenhouse-gas-reporting-conversion-factors-2026",
+    "notes": "World defaults for fuels where no national factor is loaded. Scope 1 from the Fuels and Bioenergy sheets, scope 3 (well-to-tank) from WTT- fuels and WTT- bioenergy, per kWh of gross calorific value. Natural gas uses the 100% mineral blend row, without the UK grid's biomethane share. The scope 3 values reflect UK supply chains."
+  },
+  "factors": [
+    {
+      "id": "gas/world",
+      "carrier": "gas",
+      "area": "World (UK factors)",
+      "scope1_2": 0.18442,
+      "scope3": 0.03021,
+      "total": 0.21463,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.18442,
+        "scope3": 0.03021,
+        "table": "Fuels and WTT- fuels: Natural gas (100% mineral blend), kWh (Gross CV)"
+      }
+    },
+    {
+      "id": "lpg/world",
+      "carrier": "lpg",
+      "area": "World (UK factors)",
+      "scope1_2": 0.2145,
+      "scope3": 0.02548,
+      "total": 0.23998,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.2145,
+        "scope3": 0.02548,
+        "table": "Fuels and WTT- fuels: LPG, kWh (Gross CV)"
+      }
+    },
+    {
+      "id": "oil/world",
+      "carrier": "oil",
+      "area": "World (UK factors)",
+      "scope1_2": 0.24677,
+      "scope3": 0.05153,
+      "total": 0.2983,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.24677,
+        "scope3": 0.05153,
+        "table": "Fuels and WTT- fuels: Burning oil, kWh (Gross CV)"
+      },
+      "note": "Burning oil (kerosene), the usual heating oil."
+    },
+    {
+      "id": "biomass/world",
+      "carrier": "biomass",
+      "area": "World (UK factors)",
+      "scope1_2": 0.01193,
+      "scope3": 0.03744,
+      "total": 0.04937,
+      "year": 2026,
+      "published": {
+        "unit": "kg CO2-e/kWh",
+        "scope1_2": 0.01193,
+        "scope3": 0.03744,
+        "table": "Bioenergy and WTT- bioenergy: Wood pellets, kWh"
+      },
+      "note": "Methane and nitrous oxide only: the biogenic CO2 of burning the pellets (0.35 kg/kWh, 'Outside of scopes') counts as zero."
+    }
+  ]
+}

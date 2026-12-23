@@ -45,6 +45,7 @@
             <div id="site-form" class="form site-form"></div>
             <div id="site-location"></div>
             <div id="site-climate"></div>
+            <p id="site-grid" class="site-grid"></p>
         </section>
         <section class="for-buildings">
             <div class="section-head">
@@ -81,7 +82,7 @@
             <button role="tab" data-tab="area" title="Floor areas, ratios, heights and façades">Area</button>
             <button role="tab" data-tab="embodied" title="Embodied carbon (A1–A3) of the site, each building and each element">Embodied</button>
             <button role="tab" data-tab="thermal" title="Heating and cooling demand by the degree-day method">Thermal</button>
-            <button role="tab" data-tab="energy" title="Delivered energy by carrier, after the heating and cooling systems">Energy</button>
+            <button role="tab" data-tab="energy" title="Delivered energy and operational carbon, after the heating and cooling systems">Energy</button>
         </nav>
         <div class="for-area">
             <section data-fold="summary">
@@ -139,6 +140,14 @@
                 <h2>Delivered energy</h2>
                 <div id="energy"></div>
             </section>
+            <section data-fold="op-carbon">
+                <h2>Operational carbon</h2>
+                <div id="op-carbon"></div>
+            </section>
+            <section data-fold="op-factors">
+                <h2>Emission factors</h2>
+                <div id="op-factors"></div>
+            </section>
             <section data-fold="energy-carriers">
                 <h2>By energy carrier</h2>
                 <div id="energy-carriers"></div>
@@ -150,6 +159,10 @@
             <section data-fold="energy-monthly">
                 <h2>Monthly delivered energy</h2>
                 <div id="energy-monthly"></div>
+            </section>
+            <section data-fold="op-monthly">
+                <h2>Monthly operational carbon</h2>
+                <div id="op-monthly"></div>
             </section>
             <section data-fold="energy-method">
                 <h2>Method</h2>

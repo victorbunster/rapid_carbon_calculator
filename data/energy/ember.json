@@ -1,0 +1,2955 @@
+{
+  "$schema": "schema.json",
+  "source": {
+    "id": "ember",
+    "name": "Ember yearly electricity data",
+    "publisher": "Ember",
+    "year": 2026,
+    "licence": "CC BY 4.0",
+    "attribution": "Ember (2026), Yearly Electricity Data, ember-energy.org. CC BY 4.0.",
+    "url": "https://ember-energy.org/data/yearly-electricity-data/",
+    "notes": "Emissions intensity of each country's total electricity generation in its latest year with data, from release_generation_yearly_global.csv. Life-cycle: each source's intensity includes its upstream and infrastructure emissions (solar about 48, wind about 12, hydro about 24 gCO2e/kWh), so the value covers what scopes 2 and 3 cover but is not split between them. Generation-based: imports are not counted, and transmission and distribution losses are not included. Rebuilt with python tools/energy_db.py ember <csv>."
+  },
+  "factors": [
+    {
+      "id": "electricity/world",
+      "carrier": "electricity",
+      "area": "World",
+      "total": 0.45896,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 458.957,
+        "table": "release_generation_yearly_global.csv: World, 2025, Total generation"
+      },
+      "note": "World average: a fallback for a site whose country has no factor. Enter the local grid's factor instead."
+    },
+    {
+      "id": "electricity/AE",
+      "carrier": "electricity",
+      "country": "AE",
+      "area": "United Arab Emirates",
+      "total": 0.46966,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 469.657,
+        "table": "release_generation_yearly_global.csv: United Arab Emirates, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AF",
+      "carrier": "electricity",
+      "country": "AF",
+      "area": "Afghanistan",
+      "total": 0.08878,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 88.782,
+        "table": "release_generation_yearly_global.csv: Afghanistan, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AG",
+      "carrier": "electricity",
+      "country": "AG",
+      "area": "Antigua and Barbuda",
+      "total": 0.61308,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 613.079,
+        "table": "release_generation_yearly_global.csv: Antigua and Barbuda, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AL",
+      "carrier": "electricity",
+      "country": "AL",
+      "area": "Albania",
+      "total": 0.02627,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 26.272,
+        "table": "release_generation_yearly_global.csv: Albania, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AM",
+      "carrier": "electricity",
+      "country": "AM",
+      "area": "Armenia",
+      "total": 0.24194,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 241.941,
+        "table": "release_generation_yearly_global.csv: Armenia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AO",
+      "carrier": "electricity",
+      "country": "AO",
+      "area": "Angola",
+      "total": 0.18296,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 182.961,
+        "table": "release_generation_yearly_global.csv: Angola, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AR",
+      "carrier": "electricity",
+      "country": "AR",
+      "area": "Argentina",
+      "total": 0.34488,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 344.88,
+        "table": "release_generation_yearly_global.csv: Argentina, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AS",
+      "carrier": "electricity",
+      "country": "AS",
+      "area": "American Samoa",
+      "total": 0.61081,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 610.811,
+        "table": "release_generation_yearly_global.csv: American Samoa, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AT",
+      "carrier": "electricity",
+      "country": "AT",
+      "area": "Austria",
+      "total": 0.11661,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 116.605,
+        "table": "release_generation_yearly_global.csv: Austria, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AU",
+      "carrier": "electricity",
+      "country": "AU",
+      "area": "Australia",
+      "total": 0.51796,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 517.956,
+        "table": "release_generation_yearly_global.csv: Australia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AW",
+      "carrier": "electricity",
+      "country": "AW",
+      "area": "Aruba",
+      "total": 0.54142,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 541.42,
+        "table": "release_generation_yearly_global.csv: Aruba, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/AZ",
+      "carrier": "electricity",
+      "country": "AZ",
+      "area": "Azerbaijan",
+      "total": 0.63062,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 630.617,
+        "table": "release_generation_yearly_global.csv: Azerbaijan, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BA",
+      "carrier": "electricity",
+      "country": "BA",
+      "area": "Bosnia Herzegovina",
+      "total": 0.56932,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 569.323,
+        "table": "release_generation_yearly_global.csv: Bosnia Herzegovina, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BB",
+      "carrier": "electricity",
+      "country": "BB",
+      "area": "Barbados",
+      "total": 0.54805,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 548.046,
+        "table": "release_generation_yearly_global.csv: Barbados, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BD",
+      "carrier": "electricity",
+      "country": "BD",
+      "area": "Bangladesh",
+      "total": 0.69031,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 690.312,
+        "table": "release_generation_yearly_global.csv: Bangladesh, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BE",
+      "carrier": "electricity",
+      "country": "BE",
+      "area": "Belgium",
+      "total": 0.15126,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 151.262,
+        "table": "release_generation_yearly_global.csv: Belgium, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BF",
+      "carrier": "electricity",
+      "country": "BF",
+      "area": "Burkina Faso",
+      "total": 0.48956,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 489.557,
+        "table": "release_generation_yearly_global.csv: Burkina Faso, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BG",
+      "carrier": "electricity",
+      "country": "BG",
+      "area": "Bulgaria",
+      "total": 0.27535,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 275.347,
+        "table": "release_generation_yearly_global.csv: Bulgaria, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BH",
+      "carrier": "electricity",
+      "country": "BH",
+      "area": "Bahrain",
+      "total": 0.90248,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 902.477,
+        "table": "release_generation_yearly_global.csv: Bahrain, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BI",
+      "carrier": "electricity",
+      "country": "BI",
+      "area": "Burundi",
+      "total": 0.17568,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 175.676,
+        "table": "release_generation_yearly_global.csv: Burundi, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BJ",
+      "carrier": "electricity",
+      "country": "BJ",
+      "area": "Benin",
+      "total": 0.49459,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 494.588,
+        "table": "release_generation_yearly_global.csv: Benin, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BN",
+      "carrier": "electricity",
+      "country": "BN",
+      "area": "Brunei Darussalam",
+      "total": 0.89315,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 893.146,
+        "table": "release_generation_yearly_global.csv: Brunei Darussalam, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BO",
+      "carrier": "electricity",
+      "country": "BO",
+      "area": "Bolivia",
+      "total": 0.48128,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 481.278,
+        "table": "release_generation_yearly_global.csv: Bolivia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BR",
+      "carrier": "electricity",
+      "country": "BR",
+      "area": "Brazil",
+      "total": 0.10922,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 109.218,
+        "table": "release_generation_yearly_global.csv: Brazil, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BS",
+      "carrier": "electricity",
+      "country": "BS",
+      "area": "Bahamas",
+      "total": 0.64559,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 645.586,
+        "table": "release_generation_yearly_global.csv: Bahamas, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BT",
+      "carrier": "electricity",
+      "country": "BT",
+      "area": "Bhutan",
+      "total": 0.0238,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 23.805,
+        "table": "release_generation_yearly_global.csv: Bhutan, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BW",
+      "carrier": "electricity",
+      "country": "BW",
+      "area": "Botswana",
+      "total": 0.8394,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 839.403,
+        "table": "release_generation_yearly_global.csv: Botswana, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BY",
+      "carrier": "electricity",
+      "country": "BY",
+      "area": "Belarus",
+      "total": 0.31442,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 314.418,
+        "table": "release_generation_yearly_global.csv: Belarus, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/BZ",
+      "carrier": "electricity",
+      "country": "BZ",
+      "area": "Belize",
+      "total": 0.16632,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 166.324,
+        "table": "release_generation_yearly_global.csv: Belize, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CA",
+      "carrier": "electricity",
+      "country": "CA",
+      "area": "Canada",
+      "total": 0.19159,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 191.587,
+        "table": "release_generation_yearly_global.csv: Canada, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CD",
+      "carrier": "electricity",
+      "country": "CD",
+      "area": "Congo (DRC)",
+      "total": 0.02417,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 24.169,
+        "table": "release_generation_yearly_global.csv: Congo (DRC), 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CF",
+      "carrier": "electricity",
+      "country": "CF",
+      "area": "Central African Republic",
+      "total": 0.03125,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 31.25,
+        "table": "release_generation_yearly_global.csv: Central African Republic, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CG",
+      "carrier": "electricity",
+      "country": "CG",
+      "area": "Congo",
+      "total": 0.71557,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 715.568,
+        "table": "release_generation_yearly_global.csv: Congo, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CH",
+      "carrier": "electricity",
+      "country": "CH",
+      "area": "Switzerland",
+      "total": 0.03905,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 39.049,
+        "table": "release_generation_yearly_global.csv: Switzerland, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CI",
+      "carrier": "electricity",
+      "country": "CI",
+      "area": "Cote d'Ivoire",
+      "total": 0.39838,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 398.384,
+        "table": "release_generation_yearly_global.csv: Cote d'Ivoire, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CK",
+      "carrier": "electricity",
+      "country": "CK",
+      "area": "Cook Islands (the)",
+      "total": 0.5,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 500.0,
+        "table": "release_generation_yearly_global.csv: Cook Islands (the), 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CL",
+      "carrier": "electricity",
+      "country": "CL",
+      "area": "Chile",
+      "total": 0.2906,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 290.599,
+        "table": "release_generation_yearly_global.csv: Chile, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CM",
+      "carrier": "electricity",
+      "country": "CM",
+      "area": "Cameroon",
+      "total": 0.21986,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 219.859,
+        "table": "release_generation_yearly_global.csv: Cameroon, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CN",
+      "carrier": "electricity",
+      "country": "CN",
+      "area": "China",
+      "total": 0.52828,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 528.278,
+        "table": "release_generation_yearly_global.csv: China, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CO",
+      "carrier": "electricity",
+      "country": "CO",
+      "area": "Colombia",
+      "total": 0.18482,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 184.817,
+        "table": "release_generation_yearly_global.csv: Colombia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CR",
+      "carrier": "electricity",
+      "country": "CR",
+      "area": "Costa Rica",
+      "total": 0.02459,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 24.588,
+        "table": "release_generation_yearly_global.csv: Costa Rica, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CU",
+      "carrier": "electricity",
+      "country": "CU",
+      "area": "Cuba",
+      "total": 0.63277,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 632.772,
+        "table": "release_generation_yearly_global.csv: Cuba, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CV",
+      "carrier": "electricity",
+      "country": "CV",
+      "area": "Cabo Verde",
+      "total": 0.49485,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 494.845,
+        "table": "release_generation_yearly_global.csv: Cabo Verde, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CY",
+      "carrier": "electricity",
+      "country": "CY",
+      "area": "Cyprus",
+      "total": 0.5052,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 505.196,
+        "table": "release_generation_yearly_global.csv: Cyprus, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/CZ",
+      "carrier": "electricity",
+      "country": "CZ",
+      "area": "Czechia",
+      "total": 0.40083,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 400.829,
+        "table": "release_generation_yearly_global.csv: Czechia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/DE",
+      "carrier": "electricity",
+      "country": "DE",
+      "area": "Germany",
+      "total": 0.33412,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 334.117,
+        "table": "release_generation_yearly_global.csv: Germany, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/DJ",
+      "carrier": "electricity",
+      "country": "DJ",
+      "area": "Djibouti",
+      "total": 0.21569,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 215.686,
+        "table": "release_generation_yearly_global.csv: Djibouti, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/DK",
+      "carrier": "electricity",
+      "country": "DK",
+      "area": "Denmark",
+      "total": 0.11196,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 111.962,
+        "table": "release_generation_yearly_global.csv: Denmark, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/DM",
+      "carrier": "electricity",
+      "country": "DM",
+      "area": "Dominica",
+      "total": 0.5375,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 537.5,
+        "table": "release_generation_yearly_global.csv: Dominica, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/DO",
+      "carrier": "electricity",
+      "country": "DO",
+      "area": "Dominican Republic",
+      "total": 0.50945,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 509.452,
+        "table": "release_generation_yearly_global.csv: Dominican Republic, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/DZ",
+      "carrier": "electricity",
+      "country": "DZ",
+      "area": "Algeria",
+      "total": 0.63321,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 633.209,
+        "table": "release_generation_yearly_global.csv: Algeria, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/EC",
+      "carrier": "electricity",
+      "country": "EC",
+      "area": "Ecuador",
+      "total": 0.158,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 158.002,
+        "table": "release_generation_yearly_global.csv: Ecuador, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/EE",
+      "carrier": "electricity",
+      "country": "EE",
+      "area": "Estonia",
+      "total": 0.31856,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 318.56,
+        "table": "release_generation_yearly_global.csv: Estonia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/EG",
+      "carrier": "electricity",
+      "country": "EG",
+      "area": "Egypt",
+      "total": 0.55891,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 558.91,
+        "table": "release_generation_yearly_global.csv: Egypt, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/ER",
+      "carrier": "electricity",
+      "country": "ER",
+      "area": "Eritrea",
+      "total": 0.56092,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 560.924,
+        "table": "release_generation_yearly_global.csv: Eritrea, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/ES",
+      "carrier": "electricity",
+      "country": "ES",
+      "area": "Spain",
+      "total": 0.15406,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 154.064,
+        "table": "release_generation_yearly_global.csv: Spain, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/ET",
+      "carrier": "electricity",
+      "country": "ET",
+      "area": "Ethiopia",
+      "total": 0.02345,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 23.452,
+        "table": "release_generation_yearly_global.csv: Ethiopia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/FI",
+      "carrier": "electricity",
+      "country": "FI",
+      "area": "Finland",
+      "total": 0.05875,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 58.752,
+        "table": "release_generation_yearly_global.csv: Finland, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/FJ",
+      "carrier": "electricity",
+      "country": "FJ",
+      "area": "Fiji",
+      "total": 0.2711,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 271.1,
+        "table": "release_generation_yearly_global.csv: Fiji, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/FK",
+      "carrier": "electricity",
+      "country": "FK",
+      "area": "Falkland Islands (Malvinas)",
+      "total": 0.7,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 700.0,
+        "table": "release_generation_yearly_global.csv: Falkland Islands (Malvinas), 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/FO",
+      "carrier": "electricity",
+      "country": "FO",
+      "area": "Faroe Islands",
+      "total": 0.36122,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 361.224,
+        "table": "release_generation_yearly_global.csv: Faroe Islands, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/FR",
+      "carrier": "electricity",
+      "country": "FR",
+      "area": "France",
+      "total": 0.04122,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 41.224,
+        "table": "release_generation_yearly_global.csv: France, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GA",
+      "carrier": "electricity",
+      "country": "GA",
+      "area": "Gabon",
+      "total": 0.52416,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 524.156,
+        "table": "release_generation_yearly_global.csv: Gabon, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GB",
+      "carrier": "electricity",
+      "country": "GB",
+      "area": "United Kingdom",
+      "total": 0.218,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 218.001,
+        "table": "release_generation_yearly_global.csv: United Kingdom, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GD",
+      "carrier": "electricity",
+      "country": "GD",
+      "area": "Grenada",
+      "total": 0.632,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 632.0,
+        "table": "release_generation_yearly_global.csv: Grenada, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GE",
+      "carrier": "electricity",
+      "country": "GE",
+      "area": "Georgia",
+      "total": 0.14175,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 141.753,
+        "table": "release_generation_yearly_global.csv: Georgia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GF",
+      "carrier": "electricity",
+      "country": "GF",
+      "area": "French Guiana",
+      "total": 0.25049,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 250.493,
+        "table": "release_generation_yearly_global.csv: French Guiana, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GH",
+      "carrier": "electricity",
+      "country": "GH",
+      "area": "Ghana",
+      "total": 0.46107,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 461.069,
+        "table": "release_generation_yearly_global.csv: Ghana, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GL",
+      "carrier": "electricity",
+      "country": "GL",
+      "area": "Greenland",
+      "total": 0.1381,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 138.103,
+        "table": "release_generation_yearly_global.csv: Greenland, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GM",
+      "carrier": "electricity",
+      "country": "GM",
+      "area": "Gambia",
+      "total": 0.59194,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 591.944,
+        "table": "release_generation_yearly_global.csv: Gambia, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GN",
+      "carrier": "electricity",
+      "country": "GN",
+      "area": "Guinea",
+      "total": 0.17894,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 178.937,
+        "table": "release_generation_yearly_global.csv: Guinea, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GP",
+      "carrier": "electricity",
+      "country": "GP",
+      "area": "Guadeloupe",
+      "total": 0.48163,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 481.633,
+        "table": "release_generation_yearly_global.csv: Guadeloupe, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GQ",
+      "carrier": "electricity",
+      "country": "GQ",
+      "area": "Equatorial Guinea",
+      "total": 0.6408,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 640.803,
+        "table": "release_generation_yearly_global.csv: Equatorial Guinea, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GR",
+      "carrier": "electricity",
+      "country": "GR",
+      "area": "Greece",
+      "total": 0.32473,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 324.735,
+        "table": "release_generation_yearly_global.csv: Greece, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GT",
+      "carrier": "electricity",
+      "country": "GT",
+      "area": "Guatemala",
+      "total": 0.29969,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 299.686,
+        "table": "release_generation_yearly_global.csv: Guatemala, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GU",
+      "carrier": "electricity",
+      "country": "GU",
+      "area": "Guam",
+      "total": 0.60043,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 600.426,
+        "table": "release_generation_yearly_global.csv: Guam, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GW",
+      "carrier": "electricity",
+      "country": "GW",
+      "area": "Guinea-Bissau",
+      "total": 0.61628,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 616.279,
+        "table": "release_generation_yearly_global.csv: Guinea-Bissau, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/GY",
+      "carrier": "electricity",
+      "country": "GY",
+      "area": "Guyana",
+      "total": 0.62845,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 628.45,
+        "table": "release_generation_yearly_global.csv: Guyana, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/HK",
+      "carrier": "electricity",
+      "country": "HK",
+      "area": "Hong Kong (SAR of China)",
+      "total": 0.67288,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 672.881,
+        "table": "release_generation_yearly_global.csv: Hong Kong (SAR of China), 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/HN",
+      "carrier": "electricity",
+      "country": "HN",
+      "area": "Honduras",
+      "total": 0.32216,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 322.162,
+        "table": "release_generation_yearly_global.csv: Honduras, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/HR",
+      "carrier": "electricity",
+      "country": "HR",
+      "area": "Croatia",
+      "total": 0.15852,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 158.517,
+        "table": "release_generation_yearly_global.csv: Croatia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/HT",
+      "carrier": "electricity",
+      "country": "HT",
+      "area": "Haiti",
+      "total": 0.43194,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 431.942,
+        "table": "release_generation_yearly_global.csv: Haiti, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/HU",
+      "carrier": "electricity",
+      "country": "HU",
+      "area": "Hungary",
+      "total": 0.16199,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 161.994,
+        "table": "release_generation_yearly_global.csv: Hungary, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/ID",
+      "carrier": "electricity",
+      "country": "ID",
+      "area": "Indonesia",
+      "total": 0.70533,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 705.326,
+        "table": "release_generation_yearly_global.csv: Indonesia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/IE",
+      "carrier": "electricity",
+      "country": "IE",
+      "area": "Ireland",
+      "total": 0.26139,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 261.386,
+        "table": "release_generation_yearly_global.csv: Ireland, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/IL",
+      "carrier": "electricity",
+      "country": "IL",
+      "area": "Israel",
+      "total": 0.49285,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 492.85,
+        "table": "release_generation_yearly_global.csv: Israel, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/IN",
+      "carrier": "electricity",
+      "country": "IN",
+      "area": "India",
+      "total": 0.66568,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 665.68,
+        "table": "release_generation_yearly_global.csv: India, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/IQ",
+      "carrier": "electricity",
+      "country": "IQ",
+      "area": "Iraq",
+      "total": 0.68233,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 682.329,
+        "table": "release_generation_yearly_global.csv: Iraq, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/IR",
+      "carrier": "electricity",
+      "country": "IR",
+      "area": "Iran",
+      "total": 0.65557,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 655.568,
+        "table": "release_generation_yearly_global.csv: Iran, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/IS",
+      "carrier": "electricity",
+      "country": "IS",
+      "area": "Iceland",
+      "total": 0.02776,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 27.756,
+        "table": "release_generation_yearly_global.csv: Iceland, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/IT",
+      "carrier": "electricity",
+      "country": "IT",
+      "area": "Italy",
+      "total": 0.28495,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 284.948,
+        "table": "release_generation_yearly_global.csv: Italy, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/JM",
+      "carrier": "electricity",
+      "country": "JM",
+      "area": "Jamaica",
+      "total": 0.54952,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 549.525,
+        "table": "release_generation_yearly_global.csv: Jamaica, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/JO",
+      "carrier": "electricity",
+      "country": "JO",
+      "area": "Jordan",
+      "total": 0.48994,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 489.941,
+        "table": "release_generation_yearly_global.csv: Jordan, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/JP",
+      "carrier": "electricity",
+      "country": "JP",
+      "area": "Japan",
+      "total": 0.47374,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 473.735,
+        "table": "release_generation_yearly_global.csv: Japan, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KE",
+      "carrier": "electricity",
+      "country": "KE",
+      "area": "Kenya",
+      "total": 0.09194,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 91.943,
+        "table": "release_generation_yearly_global.csv: Kenya, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KG",
+      "carrier": "electricity",
+      "country": "KG",
+      "area": "Kyrgyzstan",
+      "total": 0.07967,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 79.672,
+        "table": "release_generation_yearly_global.csv: Kyrgyzstan, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KH",
+      "carrier": "electricity",
+      "country": "KH",
+      "area": "Cambodia",
+      "total": 0.49876,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 498.761,
+        "table": "release_generation_yearly_global.csv: Cambodia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KI",
+      "carrier": "electricity",
+      "country": "KI",
+      "area": "Kiribati",
+      "total": 0.47619,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 476.19,
+        "table": "release_generation_yearly_global.csv: Kiribati, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KM",
+      "carrier": "electricity",
+      "country": "KM",
+      "area": "Comoros",
+      "total": 0.62,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 620.0,
+        "table": "release_generation_yearly_global.csv: Comoros, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KN",
+      "carrier": "electricity",
+      "country": "KN",
+      "area": "Saint Kitts and Nevis",
+      "total": 0.61504,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 615.044,
+        "table": "release_generation_yearly_global.csv: Saint Kitts and Nevis, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KP",
+      "carrier": "electricity",
+      "country": "KP",
+      "area": "North Korea",
+      "total": 0.34062,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 340.615,
+        "table": "release_generation_yearly_global.csv: North Korea, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KR",
+      "carrier": "electricity",
+      "country": "KR",
+      "area": "South Korea",
+      "total": 0.41766,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 417.659,
+        "table": "release_generation_yearly_global.csv: South Korea, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KW",
+      "carrier": "electricity",
+      "country": "KW",
+      "area": "Kuwait",
+      "total": 0.6345,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 634.501,
+        "table": "release_generation_yearly_global.csv: Kuwait, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KY",
+      "carrier": "electricity",
+      "country": "KY",
+      "area": "Cayman Islands",
+      "total": 0.63869,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 638.691,
+        "table": "release_generation_yearly_global.csv: Cayman Islands, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/KZ",
+      "carrier": "electricity",
+      "country": "KZ",
+      "area": "Kazakhstan",
+      "total": 0.8116,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 811.603,
+        "table": "release_generation_yearly_global.csv: Kazakhstan, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/LA",
+      "carrier": "electricity",
+      "country": "LA",
+      "area": "Lao PDR",
+      "total": 0.23209,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 232.087,
+        "table": "release_generation_yearly_global.csv: Lao PDR, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/LB",
+      "carrier": "electricity",
+      "country": "LB",
+      "area": "Lebanon",
+      "total": 0.3912,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 391.198,
+        "table": "release_generation_yearly_global.csv: Lebanon, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/LC",
+      "carrier": "electricity",
+      "country": "LC",
+      "area": "Saint Lucia",
+      "total": 0.64573,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 645.729,
+        "table": "release_generation_yearly_global.csv: Saint Lucia, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/LK",
+      "carrier": "electricity",
+      "country": "LK",
+      "area": "Sri Lanka",
+      "total": 0.35218,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 352.181,
+        "table": "release_generation_yearly_global.csv: Sri Lanka, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/LR",
+      "carrier": "electricity",
+      "country": "LR",
+      "area": "Liberia",
+      "total": 0.30508,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 305.085,
+        "table": "release_generation_yearly_global.csv: Liberia, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/LS",
+      "carrier": "electricity",
+      "country": "LS",
+      "area": "Lesotho",
+      "total": 0.05357,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 53.571,
+        "table": "release_generation_yearly_global.csv: Lesotho, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/LT",
+      "carrier": "electricity",
+      "country": "LT",
+      "area": "Lithuania",
+      "total": 0.13814,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 138.142,
+        "table": "release_generation_yearly_global.csv: Lithuania, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/LU",
+      "carrier": "electricity",
+      "country": "LU",
+      "area": "Luxembourg",
+      "total": 0.11117,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 111.174,
+        "table": "release_generation_yearly_global.csv: Luxembourg, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/LV",
+      "carrier": "electricity",
+      "country": "LV",
+      "area": "Latvia",
+      "total": 0.1349,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 134.896,
+        "table": "release_generation_yearly_global.csv: Latvia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/LY",
+      "carrier": "electricity",
+      "country": "LY",
+      "area": "Libya",
+      "total": 0.80644,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 806.441,
+        "table": "release_generation_yearly_global.csv: Libya, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MA",
+      "carrier": "electricity",
+      "country": "MA",
+      "area": "Morocco",
+      "total": 0.57697,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 576.965,
+        "table": "release_generation_yearly_global.csv: Morocco, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MD",
+      "carrier": "electricity",
+      "country": "MD",
+      "area": "Moldova",
+      "total": 0.45547,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 455.472,
+        "table": "release_generation_yearly_global.csv: Moldova, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/ME",
+      "carrier": "electricity",
+      "country": "ME",
+      "area": "Montenegro",
+      "total": 0.2749,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 274.897,
+        "table": "release_generation_yearly_global.csv: Montenegro, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MG",
+      "carrier": "electricity",
+      "country": "MG",
+      "area": "Madagascar",
+      "total": 0.39373,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 393.727,
+        "table": "release_generation_yearly_global.csv: Madagascar, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MK",
+      "carrier": "electricity",
+      "country": "MK",
+      "area": "North Macedonia",
+      "total": 0.46733,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 467.332,
+        "table": "release_generation_yearly_global.csv: North Macedonia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/ML",
+      "carrier": "electricity",
+      "country": "ML",
+      "area": "Mali",
+      "total": 0.53362,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 533.622,
+        "table": "release_generation_yearly_global.csv: Mali, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MM",
+      "carrier": "electricity",
+      "country": "MM",
+      "area": "Myanmar",
+      "total": 0.47982,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 479.816,
+        "table": "release_generation_yearly_global.csv: Myanmar, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MN",
+      "carrier": "electricity",
+      "country": "MN",
+      "area": "Mongolia",
+      "total": 0.79819,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 798.193,
+        "table": "release_generation_yearly_global.csv: Mongolia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MO",
+      "carrier": "electricity",
+      "country": "MO",
+      "area": "Macao (SAR of China)",
+      "total": 0.47021,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 470.215,
+        "table": "release_generation_yearly_global.csv: Macao (SAR of China), 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MQ",
+      "carrier": "electricity",
+      "country": "MQ",
+      "area": "Martinique",
+      "total": 0.51386,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 513.862,
+        "table": "release_generation_yearly_global.csv: Martinique, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MR",
+      "carrier": "electricity",
+      "country": "MR",
+      "area": "Mauritania",
+      "total": 0.49744,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 497.443,
+        "table": "release_generation_yearly_global.csv: Mauritania, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MS",
+      "carrier": "electricity",
+      "country": "MS",
+      "area": "Montserrat",
+      "total": 0.58333,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 583.333,
+        "table": "release_generation_yearly_global.csv: Montserrat, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MT",
+      "carrier": "electricity",
+      "country": "MT",
+      "area": "Malta",
+      "total": 0.48339,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 483.393,
+        "table": "release_generation_yearly_global.csv: Malta, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MU",
+      "carrier": "electricity",
+      "country": "MU",
+      "area": "Mauritius",
+      "total": 0.62981,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 629.81,
+        "table": "release_generation_yearly_global.csv: Mauritius, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MV",
+      "carrier": "electricity",
+      "country": "MV",
+      "area": "Maldives",
+      "total": 0.58989,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 589.888,
+        "table": "release_generation_yearly_global.csv: Maldives, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MW",
+      "carrier": "electricity",
+      "country": "MW",
+      "area": "Malawi",
+      "total": 0.05591,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 55.907,
+        "table": "release_generation_yearly_global.csv: Malawi, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MX",
+      "carrier": "electricity",
+      "country": "MX",
+      "area": "Mexico",
+      "total": 0.48144,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 481.442,
+        "table": "release_generation_yearly_global.csv: Mexico, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MY",
+      "carrier": "electricity",
+      "country": "MY",
+      "area": "Malaysia",
+      "total": 0.60131,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 601.309,
+        "table": "release_generation_yearly_global.csv: Malaysia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/MZ",
+      "carrier": "electricity",
+      "country": "MZ",
+      "area": "Mozambique",
+      "total": 0.12804,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 128.042,
+        "table": "release_generation_yearly_global.csv: Mozambique, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/NA",
+      "carrier": "electricity",
+      "country": "NA",
+      "area": "Namibia",
+      "total": 0.05157,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 51.567,
+        "table": "release_generation_yearly_global.csv: Namibia, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/NC",
+      "carrier": "electricity",
+      "country": "NC",
+      "area": "New Caledonia",
+      "total": 0.55689,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 556.89,
+        "table": "release_generation_yearly_global.csv: New Caledonia, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/NE",
+      "carrier": "electricity",
+      "country": "NE",
+      "area": "Niger",
+      "total": 0.60282,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 602.817,
+        "table": "release_generation_yearly_global.csv: Niger, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/NG",
+      "carrier": "electricity",
+      "country": "NG",
+      "area": "Nigeria",
+      "total": 0.42475,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 424.749,
+        "table": "release_generation_yearly_global.csv: Nigeria, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/NI",
+      "carrier": "electricity",
+      "country": "NI",
+      "area": "Nicaragua",
+      "total": 0.29521,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 295.213,
+        "table": "release_generation_yearly_global.csv: Nicaragua, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/NL",
+      "carrier": "electricity",
+      "country": "NL",
+      "area": "Netherlands",
+      "total": 0.25365,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 253.645,
+        "table": "release_generation_yearly_global.csv: Netherlands, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/NO",
+      "carrier": "electricity",
+      "country": "NO",
+      "area": "Norway",
+      "total": 0.02807,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 28.073,
+        "table": "release_generation_yearly_global.csv: Norway, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/NP",
+      "carrier": "electricity",
+      "country": "NP",
+      "area": "Nepal",
+      "total": 0.02444,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 24.442,
+        "table": "release_generation_yearly_global.csv: Nepal, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/NR",
+      "carrier": "electricity",
+      "country": "NR",
+      "area": "Nauru",
+      "total": 0.50943,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 509.434,
+        "table": "release_generation_yearly_global.csv: Nauru, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/NZ",
+      "carrier": "electricity",
+      "country": "NZ",
+      "area": "New Zealand",
+      "total": 0.09618,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 96.178,
+        "table": "release_generation_yearly_global.csv: New Zealand, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/OM",
+      "carrier": "electricity",
+      "country": "OM",
+      "area": "Oman",
+      "total": 0.50608,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 506.081,
+        "table": "release_generation_yearly_global.csv: Oman, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PA",
+      "carrier": "electricity",
+      "country": "PA",
+      "area": "Panama",
+      "total": 0.21654,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 216.543,
+        "table": "release_generation_yearly_global.csv: Panama, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PE",
+      "carrier": "electricity",
+      "country": "PE",
+      "area": "Peru",
+      "total": 0.23544,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 235.437,
+        "table": "release_generation_yearly_global.csv: Peru, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PF",
+      "carrier": "electricity",
+      "country": "PF",
+      "area": "French Polynesia",
+      "total": 0.40921,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 409.207,
+        "table": "release_generation_yearly_global.csv: French Polynesia, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PG",
+      "carrier": "electricity",
+      "country": "PG",
+      "area": "Papua New Guinea",
+      "total": 0.51248,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 512.482,
+        "table": "release_generation_yearly_global.csv: Papua New Guinea, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PH",
+      "carrier": "electricity",
+      "country": "PH",
+      "area": "The Philippines",
+      "total": 0.56915,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 569.149,
+        "table": "release_generation_yearly_global.csv: The Philippines, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PK",
+      "carrier": "electricity",
+      "country": "PK",
+      "area": "Pakistan",
+      "total": 0.30877,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 308.771,
+        "table": "release_generation_yearly_global.csv: Pakistan, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PL",
+      "carrier": "electricity",
+      "country": "PL",
+      "area": "Poland",
+      "total": 0.59081,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 590.814,
+        "table": "release_generation_yearly_global.csv: Poland, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PM",
+      "carrier": "electricity",
+      "country": "PM",
+      "area": "Saint Pierre and Miquelon",
+      "total": 0.66,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 660.0,
+        "table": "release_generation_yearly_global.csv: Saint Pierre and Miquelon, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PR",
+      "carrier": "electricity",
+      "country": "PR",
+      "area": "Puerto Rico",
+      "total": 0.64171,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 641.705,
+        "table": "release_generation_yearly_global.csv: Puerto Rico, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PS",
+      "carrier": "electricity",
+      "country": "PS",
+      "area": "Palestine (State of)",
+      "total": 0.39544,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 395.437,
+        "table": "release_generation_yearly_global.csv: Palestine (State of), 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PT",
+      "carrier": "electricity",
+      "country": "PT",
+      "area": "Portugal",
+      "total": 0.1278,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 127.8,
+        "table": "release_generation_yearly_global.csv: Portugal, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/PY",
+      "carrier": "electricity",
+      "country": "PY",
+      "area": "Paraguay",
+      "total": 0.0248,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 24.802,
+        "table": "release_generation_yearly_global.csv: Paraguay, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/QA",
+      "carrier": "electricity",
+      "country": "QA",
+      "area": "Qatar",
+      "total": 0.5817,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 581.704,
+        "table": "release_generation_yearly_global.csv: Qatar, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/RE",
+      "carrier": "electricity",
+      "country": "RE",
+      "area": "Reunion",
+      "total": 0.3891,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 389.1,
+        "table": "release_generation_yearly_global.csv: Reunion, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/RO",
+      "carrier": "electricity",
+      "country": "RO",
+      "area": "Romania",
+      "total": 0.25918,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 259.181,
+        "table": "release_generation_yearly_global.csv: Romania, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/RS",
+      "carrier": "electricity",
+      "country": "RS",
+      "area": "Serbia",
+      "total": 0.69336,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 693.363,
+        "table": "release_generation_yearly_global.csv: Serbia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/RU",
+      "carrier": "electricity",
+      "country": "RU",
+      "area": "Russia",
+      "total": 0.44688,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 446.882,
+        "table": "release_generation_yearly_global.csv: Russia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/RW",
+      "carrier": "electricity",
+      "country": "RW",
+      "area": "Rwanda",
+      "total": 0.36195,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 361.947,
+        "table": "release_generation_yearly_global.csv: Rwanda, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SA",
+      "carrier": "electricity",
+      "country": "SA",
+      "area": "Saudi Arabia",
+      "total": 0.67556,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 675.563,
+        "table": "release_generation_yearly_global.csv: Saudi Arabia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SB",
+      "carrier": "electricity",
+      "country": "SB",
+      "area": "Solomon Islands",
+      "total": 0.57391,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 573.913,
+        "table": "release_generation_yearly_global.csv: Solomon Islands, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SC",
+      "carrier": "electricity",
+      "country": "SC",
+      "area": "Seychelles",
+      "total": 0.6162,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 616.197,
+        "table": "release_generation_yearly_global.csv: Seychelles, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SD",
+      "carrier": "electricity",
+      "country": "SD",
+      "area": "Sudan",
+      "total": 0.1524,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 152.398,
+        "table": "release_generation_yearly_global.csv: Sudan, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SE",
+      "carrier": "electricity",
+      "country": "SE",
+      "area": "Sweden",
+      "total": 0.03558,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 35.579,
+        "table": "release_generation_yearly_global.csv: Sweden, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SG",
+      "carrier": "electricity",
+      "country": "SG",
+      "area": "Singapore",
+      "total": 0.49696,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 496.965,
+        "table": "release_generation_yearly_global.csv: Singapore, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SI",
+      "carrier": "electricity",
+      "country": "SI",
+      "area": "Slovenia",
+      "total": 0.18294,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 182.938,
+        "table": "release_generation_yearly_global.csv: Slovenia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SK",
+      "carrier": "electricity",
+      "country": "SK",
+      "area": "Slovakia",
+      "total": 0.09528,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 95.276,
+        "table": "release_generation_yearly_global.csv: Slovakia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SL",
+      "carrier": "electricity",
+      "country": "SL",
+      "area": "Sierra Leone",
+      "total": 0.05461,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 54.608,
+        "table": "release_generation_yearly_global.csv: Sierra Leone, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SN",
+      "carrier": "electricity",
+      "country": "SN",
+      "area": "Senegal",
+      "total": 0.50691,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 506.906,
+        "table": "release_generation_yearly_global.csv: Senegal, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SO",
+      "carrier": "electricity",
+      "country": "SO",
+      "area": "Somalia",
+      "total": 0.41563,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 415.631,
+        "table": "release_generation_yearly_global.csv: Somalia, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SR",
+      "carrier": "electricity",
+      "country": "SR",
+      "area": "Suriname",
+      "total": 0.32153,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 321.531,
+        "table": "release_generation_yearly_global.csv: Suriname, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SS",
+      "carrier": "electricity",
+      "country": "SS",
+      "area": "South Sudan",
+      "total": 0.61177,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 611.765,
+        "table": "release_generation_yearly_global.csv: South Sudan, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/ST",
+      "carrier": "electricity",
+      "country": "ST",
+      "area": "Sao Tome and Principe",
+      "total": 0.56989,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 569.892,
+        "table": "release_generation_yearly_global.csv: Sao Tome and Principe, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SV",
+      "carrier": "electricity",
+      "country": "SV",
+      "area": "El Salvador",
+      "total": 0.09514,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 95.142,
+        "table": "release_generation_yearly_global.csv: El Salvador, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SY",
+      "carrier": "electricity",
+      "country": "SY",
+      "area": "Syria",
+      "total": 0.65701,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 657.009,
+        "table": "release_generation_yearly_global.csv: Syria, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/SZ",
+      "carrier": "electricity",
+      "country": "SZ",
+      "area": "Eswatini",
+      "total": 0.11878,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 118.78,
+        "table": "release_generation_yearly_global.csv: Eswatini, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TC",
+      "carrier": "electricity",
+      "country": "TC",
+      "area": "Turks and Caicos Islands",
+      "total": 0.64286,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 642.857,
+        "table": "release_generation_yearly_global.csv: Turks and Caicos Islands, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TD",
+      "carrier": "electricity",
+      "country": "TD",
+      "area": "Chad",
+      "total": 0.54253,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 542.529,
+        "table": "release_generation_yearly_global.csv: Chad, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TG",
+      "carrier": "electricity",
+      "country": "TG",
+      "area": "Togo",
+      "total": 0.35206,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 352.064,
+        "table": "release_generation_yearly_global.csv: Togo, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TH",
+      "carrier": "electricity",
+      "country": "TH",
+      "area": "Thailand",
+      "total": 0.52588,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 525.878,
+        "table": "release_generation_yearly_global.csv: Thailand, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TJ",
+      "carrier": "electricity",
+      "country": "TJ",
+      "area": "Tajikistan",
+      "total": 0.07261,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 72.608,
+        "table": "release_generation_yearly_global.csv: Tajikistan, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TM",
+      "carrier": "electricity",
+      "country": "TM",
+      "area": "Turkmenistan",
+      "total": 1.30563,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 1305.626,
+        "table": "release_generation_yearly_global.csv: Turkmenistan, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TN",
+      "carrier": "electricity",
+      "country": "TN",
+      "area": "Tunisia",
+      "total": 0.54451,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 544.511,
+        "table": "release_generation_yearly_global.csv: Tunisia, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TO",
+      "carrier": "electricity",
+      "country": "TO",
+      "area": "Tonga",
+      "total": 0.5,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 500.0,
+        "table": "release_generation_yearly_global.csv: Tonga, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TR",
+      "carrier": "electricity",
+      "country": "TR",
+      "area": "Türkiye",
+      "total": 0.47578,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 475.776,
+        "table": "release_generation_yearly_global.csv: Türkiye, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TT",
+      "carrier": "electricity",
+      "country": "TT",
+      "area": "Trinidad and Tobago",
+      "total": 0.67933,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 679.332,
+        "table": "release_generation_yearly_global.csv: Trinidad and Tobago, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TW",
+      "carrier": "electricity",
+      "country": "TW",
+      "area": "Taiwan (China)",
+      "total": 0.63358,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 633.584,
+        "table": "release_generation_yearly_global.csv: Taiwan (China), 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/TZ",
+      "carrier": "electricity",
+      "country": "TZ",
+      "area": "Tanzania (the United Republic of)",
+      "total": 0.32638,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 326.381,
+        "table": "release_generation_yearly_global.csv: Tanzania (the United Republic of), 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/UA",
+      "carrier": "electricity",
+      "country": "UA",
+      "area": "Ukraine",
+      "total": 0.25052,
+      "year": 2022,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 250.525,
+        "table": "release_generation_yearly_global.csv: Ukraine, 2022, Total generation"
+      }
+    },
+    {
+      "id": "electricity/UG",
+      "carrier": "electricity",
+      "country": "UG",
+      "area": "Uganda",
+      "total": 0.05818,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 58.18,
+        "table": "release_generation_yearly_global.csv: Uganda, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/US",
+      "carrier": "electricity",
+      "country": "US",
+      "area": "United States",
+      "total": 0.3844,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 384.403,
+        "table": "release_generation_yearly_global.csv: United States, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/UY",
+      "carrier": "electricity",
+      "country": "UY",
+      "area": "Uruguay",
+      "total": 0.07981,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 79.813,
+        "table": "release_generation_yearly_global.csv: Uruguay, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/UZ",
+      "carrier": "electricity",
+      "country": "UZ",
+      "area": "Uzbekistan",
+      "total": 0.99653,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 996.529,
+        "table": "release_generation_yearly_global.csv: Uzbekistan, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/VC",
+      "carrier": "electricity",
+      "country": "VC",
+      "area": "Saint Vincent and the Grenadines",
+      "total": 0.53704,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 537.037,
+        "table": "release_generation_yearly_global.csv: Saint Vincent and the Grenadines, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/VE",
+      "carrier": "electricity",
+      "country": "VE",
+      "area": "Venezuela",
+      "total": 0.08591,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 85.908,
+        "table": "release_generation_yearly_global.csv: Venezuela, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/VG",
+      "carrier": "electricity",
+      "country": "VG",
+      "area": "Virgin Islands (British)",
+      "total": 0.6474,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 647.399,
+        "table": "release_generation_yearly_global.csv: Virgin Islands (British), 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/VI",
+      "carrier": "electricity",
+      "country": "VI",
+      "area": "Virgin Islands (U.S.)",
+      "total": 0.64159,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 641.593,
+        "table": "release_generation_yearly_global.csv: Virgin Islands (U.S.), 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/VN",
+      "carrier": "electricity",
+      "country": "VN",
+      "area": "Viet Nam",
+      "total": 0.45894,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 458.945,
+        "table": "release_generation_yearly_global.csv: Viet Nam, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/VU",
+      "carrier": "electricity",
+      "country": "VU",
+      "area": "Vanuatu",
+      "total": 0.50633,
+      "year": 2023,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 506.329,
+        "table": "release_generation_yearly_global.csv: Vanuatu, 2023, Total generation"
+      }
+    },
+    {
+      "id": "electricity/WS",
+      "carrier": "electricity",
+      "country": "WS",
+      "area": "Samoa",
+      "total": 0.4,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 400.0,
+        "table": "release_generation_yearly_global.csv: Samoa, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/XK",
+      "carrier": "electricity",
+      "country": "XK",
+      "area": "Kosovo",
+      "total": 0.90337,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 903.368,
+        "table": "release_generation_yearly_global.csv: Kosovo, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/YE",
+      "carrier": "electricity",
+      "country": "YE",
+      "area": "Yemen",
+      "total": 0.55124,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 551.244,
+        "table": "release_generation_yearly_global.csv: Yemen, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/ZA",
+      "carrier": "electricity",
+      "country": "ZA",
+      "area": "South Africa",
+      "total": 0.69891,
+      "year": 2025,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 698.914,
+        "table": "release_generation_yearly_global.csv: South Africa, 2025, Total generation"
+      }
+    },
+    {
+      "id": "electricity/ZM",
+      "carrier": "electricity",
+      "country": "ZM",
+      "area": "Zambia",
+      "total": 0.12528,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 125.283,
+        "table": "release_generation_yearly_global.csv: Zambia, 2024, Total generation"
+      }
+    },
+    {
+      "id": "electricity/ZW",
+      "carrier": "electricity",
+      "country": "ZW",
+      "area": "Zimbabwe",
+      "total": 0.37096,
+      "year": 2024,
+      "basis": "Life-cycle, generation-based",
+      "published": {
+        "unit": "g CO2-e/kWh",
+        "total": 370.957,
+        "table": "release_generation_yearly_global.csv: Zimbabwe, 2024, Total generation"
+      }
+    }
+  ]
+}

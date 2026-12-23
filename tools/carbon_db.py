@@ -144,6 +144,10 @@ def _check(value, schema, root, path, errors, base: Path = DATA):
         if not isinstance(value, (int, float)) or isinstance(value, bool):
             errors.append(f"{path}: expected a number, got {value!r}")
             return
+    elif t == "integer":
+        if not isinstance(value, int) or isinstance(value, bool):
+            errors.append(f"{path}: expected an integer, got {value!r}")
+            return
     elif t and not isinstance(value, _TYPES[t]):
         errors.append(f"{path}: expected {t}, got {type(value).__name__}")
         return
