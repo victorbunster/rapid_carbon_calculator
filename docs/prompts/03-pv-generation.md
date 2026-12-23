@@ -43,6 +43,9 @@ climate summary to any tilt and azimuth.
 4. Return monthly kWh/m² on the plane. Handle the southern hemisphere (equator-facing is north)
    and polar months (no sunrise) without NaN.
 
+Don't call PVGIS from the app: the JRC refuses browser (AJAX) requests to its API, so it can't
+work on GitHub Pages. Use it only offline, for reference numbers in the tests.
+
 Check it against a reference: PVGIS or NREL PVWatts monthly plane-of-array values for two or
 three sites (e.g. Melbourne, Madrid, Oslo) at a couple of tilts; put those reference numbers in
 the test with their source and date, and allow a stated tolerance (say ±5 % annual, ±10 % monthly).

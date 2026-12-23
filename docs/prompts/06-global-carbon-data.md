@@ -34,8 +34,8 @@ and for use in a free web app. Candidates to check:
 - The ICE database (Inventory of Carbon and Energy, Circular Ecology; free to download, check
   whether it may be redistributed).
 - INIES (France), the Environdec / EPD International registry, the EC3 database (Building
-  Transparency; needs an account and API key, so likely only as an optional user-supplied
-  import), the One Click LCA generic data (commercial), CarbonCure / regional concrete
+  Transparency; needs an account and API key, and a static GitHub Pages site can't hide a key,
+  so only as an import of files the user downloads), the One Click LCA generic data (commercial), CarbonCure / regional concrete
   benchmarks, the Carbon Leadership Forum material baselines (North America).
 - Government defaults: e.g. the UK's RICS / ICE-based defaults, the EU Level(s) defaults, New
   Zealand's BRANZ CO2NSTRUCT.

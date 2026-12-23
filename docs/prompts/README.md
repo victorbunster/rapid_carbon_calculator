@@ -34,6 +34,24 @@ ones.
 import map, served as static files. Don't add npm, bundlers, TypeScript or frameworks. Vendor a
 library only if there is no reasonable way without it, and ask first.
 
+**Must run on GitHub Pages.** The published app is static files under
+`victorbunster.github.io/rapid_carbon_calculator/`, built by `tools/build_site.py`. No server,
+no backend, no secrets: everything runs in the browser, and `tools/serve.py` is only a local
+convenience. So:
+- load data relative to the module (`new URL("../data/…", import.meta.url)`), never from a
+  root-absolute path like `/data/…`;
+- call an external service from the browser only if it allows cross-origin requests (Open-Meteo
+  does; PVGIS does not) and needs no secret key; a key can't be hidden in a static site;
+- everything in `data/` is published, so commit only data whose licence allows public
+  redistribution;
+- large datasets are pre-processed at build time into split JSON files, as the place index is;
+- browser storage is small: `localStorage` holds about 5 MB per origin, and every Pages project
+  under `victorbunster.github.io` shares that origin. Keep big things in the saved project
+  `.json` or in IndexedDB.
+
+Check a feature with `python tools/build_site.py _site` and the `static-site` preview server, not
+only with `tools/serve.py`.
+
 **Pure calculations apart from the UI.** As in `src/thermal.js` and `src/carbon.js`: a module of
 pure functions (no DOM, no globals) holds the method and its constants, with JSDoc and a header
 comment that states the formulas. `src/main.js` (or a panel module) renders it. This keeps the

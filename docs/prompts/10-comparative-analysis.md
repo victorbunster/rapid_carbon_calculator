@@ -47,6 +47,10 @@ project.activeOption = "<id>" | null;
 - Old projects open with no options: the current scheme is the working design.
 - File format: options travel in the saved `.json`; check the size stays reasonable with ten
   options of ten buildings.
+- Browser storage: the project is autosaved in `localStorage`, which holds about 5 MB per origin,
+  and on GitHub Pages every project under `victorbunster.github.io` shares it (the climate cache
+  already uses about 0.5 MB). Measure the saved size with ten options; if it can come near the
+  limit, keep options in IndexedDB, catch the quota error, and tell the user to save the `.json`.
 
 ### Behaviour
 
