@@ -4,8 +4,8 @@ A browser app for early-stage building design: massing, embodied carbon and ther
 demand. You place the site with a built-in place search and map, then model its
 buildings parametrically. Each building gets walls, windows, roofs and floors from an
 assembly library with kgCO2e/m² and U-values. As you change the scheme, the app reports
-its areas, its embodied carbon (A1–A3) and its heating and cooling demand, using degree
-days from the site's climate. It runs entirely in the browser, with no account and no
+its areas, its embodied carbon (A1–A3), its heating and cooling demand, using degree
+days from the site's climate, and the energy its heating and cooling systems use. It runs entirely in the browser, with no account and no
 install. The site's climate comes from the free Open-Meteo weather service; everything
 else works offline.
 
@@ -49,6 +49,11 @@ else works offline.
 - **Thermal demand.** Heating and cooling demand by the degree-day method, from the
   site's degree days and each building's heat loss (U-values of its assemblies plus
   ventilation).
+- **Heating and cooling systems.** Each building gets a heating and a cooling system (heat
+  pumps, boilers, chillers, district heating and more). The app divides its demand by the
+  system's seasonal efficiency (SCOP, SEER, boiler efficiency) and reports delivered energy by
+  energy carrier, per year and per month. Defaults are the EU ecodesign minimums; enter a
+  product's own value.
 - **Exports.** Project JSON, a STEP file of every solid, and a metrics CSV.
 - **Reset.** One click starts the project again from scratch.
 
@@ -111,26 +116,28 @@ Then open http://localhost:8180. A typical search downloads one name file (under
 
 ## What you can model
 
-**Layout.** The left panel has three tabs: **Site** (north and site size at the top,
-then location and climate), **Massing** (the selected building's shape) and
+**Layout.** The left panel has four tabs: **Site** (north and site size at the top,
+then location and climate), **Massing** (the selected building's shape),
 **Constructions** (its window-to-wall ratio and assemblies, see
-[Embodied carbon of the model](#embodied-carbon-of-the-model)). The building list stays
-at the top of the Massing and Constructions tabs.
+[Embodied carbon of the model](#embodied-carbon-of-the-model)) and **Systems** (its heating
+and cooling systems, see [Delivered energy](#delivered-energy)). The building list stays
+at the top of the Massing, Constructions and Systems tabs.
 
-The right panel has three tabs for the results:
+The right panel has four tabs for the results:
 
 | Tab          | Shows                                                                                   |
 |--------------|-----------------------------------------------------------------------------------------|
 | **Area**     | site summary (GFA, plot ratio, coverage, height, volume, façade and window area), GFA by use, the selected building's metrics, façade by orientation |
 | **Embodied** | embodied carbon (A1–A3) of the site, a bar per building, and the selected building's carbon per element |
 | **Thermal**  | heating and cooling demand, the heat loss coefficient and monthly demand (see [Thermal demand](#thermal-demand)) |
+| **Energy**   | delivered energy by end use and energy carrier, the selected building's systems, and delivered energy per month (see [Delivered energy](#delivered-energy)) |
 
 Parameter groups and the right panel's sections fold away: click their heading. The
 app remembers the tabs and which groups are open.
 
 **Reset.** **Reset** in the top bar starts again from scratch: after you confirm, the
 buildings, site, climate and thermal settings return to the defaults (one 15 × 30 m
-building on a 60 × 40 m site) and both panels return to their first tabs. It cannot be
+building with a reverse-cycle split system on a 60 × 40 m site) and both panels return to their first tabs. It cannot be
 undone, so **Save** first to keep the project. Your own carbon factors and assemblies
 are kept.
 
@@ -297,8 +304,8 @@ your browser's `localStorage`.
 - STEP export of every floor and roof solid, built by the OCCT STEP writer. It opens in
   Rhino, Revit, FreeCAD, or Chili3D itself.
 - Metrics CSV with one row per building, including the assembly ids and carbon
-  per element, and façade and window area per
-  orientation.
+  per element, façade and window area per orientation, the heating and cooling
+  systems, and delivered energy by end use and by carrier.
 
 ## Carbon factors
 
@@ -412,6 +419,52 @@ element of the selected building (or of each building), and the demand per month
 and solar gains, thermal bridges and HVAC efficiency are not included, so heating is
 overstated and cooling understated. A **+** marks an element with no U-value.
 
+## Delivered energy
+
+On the **Systems** tab, choose a heating and a cooling system for the selected building. The
+right panel's **Energy** tab turns the Thermal tab's demand into the energy delivered to the
+buildings:
+
+- **Delivered = demand ÷ (seasonal efficiency × distribution efficiency)** kWh/yr, for heating
+  and cooling separately, and month by month from the monthly demand.
+- The seasonal efficiency is a heat pump's **SCOP**, an air conditioner's or chiller's
+  **SEER**, or a boiler's seasonal efficiency **ηs** (fuel on its gross calorific value).
+  Electric resistance heating and district heating or cooling count 1.
+- Each system takes one **energy carrier**: electricity, natural gas, LPG, heating oil,
+  biomass, district heat or district cooling. **No heating** or **No cooling** leaves the
+  demand unmet and delivers nothing.
+
+The systems and their defaults are in [`data/hvac/`](data/hvac/README.md). Each default is the
+lowest seasonal efficiency the EU ecodesign regulations allow for that kind of product, so most
+products do better. Type a product's declared SCOP, SEER or efficiency in the field under the
+system to use it for that building; leave the field empty for the default. Heat pump and chiller
+values are given in the regulations as primary energy efficiency ηs, so SCOP or SEER = ηs × 2.5.
+
+| Default | Value | Regulation |
+| --- | --- | --- |
+| Reverse-cycle split heat pump and air conditioner, under 6 kW | SCOP 3.80, SEER 4.60 | (EU) No 206/2012 |
+| Air-to-air heat pump and air conditioner, over 12 kW (VRF, packaged) | SCOP 3.43, SEER 4.73 | (EU) 2016/2281 |
+| Air-to-water heat pump, low / medium temperature; ground-source heat pump | SCOP 3.13 / 2.75; 3.13 | (EU) No 813/2013 |
+| Gas, LPG or oil boiler; non-condensing gas boiler (type B1) | 86 %; 75 % | (EU) No 813/2013 |
+| Biomass boiler, over 20 kW | 77 % | (EU) 2015/1189 |
+| Air-cooled chiller under / over 400 kW | SEER 4.03 / 4.48 | (EU) 2016/2281 |
+| Water-cooled chiller under 400 kW, 400–1500 kW, over 1500 kW | SEER 5.0, 6.3, 6.8 | (EU) 2016/2281 |
+
+The tab shows delivered energy for the site (MWh/yr and kWh/m² GFA) by end use, a table by
+energy carrier, the selected building's systems with their demand, efficiency and delivered
+energy (or each building, when none is selected), and delivered energy per month. A **+** marks
+an incomplete total: a building with heating or cooling demand has no system, or the demand
+itself is incomplete.
+
+- New buildings get a reverse-cycle split system for heating and cooling. **＋ Add building**
+  and **Duplicate** copy the selected building's systems, and **Apply to all buildings** gives
+  every building the selected building's systems.
+- Projects saved before systems existed open with no systems, so their results don't change
+  until you choose them.
+- Not included: everything the Thermal tab leaves out, hot water, lighting and appliances, and
+  the effect of part load and of the climate on heat pump efficiency. Fans and pumps count only
+  where a system's data gives them; none do by default.
+
 ## Metrics
 
 | Metric        | Definition                                                     |
@@ -445,6 +498,9 @@ nearest-place lookup across the antimeridian. They also check every API endpoint
 validation and the climate stub, rebuilding the database while the server runs, and the
 committed map layers.
 
+`test_hvac_db.py` runs the heating and cooling system checker on `data/hvac/` and on broken
+examples, and checks that the app's default systems exist.
+
 `test_static.py` checks the static index: every key can be found where the browser looks for
 it, and the committed fixture index and fold test vectors in `tests/fixtures/static/` are up to
 date. After changing the exporter or `fold()`, regenerate them with `python tests/test_static.py --write`.
@@ -452,7 +508,9 @@ date. After changing the exporter or `fold()`, regenerate them with `python test
 The browser modules have their own tests. With `python tools/serve.py` running, open
 http://localhost:8173/tests/browser/. They cover coordinate parsing and the `Location` model,
 the API and climate clients, degree days, the climate statistics and Köppen classes, the
-Open-Meteo connector (with a fake fetch: no network), the map style, and the picker component. They also load the
+Open-Meteo connector (with a fake fetch: no network), the map style, the picker component, and
+delivered energy from the heating and cooling systems (against hand calculations) with the
+committed system data. They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
 
@@ -471,6 +529,8 @@ src/roofs.js        roof generation (gabled, hipped, skillion, vaulted, cone, do
 src/viewer.js       three.js viewport (Z-up), shared per-storey meshes, picking
 src/main.js         app state, panel tabs, auto-generated parameter UI, reset/save/open, STEP/CSV export
 src/carbon.js       construction slots of a building and its embodied carbon (area × assembly kgCO2e/m²)
+src/thermal.js      heat loss coefficient and heating / cooling demand by the degree-day method
+src/hvac.js         heating and cooling systems: system database, delivered energy by carrier and end use
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
 src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)
@@ -483,7 +543,8 @@ src/climate/        site climate: interface and ClimateSummary (climate.js), Ope
 data/carbon/        factor database as JSON: NABERS 2026.3 (generated), estimates.json (EPD-based estimates), custom.json (hand-edited),
                     NCC 2025 density / conductivity; see its README
 data/assemblies/    assemblies as JSON: example library + custom.json, linked to the factors; see its README
-tools/              import_nabers.py (workbook → JSON), carbon_db.py and assembly_db.py (Python loaders and `check` validators),
+data/hvac/          heating and cooling systems with seasonal efficiencies (EU ecodesign minimums) + custom.json; see its README
+tools/              import_nabers.py (workbook → JSON), carbon_db.py, assembly_db.py and hvac_db.py (Python loaders and `check` validators),
                     serve.py (app server + location/climate API), geodata.py (download and build data/geo/),
                     locations.py (place search), climate.py (climate interface), build_site.py (static site for Pages)
 data/geo/           place search index and its static copy (both built), Natural Earth map layers and glyphs; see its README
@@ -519,11 +580,11 @@ panel builds itself from that list. Then use the new value in `generateBuilding`
 
 ## Roadmap
 
-Planned next, roughly in order:
+Planned next, roughly in order. Each item has an implementation prompt in
+[`docs/prompts/`](docs/prompts/README.md).
 
-1. **HVAC calculations linked to thermal demand.** Turn the Thermal tab's heating and
-   cooling demand into delivered energy, with system types and their efficiencies
-   (COP, EER, boiler efficiency).
+1. **HVAC calculations linked to thermal demand.** Done: see
+   [Delivered energy](#delivered-energy).
 2. **Carbon from energy use and the local energy mix.** Operational carbon from
    delivered energy and the emission factors of the site's grid and fuels, chosen
    from the site location.
@@ -559,6 +620,9 @@ Geographic data in `data/geo/` (details in [its README](data/geo/README.md)):
   is shown or redistributed; the map's attribution and each place's GeoNames link do this in the app.
 - **Map layers:** [Natural Earth](https://www.naturalearthdata.com/), public domain.
 - **Map label glyphs:** Open Sans, Apache License 2.0 (`data/geo/map/fonts/LICENSE-OpenSans.txt`).
+
+Data in `data/hvac/`: seasonal efficiencies cited from EU ecodesign regulations
+(EUR-Lex), each with its regulation, annex and point.
 
 Data in `data/carbon/`:
 

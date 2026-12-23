@@ -5,6 +5,7 @@
 
 import * as K from "./kernel.js";
 import { emptyAssemblies } from "./carbon.js";
+import { DEFAULT_SYSTEMS, emptySystems } from "./hvac.js";
 import { buildRoof, RIDGE_AXES, ROOFS, roofSurfaces, SKILLION_FALLS } from "./roofs.js";
 
 export const USES = {
@@ -112,6 +113,8 @@ export function newBuilding(overrides = {}) {
         ...overrides,
         // Assembly id per construction slot (see carbon.js); copied, never shared between buildings.
         assemblies: { ...emptyAssemblies(), ...overrides.assemblies },
+        // Heating and cooling system ids and efficiency overrides (see hvac.js); unset in projects saved before systems existed.
+        systems: { ...emptySystems(), ...overrides.systems },
         id,
     };
     b.roofType = ROOF_ALIASES[b.roofType] ?? (b.roofType in ROOFS ? b.roofType : "flat");
@@ -120,7 +123,7 @@ export function newBuilding(overrides = {}) {
 }
 
 export function defaultProject() {
-    return { version: 1, site: { ...DEFAULT_SITE }, buildings: [newBuilding({ name: "Building 1" })] };
+    return { version: 1, site: { ...DEFAULT_SITE }, buildings: [newBuilding({ name: "Building 1", systems: DEFAULT_SYSTEMS })] };
 }
 
 // ---- footprint typologies (local coordinates, centred on the origin) ----

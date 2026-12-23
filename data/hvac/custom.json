@@ -1,0 +1,9 @@
+{
+  "$schema": "./schema.json",
+  "source": {
+    "id": "custom",
+    "name": "Project-specific and manually added systems",
+    "notes": "Add systems here, e.g. a product's declared SCOP or SEER (rating 'Product'). A system whose id matches one in systems.json replaces it. See data/hvac/README.md for an example entry."
+  },
+  "systems": []
+}

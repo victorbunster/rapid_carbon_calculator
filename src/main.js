@@ -25,6 +25,7 @@ import { createAutoLocationService } from "./location/autoService.js";
 import { createClimatePanel } from "./climate/climatePanel.js";
 import { createOpenMeteoClimateService } from "./climate/openMeteo.js";
 import { ACH_PRESETS, buildingHeatLoss, DEFAULT_THERMAL, demand, GROUND_FACTOR, NET_VOLUME_FACTOR } from "./thermal.js";
+import { CARRIERS, DEFAULT_SYSTEMS, deliveredEnergy, END_USES, loadSystemDb, seasonalEfficiency, SERVICES, sumDelivered } from "./hvac.js";
 
 const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
@@ -51,6 +52,9 @@ const state = {
 
 /** Assembly and factor databases, loaded in the background; `calc` is null until they are. */
 const carbon = { adb: null, fdb: null, calc: null, error: null };
+
+/** Heating and cooling system database (data/hvac/), loaded in the background; `db` is null until it is. */
+const hvac = { db: null, error: null };
 
 const fmt = (n, d = 0) => n.toLocaleString(undefined, { maximumFractionDigits: d, minimumFractionDigits: d });
 const m2 = (n) => `${fmt(n)} m²`;
@@ -84,7 +88,7 @@ function persist() {
 // ---------- panel layout: left tabs, folding groups ----------
 
 const UI_KEY = "rcc.ui.v1";
-const RIGHT_TABS = ["area", "embodied", "thermal"];
+const RIGHT_TABS = ["area", "embodied", "thermal", "energy"];
 const defaultUi = () => ({ tab: "massing", rightTab: "area", folds: {} });
 const ui = (() => {
     let u;
@@ -571,6 +575,168 @@ function carbonChanged(change) {
 window.addEventListener("assemblieschange", (e) => carbonChanged({ adb: e.detail }));
 window.addEventListener("carbonfactorschange", (e) => carbonChanged({ fdb: e.detail }));
 
+// ---------- UI: heating and cooling systems (left panel, Systems tab) ----------
+
+const SERVICE_LABELS = { heating: "Heating", cooling: "Cooling" };
+
+/** Info lines of the systems form, by service, plus the total. */
+let systemInfo = {};
+
+/** A system's efficiency as people quote it: SCOP 3.8, SEER 4.6, or 86 % for a boiler. */
+function efficiencyText(metric, value) {
+    if (metric === "Seasonal efficiency") return `${fmt(value * 100)} %`;
+    if (metric === "SCOP" || metric === "SEER") return `${metric} ${fmt(value, 2)}`;
+    return "";
+}
+
+/** Delivered energy of a building, or null without metrics, systems data or the site's climate. */
+function deliveredOf(b) {
+    const h = heatLossOf(b);
+    return h && hvac.db ? deliveredEnergy(demand(h.H, siteClimate()), b.systems, hvac.db) : null;
+}
+
+function renderSystems() {
+    const form = $("systems-form");
+    form.replaceChildren();
+    systemInfo = {};
+    const b = selected();
+    if (!b) {
+        form.innerHTML = `<p class="empty">Select a building in the list or click one in the view.</p>`;
+        return;
+    }
+    if (!hvac.db) {
+        form.innerHTML = `<p class="empty">${esc(hvac.error ?? "Loading systems…")}</p>`;
+        return;
+    }
+    for (const service of SERVICES) form.append(systemGroup(b, service));
+    const total = document.createElement("div");
+    total.className = "slot-total";
+    systemInfo.total = total;
+    const apply = document.createElement("button");
+    apply.textContent = "Apply to all buildings";
+    apply.title = "Give every building this building's heating and cooling systems and efficiencies";
+    apply.onclick = () => {
+        for (const o of state.project.buildings) o.systems = { ...b.systems };
+        persist();
+        renderMetrics();
+        setStatus(`Applied ${b.name}'s systems to all ${state.project.buildings.length} buildings`);
+    };
+    const actions = document.createElement("div");
+    actions.className = "slot-actions";
+    actions.append(apply);
+    form.append(total, actions);
+    updateSystemNumbers();
+}
+
+/** One service's group: the system type, an efficiency of the building's own, and where the default comes from. */
+function systemGroup(b, service) {
+    const group = foldGroup(SERVICE_LABELS[service]);
+    const current = b.systems[service];
+    const key = `${service}Efficiency`;
+    const sel = document.createElement("select");
+    sel.add(new Option("— not set —", ""));
+    for (const s of hvac.db.all(service)) {
+        const eff = efficiencyText(s.metric, s.efficiency);
+        sel.add(new Option(eff ? `${s.name} · ${eff}` : s.name, s.id, false, s.id === current));
+    }
+    if (current && !hvac.db.get(current)) sel.add(new Option(`Missing: ${current}`, current, false, true));
+    sel.title = `${SERVICE_LABELS[service]} system; its default seasonal efficiency after each name`;
+    sel.onchange = () => {
+        b.systems[service] = sel.value || null;
+        b.systems[key] = null; // another system's efficiency doesn't carry over
+        persist();
+        renderSystems();
+        renderMetrics();
+    };
+    const row = document.createElement("div");
+    row.className = "slot";
+    row.innerHTML = `<label>System</label>`;
+    const line = document.createElement("div");
+    line.className = "slot-line";
+    line.append(sel);
+    row.append(line);
+    group.append(row);
+
+    const sys = hvac.db.get(current);
+    if (sys && sys.carrier !== "none") {
+        // Boilers are entered in %, heat pumps and chillers as SCOP or SEER.
+        const pct = sys.metric === "Seasonal efficiency";
+        const eff = document.createElement("div");
+        eff.className = "sys-eff";
+        const id = `sys-eff-${service}`;
+        eff.innerHTML = `<label for="${id}">${pct ? "Seasonal efficiency (%)" : sys.metric} of this building's product</label>`;
+        const inp = Object.assign(document.createElement("input"), {
+            type: "number",
+            id,
+            min: pct ? 10 : 0.5,
+            max: pct ? 110 : 15,
+            step: pct ? 1 : 0.05,
+            placeholder: pct ? fmt(sys.efficiency * 100) : fmt(sys.efficiency, 2),
+            title: "Leave empty to use the default; enter a product's declared value to override it",
+        });
+        const own = b.systems[key];
+        if (own > 0) inp.value = pct ? Math.round(own * 1000) / 10 : own;
+        inp.onchange = () => {
+            const v = Number(inp.value);
+            b.systems[key] = inp.value === "" || !(v > 0) ? null : Math.min(15, pct ? v / 100 : v);
+            if (b.systems[key] == null) inp.value = "";
+            persist();
+            renderMetrics();
+        };
+        eff.append(inp);
+        group.append(eff);
+    }
+    const sub = document.createElement("div");
+    sub.className = "slot-info";
+    group.append(sub);
+    if (sys) {
+        const ref = document.createElement("div");
+        ref.className = "sys-ref";
+        ref.innerHTML = `<span class="badge">${esc(sys.rating)}</span>${esc(sys.reference)}${sys.note ? ` ${esc(sys.note)}` : ""}`;
+        group.append(ref);
+    }
+    systemInfo[service] = sub;
+    return group;
+}
+
+/** Demand ÷ efficiency = delivered energy under each system; updated in place so dragged sliders keep working. */
+function updateSystemNumbers() {
+    const b = selected();
+    if (!b || !systemInfo.total) return;
+    const d = deliveredOf(b);
+    const h = heatLossOf(b);
+    for (const service of SERVICES) {
+        const sub = systemInfo[service];
+        if (!sub) continue;
+        const u = d?.byEndUse[service];
+        sub.classList.toggle("missing", !!u && !u.system && u.demand > 0);
+        if (!h) sub.textContent = "";
+        else if (!d) sub.textContent = `Needs the site's climate (Site tab) for the ${service} demand.`;
+        else if (u.missing) sub.textContent = "This system no longer exists: choose another.";
+        else if (!u.system) sub.textContent = u.demand > 0 ? `${energyText(u.demand)}/yr of ${service} demand not counted yet: choose a system.` : `No ${service} demand.`;
+        else if (u.system.carrier === "none") sub.textContent = `Not ${service === "heating" ? "heated" : "cooled"}: ${energyText(u.demand)}/yr of demand left unmet.`;
+        else sub.textContent = `${energyText(u.demand)}/yr demand ÷ ${fmt(u.overall, 2)} = ${energyText(u.annual)}/yr ${CARRIERS[u.carrier].label.toLowerCase()}`;
+    }
+    if (!d) {
+        systemInfo.total.innerHTML = h ? `<span class="empty">Delivered energy needs the site's climate.</span>` : "";
+        return;
+    }
+    const ok = d.complete && h.complete;
+    systemInfo.total.innerHTML = `<b>${energyText(d.annual)}/yr${ok ? "" : "+"}</b> delivered · ${fmt(h.gfa ? d.annual / h.gfa : 0)} kWh/m² GFA`;
+    systemInfo.total.title = ok ? "" : "+ means incomplete: a service with demand has no system, or an envelope element has no U-value";
+}
+
+async function loadHvac() {
+    try {
+        hvac.db = await loadSystemDb();
+    } catch (e) {
+        hvac.error = `Could not load the heating and cooling systems: ${e.message}`;
+        setStatus(hvac.error, true);
+    }
+    renderSystems();
+    renderMetrics();
+}
+
 function renderWarnings() {
     const box = $("building-warnings");
     box.replaceChildren();
@@ -612,6 +778,7 @@ function select(id) {
     renderList();
     renderBuildingForm();
     renderConstructions();
+    renderSystems();
     renderMetrics();
 }
 
@@ -800,7 +967,7 @@ function renderThermalInputs() {
         <li>U: from each element's assembly (Constructions tab).</li>
         <li>f = ${GROUND_FACTOR} for the ground floor (warmer ground, soil not in its U-value), else 1.</li>
         <li>V = ${NET_VOLUME_FACTOR} × the built volume: the internal air volume.</li>
-        <li>Not included: internal and solar gains (heating is overstated and cooling understated, much so for offices), thermal bridges, HVAC efficiency.</li>
+        <li>Not included: internal and solar gains (heating is overstated and cooling understated, much so for offices), thermal bridges. The efficiency of the heating and cooling systems is applied on the Energy tab.</li>
     </ul>`;
 }
 
@@ -838,7 +1005,8 @@ function renderThermal() {
             ${kpi("", fmt(H) + plus(complete), "W/K", "Heat loss coefficient H", "Fabric Σ U·A·f plus ventilation 0.33·n·V")}
             ${kpi("", gfa ? fmt(H / gfa, 2) + plus(complete) : dash, "W/m²K", "H per m² GFA")}
         </div>` +
-        (complete ? "" : `<p class="note"><span class="as-plus">+</span> incomplete: an envelope element has no U-value. Choose its assembly on the ${constructionsTab} tab.</p>`);
+        (complete ? "" : `<p class="note"><span class="as-plus">+</span> incomplete: an envelope element has no U-value. Choose its assembly on the ${constructionsTab} tab.</p>`) +
+        `<p class="note">This is the envelope's demand. For the energy the heating and cooling systems use, see the <a href="#" data-right-tab-link="energy">Energy</a> tab.</p>`;
 
     // Heat loss and monthly demand: the selected building, else all buildings.
     const sel = selected();
@@ -872,13 +1040,194 @@ function renderThermal() {
     const md = one ? demand(one.h.H, climate) : d;
     $("thermal-monthly").innerHTML = md ? monthlyChart(md) + `<p class="note">${one ? esc(sel.name) : "All buildings"} · degree days of each month × H</p>` : `<p class="empty">Needs the site's climate.</p>`;
 
-    for (const a of document.querySelectorAll(".for-thermal [data-tab-link]")) {
+    bindTabLinks(".for-thermal");
+    renderEnergy();
+}
+
+/** Links inside a right-panel tab that open another tab: data-tab-link (left panel) or data-right-tab-link. */
+function bindTabLinks(scope) {
+    for (const a of document.querySelectorAll(`${scope} [data-tab-link]`)) {
         a.onclick = (e) => {
             e.preventDefault();
             setTab(a.dataset.tabLink);
         };
     }
+    for (const a of document.querySelectorAll(`${scope} [data-right-tab-link]`)) {
+        a.onclick = (e) => {
+            e.preventDefault();
+            setRightTab(a.dataset.rightTabLink);
+        };
+    }
 }
+
+// ---------- UI: delivered energy (right panel, Energy tab) ----------
+
+const END_USE_COLORS = { heating: "var(--th-heat)", cooling: "var(--th-cool)", auxiliary: "var(--en-aux)" };
+
+function renderEnergy() {
+    const climate = siteClimate();
+    const plus = (ok) => (ok ? "" : `<span class="as-plus">+</span>`);
+    const siteTab = (text) => `<a href="#" data-tab-link="site">${text}</a>`;
+    const systemsTab = `<a href="#" data-tab-link="systems">Systems</a>`;
+    const all = state.project.buildings
+        .map((b) => ({ b, h: heatLossOf(b) }))
+        .filter((x) => x.h)
+        .map((x) => ({ ...x, d: deliveredOf(x.b) }));
+    const gfa = all.reduce((s, x) => s + x.h.gfa, 0);
+    const site = sumDelivered(all.map((x) => x.d));
+    const thermalComplete = all.every((x) => x.h.complete);
+    const complete = !!site && site.complete && thermalComplete;
+
+    let head = "";
+    if (!hvac.db) head = `<p class="th-climate">${esc(hvac.error ?? "Loading systems…")}</p>`;
+    else if (!climate) {
+        const s = state.project.site;
+        head = `<p class="th-climate">${s.name || s.place ? "Waiting for the site's climate data" : "Set the site's location"} on the ${siteTab("Site")} tab to get its heating and cooling demand.</p>`;
+    }
+    const kpi = (cls, v, unit, label, title = "") =>
+        `<div class="kpi ${cls}" title="${esc(title)}"><div class="v">${v}${unit ? ` <span class="u">${unit}</span>` : ""}</div><div class="l">${label}</div></div>`;
+    const dash = "–";
+    const pair = (kWh) => (site ? energy(kWh) : [dash, ""]);
+    const [tv, tu] = pair(site?.annual ?? 0);
+    const [hv, hu] = pair(site?.byEndUse.heating.annual ?? 0);
+    const [cv, cu] = pair(site?.byEndUse.cooling.annual ?? 0);
+    // "Heating, electricity", or just "Heating" when nothing is delivered or the buildings use several carriers.
+    const useLabel = (label, u) => (u?.carrier ? `${label}, ${CARRIERS[u.carrier].label.toLowerCase()}` : u?.annual ? `${label}, several carriers` : label);
+    let html =
+        head +
+        `<div class="kpis">
+            ${kpi("", tv + (site ? plus(complete) : ""), tu ? `${tu}/yr` : "", "Delivered energy, all buildings", "Heating and cooling demand ÷ system efficiency, plus fans and pumps")}
+            ${kpi("", site && gfa ? fmt(site.annual / gfa) + plus(complete) : dash, "", "kWh/m² GFA·yr")}
+            ${kpi("th-heat", hv + (site ? plus(complete) : ""), hu ? `${hu}/yr` : "", useLabel("Heating", site?.byEndUse.heating))}
+            ${kpi("th-cool", cv + (site ? plus(complete) : ""), cu ? `${cu}/yr` : "", useLabel("Cooling", site?.byEndUse.cooling))}
+        </div>`;
+    if (site && !site.complete) html += `<p class="note"><span class="as-plus">+</span> incomplete: a building with heating or cooling demand has no system. Choose one on the ${systemsTab} tab.</p>`;
+    if (site && !thermalComplete) html += `<p class="note"><span class="as-plus">+</span> incomplete: an envelope element has no U-value, so the demand itself is incomplete (see the <a href="#" data-right-tab-link="thermal">Thermal</a> tab).</p>`;
+    $("energy").innerHTML = html;
+
+    // Tables give numbers only, in one unit named in the header, so they fit the narrow panel.
+    const scale = (maxKWh) => {
+        const k = maxKWh >= 1000 ? 1000 : 1;
+        return { unit: k > 1 ? "MWh" : "kWh", cell: (kWh) => (kWh ? fmt(kWh / k, k > 1 && kWh / k < 100 ? 1 : 0) : "–") };
+    };
+
+    // By carrier: one row per carrier in use, split by end use.
+    if (site && Object.keys(site.byCarrier).length) {
+        // Each carrier's share of each end use, from the buildings that use it.
+        const split = {};
+        for (const { d } of all) {
+            if (!d) continue;
+            for (const [k, u] of Object.entries(d.byEndUse)) {
+                if (!u.carrier || !u.annual) continue;
+                (split[u.carrier] ??= { heating: 0, cooling: 0, auxiliary: 0 })[k] += u.annual;
+            }
+        }
+        const { unit, cell } = scale(site.annual);
+        // Fans and pumps only get a column when some system has auxiliary electricity.
+        const uses = Object.keys(END_USES).filter((u) => u !== "auxiliary" || site.byEndUse.auxiliary.annual > 0);
+        $("energy-carriers").innerHTML = `<table class="metrics grid energy-table"><tr><th>${unit}/yr</th>${uses.map((u) => `<th>${END_USES[u].label}</th>`).join("")}<th>Total</th></tr>
+            ${Object.entries(site.byCarrier)
+                .map(([k, c]) => `<tr><td>${CARRIERS[k].label}</td>${uses.map((u) => `<td>${cell(split[k]?.[u])}</td>`).join("")}<td>${cell(c.annual)}</td></tr>`)
+                .join("")}
+            <tr class="total"><td>Total</td>${uses.map((u) => `<td>${cell(site.byEndUse[u].annual)}</td>`).join("")}<td>${cell(site.annual)}${plus(complete)}</td></tr></table>
+            <p class="note">Delivered to the buildings, per year. Fuels on their gross calorific value.</p>`;
+    } else $("energy-carriers").innerHTML = `<p class="empty">${site ? "No delivered energy: no system is set, or there is no demand." : "Needs the site's climate and the systems data."}</p>`;
+
+    // The selected building's systems, else delivered energy per building.
+    const sel = selected();
+    const one = sel && all.find((x) => x.b === sel);
+    let detail;
+    if (one && one.d) {
+        const d = one.d;
+        const { unit, cell } = scale(Math.max(d.annual, d.byEndUse.heating.demand, d.byEndUse.cooling.demand));
+        const rows = SERVICES.map((service) => {
+            const u = d.byEndUse[service];
+            const name = u.system?.name ?? (u.missing ? `Missing: ${u.id}` : "No system chosen");
+            const unset = !u.system && u.demand > 0;
+            const eff = u.system && u.system.carrier !== "none" ? efficiencyText(u.system.metric, u.efficiency) + (u.overridden ? " (own)" : "") : "–";
+            return `<tr${unset ? ` class="unset"` : ""}><td>${END_USES[service].label}</td><td>${cell(u.demand)}</td><td>${eff}</td><td>${u.system?.carrier === "none" ? "none" : cell(u.annual)}</td></tr>
+                <tr${unset ? ` class="unset"` : ""}><td class="sys" colspan="4">${esc(name)}${u.carrier ? ` · ${CARRIERS[u.carrier].label.toLowerCase()}` : ""}</td></tr>`;
+        }).join("");
+        const aux = d.byEndUse.auxiliary.annual ? `<tr><td>Fans and pumps</td><td></td><td></td><td>${cell(d.byEndUse.auxiliary.annual)}</td></tr>` : "";
+        detail = `<table class="metrics grid energy-table"><tr><th>${esc(sel.name)}</th><th>Demand</th><th>Efficiency</th><th>Delivered</th></tr>${rows}${aux}
+            <tr class="total"><td>Total</td><td></td><td></td><td>${cell(d.annual)}${plus(d.complete && one.h.complete)}</td></tr></table>
+            <p class="note">${unit} per year. ${one.h.gfa ? `${fmt(d.annual / one.h.gfa)} kWh/m² GFA. ` : ""}Change the systems on the ${systemsTab} tab.</p>`;
+    } else if (!sel && all.some((x) => x.d)) {
+        const { unit, cell } = scale(Math.max(...all.map((x) => x.d?.annual ?? 0)));
+        detail = `<table class="metrics grid energy-table"><tr><th>${unit}/yr</th><th>Heating</th><th>Cooling</th><th>Total</th></tr>${all
+            .filter((x) => x.d)
+            .sort((a, b) => b.d.annual - a.d.annual)
+            .map(({ b, d, h }) => `<tr><td>${esc(b.name)}</td><td>${cell(d.byEndUse.heating.annual)}</td><td>${cell(d.byEndUse.cooling.annual)}</td><td>${cell(d.annual)}${plus(d.complete && h.complete)}</td></tr>`)
+            .join("")}</table><p class="note">Select a building for its systems.</p>`;
+    } else detail = `<p class="empty">${all.length ? "Needs the site's climate and the systems data." : "No buildings yet."}</p>`;
+    $("energy-building").innerHTML = detail;
+
+    const md = one ? one.d : site;
+    $("energy-monthly").innerHTML = md && md.annual
+        ? stackedMonthlyChart(md.byEndUse) + `<p class="note">${one ? esc(sel.name) : "All buildings"} · delivered energy per month, by end use</p>`
+        : `<p class="empty">${md ? "No delivered energy." : "Needs the site's climate."}</p>`;
+
+    $("energy-method").innerHTML = `<ul class="th-method">
+        <li><b>Delivered = demand ÷ (seasonal efficiency × distribution efficiency)</b>, for heating and cooling, month by month, with the demand of the Thermal tab.</li>
+        <li>Seasonal efficiency: SCOP for heat pumps, SEER for air conditioners and chillers, ηs for boilers (fuel on its gross calorific value). Choose the system per building on the Systems tab.</li>
+        <li>Defaults are the minimum seasonal efficiencies of the EU ecodesign regulations (heat pump and chiller SCOP and SEER = ηs × 2.5), so most products do better. Enter a product's declared value on the Systems tab.</li>
+        <li>Fans and pumps: auxiliary electricity as a share of demand, where a system's data gives one (none do by default).</li>
+        <li>Not included: everything the Thermal tab leaves out (internal and solar gains, thermal bridges), hot water, lighting and appliances, part-load and climate effects on heat pump efficiency.</li>
+    </ul>`;
+    bindTabLinks(".for-energy");
+    updateSystemNumbers();
+}
+
+/** A rect with its top corners rounded: the free end of a bar, anchored to the baseline. */
+function topRounded(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h);
+    return `M${x},${y + h}V${y + r}Q${x},${y} ${x + r},${y}H${x + w - r}Q${x + w},${y} ${x + w},${y + r}V${y + h}Z`;
+}
+
+/** Delivered energy per month as stacked bars by end use (heating, cooling, fans and pumps), with a table view. */
+function stackedMonthlyChart(byEndUse) {
+    const W = 252, Hh = 120, left = 30, bottom = 16, top = 6, gap = 2;
+    const keys = Object.keys(END_USES).filter((k) => byEndUse[k].annual > 0);
+    const totals = MONTH_LETTERS.map((_, i) => keys.reduce((s, k) => s + byEndUse[k].monthly[i], 0));
+    const max = Math.max(1, ...totals);
+    const mwh = max >= 1000;
+    const k = mwh ? 1000 : 1;
+    const step = niceStep(max / k / 3);
+    const ticks = [];
+    for (let v = 0; v <= max / k + 1e-9; v += step) ticks.push(v);
+    const scaleMax = Math.max(max / k, ticks.at(-1));
+    const y = (v) => top + (Hh - top - bottom) * (1 - v / scaleMax);
+    const cw = (W - left) / 12;
+    const bw = Math.max(4, cw - 6);
+    let svg = `<svg class="th-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Monthly delivered energy by end use">`;
+    for (const t of ticks) svg += `<line class="axis" x1="${left}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${left - 4}" y="${y(t) + 3}" text-anchor="end">${fmt(t, step < 1 ? 1 : 0)}</text>`;
+    for (let i = 0; i < 12; i++) {
+        const x = left + i * cw + (cw - bw) / 2;
+        let base = 0;
+        const segs = keys.map((key) => ({ key, v: byEndUse[key].monthly[i] / k })).filter((s) => s.v > 0);
+        segs.forEach((s, j) => {
+            const y0 = y(base);
+            const y1 = y(base + s.v);
+            base += s.v;
+            // A 2 px gap above each segment that has another on top of it.
+            const h = Math.max(0, y0 - y1 - (j < segs.length - 1 ? gap : 0));
+            const yTop = j < segs.length - 1 ? y1 + gap : y1;
+            const tip = `${MONTHS_FULL[i]}: ${END_USES[s.key].label.toLowerCase()} ${energyText(byEndUse[s.key].monthly[i])}`;
+            const shape = j === segs.length - 1 ? `<path d="${topRounded(x, yTop, bw, h, 4)}"` : `<rect x="${x}" y="${yTop}" width="${bw}" height="${h}"`;
+            svg += `${shape} fill="${END_USE_COLORS[s.key]}"><title>${tip}</title>${j === segs.length - 1 ? "</path>" : "</rect>"}`;
+        });
+        svg += `<rect x="${left + i * cw}" y="${top}" width="${cw}" height="${Hh - top - bottom}" fill="transparent"><title>${MONTHS_FULL[i]}: ${energyText(totals[i])} delivered${segs.length > 1 ? ` (${segs.map((s) => `${END_USES[s.key].label.toLowerCase()} ${energyText(byEndUse[s.key].monthly[i])}`).join(", ")})` : ""}</title></rect>`;
+        svg += `<text x="${left + i * cw + cw / 2}" y="${Hh - 4}" text-anchor="middle">${MONTH_LETTERS[i]}</text>`;
+    }
+    svg += `</svg>`;
+    const legend = `<div class="th-legend">${keys.map((key) => `<span><i style="background:${END_USE_COLORS[key]}"></i>${END_USES[key].label}</span>`).join("")}<span>${mwh ? "MWh" : "kWh"} per month</span></div>`;
+    const table = `<details class="en-values"><summary>Monthly values</summary><table class="metrics grid"><tr><th></th>${keys.map((key) => `<th>${END_USES[key].label}</th>`).join("")}<th>Total</th></tr>${MONTHS_FULL.map(
+        (m, i) => `<tr><td>${m.slice(0, 3)}</td>${keys.map((key) => `<td>${energyText(byEndUse[key].monthly[i])}</td>`).join("")}<td>${energyText(totals[i])}</td></tr>`,
+    ).join("")}</table></details>`;
+    return svg + legend + table;
+}
+
+const MONTHS_FULL = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"];
 
 const MONTH_LETTERS = ["J", "F", "M", "A", "M", "J", "J", "A", "S", "O", "N", "D"];
 
@@ -958,8 +1307,8 @@ function bindActions() {
     $("btn-add").onclick = () => {
         // Always the same starting point (15 x 30 m, two storeys, flat roof); everything is editable after.
         const used = state.project.buildings.map((b) => Number(/^Building (\d+)$/.exec(b.name)?.[1] ?? 0));
-        // New buildings start with the selected building's assemblies.
-        const b = newBuilding({ name: `Building ${Math.max(0, ...used) + 1}`, assemblies: selected()?.assemblies });
+        // New buildings start with the selected building's assemblies and systems (with none selected, the default systems).
+        const b = newBuilding({ name: `Building ${Math.max(0, ...used) + 1}`, assemblies: selected()?.assemblies, systems: selected()?.systems ?? DEFAULT_SYSTEMS });
         Object.assign(b, freeSpot(b));
         addBuilding(b);
     };
@@ -1050,7 +1399,7 @@ function freeSpot(b) {
 function metricsCsv() {
     const uses = Object.keys(USES);
     const north = state.project.site.north ?? 0;
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete"];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete"];
     const climate = siteClimate();
     const rows = state.project.buildings.map((b) => {
         const m = state.built.get(b.id)?.result.metrics;
@@ -1062,7 +1411,22 @@ function metricsCsv() {
         const h = heatLossOf(b);
         const td = demand(h.H, climate);
         const thermalCols = [h.ach, r(h.Ht), r(h.Hv), r(h.H), td ? r(td.heating) : "", td ? r(td.cooling) : "", h.complete];
-        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols];
+        const dl = deliveredOf(b);
+        const effOf = (service) => {
+            const s = hvac.db?.get(b.systems[service]);
+            return s && s.carrier !== "none" ? seasonalEfficiency(s, b.systems[`${service}Efficiency`]) : "";
+        };
+        const energyCols = [
+            b.systems.heating ?? "",
+            b.systems.cooling ?? "",
+            effOf("heating"),
+            effOf("cooling"),
+            ...Object.keys(END_USES).map((u) => (dl ? r(dl.byEndUse[u].annual) : "")),
+            ...Object.keys(CARRIERS).map((c) => (dl ? r(dl.byCarrier[c]?.annual ?? 0) : "")),
+            dl ? r(dl.annual) : "",
+            dl ? dl.complete && h.complete : "",
+        ];
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
@@ -1080,7 +1444,9 @@ async function main() {
     renderSiteForm();
     renderBuildingForm();
     renderConstructions();
+    renderSystems();
     loadCarbon(); // in the background, next to the kernel
+    loadHvac();
     try {
         const t0 = performance.now();
         await initKernel();

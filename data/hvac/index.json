@@ -1,0 +1,8 @@
+{
+  "description": "Heating and cooling system types. Sources load in this order; a system id that appears again in a later source replaces the earlier one.",
+  "schema": "schema.json",
+  "sources": [
+    "systems.json",
+    "custom.json"
+  ]
+}

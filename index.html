@@ -39,6 +39,7 @@
             <button role="tab" data-tab="site" title="North, site size, location and climate">Site</button>
             <button role="tab" data-tab="massing" title="Footprint, storeys, roof and podium of the selected building">Massing</button>
             <button role="tab" data-tab="constructions" title="Walls, windows, roof and floors of the selected building, and their embodied carbon">Constructions</button>
+            <button role="tab" data-tab="systems" title="Heating and cooling systems of the selected building, and their efficiency">Systems</button>
         </nav>
         <section class="for-site">
             <div id="site-form" class="form site-form"></div>
@@ -63,6 +64,9 @@
         <section class="for-constructions">
             <div id="construction-form" class="form"></div>
         </section>
+        <section class="for-systems">
+            <div id="systems-form" class="form"></div>
+        </section>
     </aside>
 
     <main id="viewport" class="viewport">
@@ -77,6 +81,7 @@
             <button role="tab" data-tab="area" title="Floor areas, ratios, heights and façades">Area</button>
             <button role="tab" data-tab="embodied" title="Embodied carbon (A1–A3) of the site, each building and each element">Embodied</button>
             <button role="tab" data-tab="thermal" title="Heating and cooling demand by the degree-day method">Thermal</button>
+            <button role="tab" data-tab="energy" title="Delivered energy by carrier, after the heating and cooling systems">Energy</button>
         </nav>
         <div class="for-area">
             <section data-fold="summary">
@@ -127,6 +132,28 @@
             <section data-fold="thermal-method">
                 <h2>Method</h2>
                 <div id="thermal-method"></div>
+            </section>
+        </div>
+        <div class="for-energy">
+            <section data-fold="energy">
+                <h2>Delivered energy</h2>
+                <div id="energy"></div>
+            </section>
+            <section data-fold="energy-carriers">
+                <h2>By energy carrier</h2>
+                <div id="energy-carriers"></div>
+            </section>
+            <section data-fold="energy-building">
+                <h2>Systems and delivered energy</h2>
+                <div id="energy-building"></div>
+            </section>
+            <section data-fold="energy-monthly">
+                <h2>Monthly delivered energy</h2>
+                <div id="energy-monthly"></div>
+            </section>
+            <section data-fold="energy-method">
+                <h2>Method</h2>
+                <div id="energy-method"></div>
             </section>
         </div>
     </aside>

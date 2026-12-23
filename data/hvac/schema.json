@@ -1,0 +1,82 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "schema.json",
+  "title": "HVAC system source",
+  "description": "One file of heating and cooling system types with their seasonal efficiency. Every source file (systems.json, custom.json) has this shape. tools/hvac_db.py validates files against this schema.",
+  "type": "object",
+  "required": ["source", "systems"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "source": { "$ref": "#/$defs/source" },
+    "systems": { "type": "array", "items": { "$ref": "#/$defs/system" } }
+  },
+  "$defs": {
+    "source": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^[a-z0-9][a-z0-9._-]*$", "description": "Short id of this file, e.g. ecodesign-minimums or custom." },
+        "name": { "type": "string" },
+        "notes": { "type": "string" }
+      }
+    },
+    "system": {
+      "type": "object",
+      "required": ["id", "name", "service", "carrier", "efficiency", "metric", "rating", "reference"],
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "type": "string",
+          "pattern": "^(heating|cooling)/[a-z0-9][a-z0-9._-]*$",
+          "description": "Stable id: <service>/<name>. A later source with the same id replaces the earlier entry."
+        },
+        "name": { "type": "string", "description": "Display name." },
+        "service": { "enum": ["heating", "cooling"], "description": "What the system supplies. A reverse-cycle unit has one entry per service." },
+        "carrier": {
+          "enum": ["electricity", "gas", "lpg", "oil", "biomass", "district_heat", "district_cooling", "none"],
+          "description": "Energy carrier the system takes. 'none' for 'no system': the building is not heated or cooled."
+        },
+        "efficiency": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 15,
+          "description": "Seasonal efficiency: useful heat or cooling delivered to the space per unit of the carrier delivered to the building (SCOP, SEER, or a boiler's seasonal efficiency as a fraction). Fuels on their gross calorific value."
+        },
+        "metric": { "enum": ["SCOP", "SEER", "Seasonal efficiency", "None"], "description": "What the efficiency is." },
+        "distribution_efficiency": {
+          "type": "number",
+          "exclusiveMinimum": 0,
+          "maximum": 1,
+          "description": "Distribution and emission efficiency within the building (pipes, ducts, emitters, controls). Default 1."
+        },
+        "auxiliary_fraction": {
+          "type": "number",
+          "minimum": 0,
+          "maximum": 1,
+          "description": "Auxiliary electricity (fans, pumps) per unit of heating or cooling demand. Default 0."
+        },
+        "regulatory_value": {
+          "type": "object",
+          "description": "The value as the cited regulation states it, when the efficiency is derived from it.",
+          "required": ["quantity", "value", "unit"],
+          "additionalProperties": false,
+          "properties": {
+            "quantity": { "type": "string", "description": "e.g. ηs, ηs,h, ηs,c, SCOP, SEER" },
+            "value": { "type": "number" },
+            "unit": { "type": "string", "description": "e.g. % or -" }
+          }
+        },
+        "basis": { "type": "string", "description": "How the efficiency follows from the regulatory value, e.g. SCOP = ηs × CC 2.5." },
+        "rating": {
+          "enum": ["Regulatory minimum", "Definition", "Product", "Estimate"],
+          "description": "Kind of value: a legal minimum (products usually do better), true by definition, a product's declared value, or an estimate."
+        },
+        "reference": { "type": "string", "description": "Where the value comes from: document, article, table or point." },
+        "url": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    }
+  }
+}

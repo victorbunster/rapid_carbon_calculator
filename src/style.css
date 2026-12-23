@@ -406,14 +406,17 @@ button.link:hover { text-decoration: underline; background: none; }
 .panel.left:not([data-tab="site"]) .for-site,
 .panel.left[data-tab="site"] .for-buildings,
 .panel.left:not([data-tab="massing"]) .for-massing,
-.panel.left:not([data-tab="constructions"]) .for-constructions { display: none; }
+.panel.left:not([data-tab="constructions"]) .for-constructions,
+.panel.left:not([data-tab="systems"]) .for-systems { display: none; }
 .panel.right { padding-top: 0; }
 .panel.right:not([data-tab="area"]) .for-area,
 .panel.right:not([data-tab="embodied"]) .for-embodied,
-.panel.right:not([data-tab="thermal"]) .for-thermal { display: none; }
+.panel.right:not([data-tab="thermal"]) .for-thermal,
+.panel.right:not([data-tab="energy"]) .for-energy { display: none; }
 
-/* Right panel, Thermal tab: heating and cooling in the climate chart's colours */
-.for-thermal { --th-heat: #257de0; --th-cool: #f47230; }
+/* Right panel, Thermal and Energy tabs: heating and cooling in the climate chart's colours
+   (categorical slots 1 and 2), fans and pumps in slot 3. */
+.for-thermal, .for-energy { --th-heat: #257de0; --th-cool: #f47230; --en-aux: #00b894; }
 .thermal-inputs { margin-bottom: 10px; }
 .thermal-inputs label { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
 .thermal-inputs .ach-line { display: flex; gap: 6px; }
@@ -435,6 +438,19 @@ table.metrics tr.total td { font-weight: 600; color: var(--text); }
 .th-legend i { display: inline-block; width: 9px; height: 9px; border-radius: 2px; margin-right: 4px; vertical-align: -1px; }
 .th-method { margin: 0; padding-left: 16px; color: var(--muted); font-size: 11px; }
 .th-method li { margin: 3px 0; }
+table.energy-table td:not(:first-child) { text-align: right; white-space: nowrap; }
+table.energy-table tr.unset td { color: var(--warn); }
+table.energy-table td.sys { color: var(--text); font-size: 11px; }
+details.en-values { margin-top: 6px; font-size: 11px; color: var(--muted); }
+details.en-values summary { cursor: pointer; }
+details.en-values table.metrics td, details.en-values table.metrics th { font-size: 11px; }
+
+/* ---------- systems (left panel) ---------- */
+.sys-eff { display: grid; grid-template-columns: 1fr 72px; gap: 6px; align-items: center; margin-top: 6px; }
+.sys-eff label { color: var(--muted); font-size: 12px; }
+.sys-eff input { width: 100%; min-width: 0; box-sizing: border-box; }
+.sys-ref { color: var(--muted); font-size: 11px; margin-top: 4px; line-height: 1.35; }
+.sys-ref .badge { display: inline-block; border: 1px solid var(--line); border-radius: 4px; padding: 0 4px; margin-right: 4px; font-size: 10px; }
 
 details.group { margin: 2px 0 6px; }
 details.group > summary {
