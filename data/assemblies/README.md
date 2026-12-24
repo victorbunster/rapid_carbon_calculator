@@ -67,7 +67,7 @@ Assembly fields:
 | Field | Meaning |
 |---|---|
 | `on_ground` | Floors only. |
-| `role` | `existing`: a typical existing construction; `upgrade`: layers added to a kept existing element. Both are offered on the Reuse tab and left out of the Constructions tab's choices. Leave it out for a new-build assembly. |
+| `role` | `existing`: a typical existing construction; `upgrade`: layers added to a kept existing element. Both are offered in the Reuse window and left out of the Constructions tab's choices. Leave it out for a new-build assembly. |
 | `surfaces` | `{ "rsi", "rse" }` overrides. |
 | `u_value` | A declared value, e.g. a tested or rated U, which replaces the calculated one; the calculated value is still shown. Cite it in `u_value_reference`. |
 | `frame` | Windows only (see below). |

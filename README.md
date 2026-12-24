@@ -131,16 +131,19 @@ Then open http://localhost:8180. A typical search downloads one name file (under
 
 ## What you can model
 
-**Layout.** The left panel has five tabs: **Site** (north and site size at the top,
+**Layout.** The left panel has four tabs: **Site** (north and site size at the top,
 then location and climate), **Massing** (the selected building's shape),
 **Constructions** (its windows and assemblies, see [Windows](#windows) and
-[Embodied carbon of the model](#embodied-carbon-of-the-model)), **Systems** (its heating
-and cooling systems, see [Delivered energy](#delivered-energy)) and **Reuse** (optional: an
-existing building kept and adapted, see [Adaptive reuse](#adaptive-reuse)). The building list
-stays at the top of every tab but Site. Above the tabs, the **Option** bar shows which design
-option is open and saves the working design as an option (see [Design options](#design-options)).
+[Embodied carbon of the model](#embodied-carbon-of-the-model)) and **Systems** (its heating
+and cooling systems, see [Delivered energy](#delivered-energy)). The building list stays at
+the top of every tab but Site.
 
-The right panel has seven tabs for the results:
+Two optional tools that most projects won't need open in their own windows from the top bar:
+**Reuse** (an existing building kept and adapted, see [Adaptive reuse](#adaptive-reuse)) and
+**Compare** (design options side by side, see [Design options](#design-options)). Once an
+option is saved, the **Option** bar above the left tabs shows which one is open.
+
+The right panel has five tabs for the results:
 
 | Tab          | Shows                                                                                   |
 |--------------|-----------------------------------------------------------------------------------------|
@@ -149,8 +152,6 @@ The right panel has seven tabs for the results:
 | **Thermal**  | heating and cooling demand, the heat loss coefficient and monthly demand (see [Thermal demand](#thermal-demand)) |
 | **Energy**   | delivered energy by end use and energy carrier, roof PV generation, self-use and export, operational carbon and the emission factors used, the selected building's systems, and delivered energy, PV and carbon per month (see [Delivered energy](#delivered-energy), [Roof PV](#roof-pv) and [Operational carbon](#operational-carbon)) |
 | **Life cycle** | whole-life carbon over the study period by stage, cumulative over time, and the selected building by element and stage (see [Whole-life carbon](#whole-life-carbon)) |
-| **Reuse**    | for existing buildings: the carbon avoided against demolishing and building new, upfront and over the study period, by stage and by element (see [Adaptive reuse](#adaptive-reuse)) |
-| **Compare**  | the saved design options side by side: areas, embodied, thermal, energy and whole-life results, differences from a reference option, and charts (see [Design options](#design-options)) |
 
 Parameter groups and the right panel's sections fold away: click their heading. The
 app remembers the tabs and which groups are open.
@@ -723,7 +724,8 @@ assessment, Table 9, "Internal partitioning and dry lining").
 
 Adaptive reuse is **optional**: every building is new build unless you say otherwise, and a new
 building's results are exactly as before. To model a building that already stands, select it,
-open the left panel's **Reuse** tab and tick **is an existing building**. The 3D view then
+click **Reuse** in the top bar and tick **is an existing building**. The window shows the
+inputs on the left and the results on the right; its **Building** list picks the building. The 3D view then
 draws it in muted colours.
 
 - **Existing part:** the whole building, or, with a podium, the podium only. With the podium
@@ -740,8 +742,8 @@ draws it in muted colours.
   **Kept %** keeps part of an element and replaces the rest. Elements start as kept, with the
   first typical existing construction of their type.
 
-The Embodied, Thermal, Energy and Life cycle tabs then show the reuse scheme. The right panel's
-**Reuse** tab compares it with **new build**: the same massing with the Constructions tab's
+The Embodied, Thermal, Energy and Life cycle tabs then show the reuse scheme. The right side of
+the Reuse window compares it with **new build**: the same massing with the Constructions tab's
 assemblies, after demolishing the whole existing part. It shows the carbon avoided upfront and
 over the study period, and the two schemes by stage and by element.
 
@@ -757,7 +759,7 @@ over the study period, and the two schemes by stage and by element.
   weatherboard walls, tiled and concrete slab roofs, a timber floor on joists and a
   single-glazed timber window. Replace them with what a survey finds.
 - An uninsulated envelope kept as it is can lose so much more heat than new build that its
-  operational carbon outweighs the embodied saving over the study period. The Reuse tab says so,
+  operational carbon outweighs the embodied saving over the study period. The Reuse window says so,
   and upgrades close the gap.
 - **Limits:** the structure (frame, columns, foundations) is not modelled apart from the
   elements' layers, so the saving from keeping it is not counted. Surveys, temporary works and
@@ -768,10 +770,10 @@ over the study period, and the two schemes by stage and by element.
 ## Design options
 
 Save the working design as a named **option**, keep changing it, save more options, and compare
-them on the right panel's **Compare** tab. Older projects open with no options: the design you
+them in the **Compare** window (top bar). Older projects open with no options: the design you
 edit is the working design.
 
-- **Save as option…** (on the Option bar or the Compare tab) asks for a name and a note.
+- **Save as option…** (in the Compare window, or on the Option bar once there are options) asks for a name and a note.
   **Update** saves the working design over the open option; the Option bar says "changed" when
   the working design no longer matches it.
 - **Open** (or pick it on the Option bar) loads an option into the working design and rebuilds
@@ -785,7 +787,7 @@ emission factor overrides and headline, and the life cycle settings. The site (l
 climate, north, size) and the carbon factor and assembly libraries are shared by all options.
 The list is in [`src/options.js`](src/options.js).
 
-**The comparison.** Each option's results are saved with it, so the Compare tab shows every
+**The comparison.** Each option's results are saved with it, so the Compare window shows every
 option without rebuilding its geometry. The table has one column per option, plus the working
 design while it has unsaved changes. Its rows are GFA, plot ratio and height; embodied carbon
 (A1–A3, total and per m² GFA); heating, cooling and delivered energy per m² GFA; PV generation;
@@ -806,7 +808,7 @@ about 200 KB in the browser (400 KB as formatted JSON), well within the browser'
 that storage (about 5 MB) is shared with the climate cache and other GitHub Pages projects. If it
 fills up, the app says so: use **Save** to keep the project as a file.
 
-**Export.** **Export CSV** on the Compare tab writes one row per option, with the table's
+**Export.** **Export CSV** in the Compare window writes one row per option, with the table's
 metrics, whole-life carbon by stage and the completeness of each result.
 
 ## Metrics
@@ -851,7 +853,7 @@ works. `test_lifecycle_db.py` checks the whole-life carbon defaults in `data/lif
 IStructE's tables, the replacement rule at its edges, and broken examples.
 `test_assembly_db.py` checks the assembly library: every type has examples, the partitions are
 complete with internal surfaces on both faces and come close to NABERS's partition systems, the
-existing and upgrade assemblies of the Reuse tab are complete and marked with their role, and
+existing and upgrade assemblies of the Reuse window are complete and marked with their role, and
 an unknown type fails. `test_carbon_db.py` checks the embodied carbon factor files: each validates, every estimate is
 rated and cited, the kW unit is accepted, and the PV estimates match the arithmetic their
 references state.

@@ -28,6 +28,9 @@
             <button id="btn-factors" title="Browse the embodied carbon factor database and add your own factors">Carbon factors</button>
             <button id="btn-assemblies" title="Walls, roofs, floors and windows: layers, section, kgCO2e/m² and U-value">Assemblies</button>
             <span class="sep"></span>
+            <button id="btn-reuse" title="Adaptive reuse (optional): model existing buildings, kept, upgraded or partly replaced, and the carbon avoided against new build">Reuse</button>
+            <button id="btn-compare" title="Design options: save the design as options and compare them side by side">Compare</button>
+            <span class="sep"></span>
             <button id="btn-about" title="About this calculator">About</button>
             <input id="file-open" type="file" accept=".json,application/json" hidden />
         </nav>
@@ -41,7 +44,6 @@
             <button role="tab" data-tab="massing" title="Footprint, storeys, roof and podium of the selected building">Massing</button>
             <button role="tab" data-tab="constructions" title="Walls, windows, roof and floors of the selected building, and their embodied carbon">Constructions</button>
             <button role="tab" data-tab="systems" title="Heating and cooling systems of the selected building, their efficiency, and its roof PV">Systems</button>
-            <button role="tab" data-tab="reuse" title="Optional: model the selected building as an existing one, kept, upgraded or partly replaced (adaptive reuse)">Reuse</button>
         </nav>
         <section class="for-site">
             <div id="site-form" class="form site-form"></div>
@@ -71,9 +73,6 @@
         <section class="for-systems">
             <div id="systems-form" class="form"></div>
         </section>
-        <section class="for-reuse">
-            <div id="reuse-form" class="form"></div>
-        </section>
     </aside>
 
     <main id="viewport" class="viewport">
@@ -90,8 +89,6 @@
             <button role="tab" data-tab="thermal" title="Heating and cooling demand by the degree-day method">Thermal</button>
             <button role="tab" data-tab="energy" title="Delivered energy, roof PV and operational carbon, after the heating and cooling systems">Energy</button>
             <button role="tab" data-tab="lifecycle" title="Whole-life carbon over the study period, by EN 15978 stage and over time">Life cycle</button>
-            <button role="tab" data-tab="reuse" title="Adaptive reuse: the carbon avoided by keeping existing buildings, against demolishing and building new">Reuse</button>
-            <button role="tab" data-tab="compare" title="Design options side by side: areas, embodied, operational and whole-life carbon">Compare</button>
         </nav>
         <div class="for-area">
             <section data-fold="summary">
@@ -208,42 +205,6 @@
                 <div id="lc-method"></div>
             </section>
         </div>
-        <div class="for-reuse">
-            <section data-fold="reuse">
-                <h2>Adaptive reuse</h2>
-                <div id="reuse"></div>
-            </section>
-            <section data-fold="reuse-compare">
-                <h2>Reuse against new build</h2>
-                <div id="reuse-compare"></div>
-            </section>
-            <section data-fold="reuse-elements">
-                <h2>Selected building by element</h2>
-                <div id="reuse-elements"></div>
-            </section>
-            <section data-fold="reuse-method">
-                <h2>Rules</h2>
-                <div id="reuse-method"></div>
-            </section>
-        </div>
-        <div class="for-compare">
-            <section data-fold="compare">
-                <h2>Design options</h2>
-                <div id="compare"></div>
-            </section>
-            <section data-fold="compare-table">
-                <h2>Side by side</h2>
-                <div id="compare-table"></div>
-            </section>
-            <section data-fold="compare-charts">
-                <h2>Charts</h2>
-                <div id="compare-charts"></div>
-            </section>
-            <section data-fold="compare-method">
-                <h2>Method</h2>
-                <div id="compare-method"></div>
-            </section>
-        </div>
     </aside>
 
     <dialog id="carbon-dialog" class="carbon-dialog" aria-labelledby="cf-heading">
@@ -307,6 +268,69 @@
             <footer id="as-count" class="cf-foot"></footer>
         </div>
         <datalist id="as-materials"></datalist>
+    </dialog>
+
+    <dialog id="reuse-dialog" class="carbon-dialog tool-dialog" aria-labelledby="reuse-heading">
+        <div class="cf-shell">
+            <header class="cf-head">
+                <h2 id="reuse-heading">Adaptive reuse</h2>
+                <label class="tool-pick">Building <select id="reuse-building" aria-label="Building"></select></label>
+                <span class="cf-spacer"></span>
+                <button id="reuse-close" title="Close" aria-label="Close">✕</button>
+            </header>
+            <div class="tool-body">
+                <div class="tool-col tool-inputs">
+                    <div id="reuse-form" class="form"></div>
+                </div>
+                <div class="tool-col">
+                    <section class="tool-section">
+                        <h3>Carbon avoided</h3>
+                        <div id="reuse"></div>
+                    </section>
+                    <section class="tool-section">
+                        <h3>Reuse against new build</h3>
+                        <div id="reuse-compare"></div>
+                    </section>
+                    <section class="tool-section">
+                        <h3>Selected building by element</h3>
+                        <div id="reuse-elements"></div>
+                    </section>
+                    <section class="tool-section">
+                        <h3>Rules</h3>
+                        <div id="reuse-method"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
+    </dialog>
+
+    <dialog id="compare-dialog" class="carbon-dialog tool-dialog" aria-labelledby="compare-heading">
+        <div class="cf-shell">
+            <header class="cf-head">
+                <h2 id="compare-heading">Design options</h2>
+                <span class="cf-spacer"></span>
+                <button id="compare-close" title="Close" aria-label="Close">✕</button>
+            </header>
+            <div class="tool-body">
+                <div class="tool-col tool-inputs">
+                    <div id="compare"></div>
+                </div>
+                <div class="tool-col">
+                    <section class="tool-section">
+                        <h3>Side by side</h3>
+                        <div id="compare-table"></div>
+                    </section>
+                    <section class="tool-section">
+                        <h3>Charts</h3>
+                        <div id="compare-charts"></div>
+                    </section>
+                    <section class="tool-section">
+                        <h3>Method</h3>
+                        <div id="compare-method"></div>
+                    </section>
+                </div>
+            </div>
+        </div>
     </dialog>
 
     <dialog id="about-dialog" class="about-dialog" aria-labelledby="about-heading">

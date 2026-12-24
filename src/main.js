@@ -110,7 +110,8 @@ function persist() {
 // ---------- panel layout: left tabs, folding groups ----------
 
 const UI_KEY = "rcc.ui.v1";
-const RIGHT_TABS = ["area", "embodied", "thermal", "energy", "lifecycle", "reuse", "compare"];
+const LEFT_TABS = ["site", "massing", "constructions", "systems"];
+const RIGHT_TABS = ["area", "embodied", "thermal", "energy", "lifecycle"];
 // includePv: the Embodied tab's totals count roof PV (modules, mounting, inverters).
 const defaultUi = () => ({ tab: "massing", rightTab: "area", folds: {}, includePv: true });
 const ui = (() => {
@@ -120,8 +121,9 @@ const ui = (() => {
     } catch {
         u = defaultUi();
     }
-    // The right panel's Summary tab became Area and Embodied.
+    // The right panel's Summary tab became Area and Embodied; Reuse and Compare moved to windows.
     if (!RIGHT_TABS.includes(u.rightTab)) u.rightTab = "area";
+    if (!LEFT_TABS.includes(u.tab)) u.tab = "massing";
     return u;
 })();
 const saveUi = () => localStorage.setItem(UI_KEY, JSON.stringify(ui));
@@ -138,7 +140,6 @@ function setRightTab(tab) {
     $("right-panel").dataset.tab = tab;
     for (const btn of document.querySelectorAll("#right-panel .tabs button")) btn.setAttribute("aria-selected", btn.dataset.tab === tab);
     saveUi();
-    if (tab === "compare") renderCompare(); // drawn only while it is open
 }
 
 /** A collapsible group; whether it is open is remembered across sessions. */
@@ -670,7 +671,7 @@ const reuseOf = (b) => (isExisting(b) ? carbonOf(b) : null);
 
 /** Assemblies that fit a slot, best matches first. On-ground floors only suit the ground floor. */
 function slotOptions(slot) {
-    // Typical existing constructions and upgrades are offered on the Reuse tab, not here.
+    // Typical existing constructions and upgrades are offered in the Reuse window, not here.
     const list = carbon.adb.all().filter((a) => a.type === slot.type && !a.role && !(slot.key === "upperFloor" && a.on_ground));
     const rank = (a) => (slot.key === "groundFloor" && !a.on_ground ? 1 : 0);
     return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
@@ -697,7 +698,7 @@ function renderConstructions() {
     }
     const podium = hasPodium(b);
     if (isExisting(b))
-        group.insertAdjacentHTML("beforeend", `<p class="note">Existing building: these are the new assemblies, for the parts replaced, any new storeys and the new-build baseline. What is kept is set on the <a href="#" data-tab-link="reuse">Reuse</a> tab.</p>`);
+        group.insertAdjacentHTML("beforeend", `<p class="note">Existing building: these are the new assemblies, for the parts replaced, any new storeys and the new-build baseline. What is kept is set in the <a href="#" data-open="reuse">Reuse</a> window.</p>`);
     if (podium) group.insertAdjacentHTML("beforeend", `<p class="note">For the storeys above the podium.</p>`);
     const podiumGroup = podium ? foldGroup("Podium") : null;
     if (podiumGroup) {
@@ -790,10 +791,10 @@ function updateConstructionNumbers() {
         sub.classList.toggle("missing", r.missing || (r.kg == null && r.area >= 0.01 && !optionalUnset));
         sub.title = r.slot.note;
         if (r.reuse && !r.reuse.skipped) {
-            // An existing element: what is kept and what is new comes from the Reuse tab.
+            // An existing element: what is kept and what is new comes from the Reuse window.
             const R = r.reuse;
             sub.classList.toggle("missing", R.problems.length > 0);
-            sub.textContent = `${m2(r.area)} existing · ${ACTIONS[R.action]}${R.action !== "replace" && R.replaced >= 0.01 ? `, ${fmt(R.replaced)} m² replaced` : ""}: ${r.kg == null ? "–" : `${tonnes(r.kg)} t`} (Reuse tab)` + (r.U != null ? ` · U ${fmt(r.U, 2)}` : "");
+            sub.textContent = `${m2(r.area)} existing · ${ACTIONS[R.action]}${R.action !== "replace" && R.replaced >= 0.01 ? `, ${fmt(R.replaced)} m² replaced` : ""}: ${r.kg == null ? "–" : `${tonnes(r.kg)} t`} (Reuse window)` + (r.U != null ? ` · U ${fmt(r.U, 2)}` : "");
             continue;
         }
         if (r.missing) sub.textContent = `${m2(r.area)} · this assembly no longer exists`;
@@ -1312,7 +1313,7 @@ function renderCarbon() {
     if (anyPv) html += `<p class="note">Roof PV uses estimates (an EPD for modules, IEA PVPS inventories for mounting and inverters). Replacements over the building's life are not counted here.</p>`;
     const reused = state.project.buildings.filter(isExisting);
     if (reused.length)
-        html += `<p class="note">${reused.length === 1 ? `${esc(reused[0].name)} is an existing building` : `${reused.length} buildings are existing`}: kept elements count no A1–A3, only upgrades and replaced parts. Demolition is in A5 on the Life cycle tab; the saving against new build is on the <a href="#" data-right-tab-link="reuse">Reuse</a> tab.</p>`;
+        html += `<p class="note">${reused.length === 1 ? `${esc(reused[0].name)} is an existing building` : `${reused.length} buildings are existing`}: kept elements count no A1–A3, only upgrades and replaced parts. Demolition is in A5 on the Life cycle tab; the saving against new build is in the <a href="#" data-open="reuse">Reuse</a> window.</p>`;
     box.innerHTML = html;
     const inc = $("carbon-include-pv");
     if (inc)
@@ -1348,7 +1349,7 @@ function renderCarbon() {
             .map((r) => {
                 const notSet = r.kg == null && r.area >= 0.01;
                 return `<tr${notSet ? ` class="unset"` : ""} title="${esc(r.assembly?.name ?? (r.missing ? "Assembly not found" : "No assembly chosen"))}">
-                    <td>${esc(r.slot.label)}${r.reuse && !r.reuse.skipped ? ` <span class="reuse-tag" title="Existing element (Reuse tab)">${esc(ACTIONS[r.reuse.action].toLowerCase())}</span>` : ""}</td><td>${fmt(r.area)}</td>
+                    <td>${esc(r.slot.label)}${r.reuse && !r.reuse.skipped ? ` <span class="reuse-tag" title="Existing element (Reuse window)">${esc(ACTIONS[r.reuse.action].toLowerCase())}</span>` : ""}</td><td>${fmt(r.area)}</td>
                     <td>${r.kg == null ? "–" : fmt(r.perM2)}</td><td>${r.kg == null ? (r.slot.optional && !r.id ? "not set" : "–") : tonnes(r.kg)}${plus(r.complete !== false)}</td></tr>`;
             })
             .join("");
@@ -1658,7 +1659,7 @@ function lifecycleMethod() {
     </ul>`;
 }
 
-// ---------- design options (left panel option bar; right panel Compare tab) ----------
+// ---------- design options (left panel option bar; Compare window from the top bar) ----------
 
 /** True once every database the results need has loaded. */
 const resultsReady = () => !!(carbon.calc && lifecycleData.db && hvac.db && energyData.db);
@@ -1862,11 +1863,13 @@ async function recalculateAll() {
     optionsChanged(list.length ? `Recalculated ${list.length} option${list.length > 1 ? "s" : ""}` : "Every option is up to date");
 }
 
-/** Left panel: which option is open, a switcher, and Save. */
+/** Left panel: which option is open, a switcher, and Save. Hidden until an option is saved (Compare window). */
 function renderOptionBar() {
     const bar = $("option-bar");
     if (!bar) return;
     const p = state.project;
+    bar.hidden = !p.options.length;
+    if (bar.hidden) return;
     const dirty = workingDirty();
     const a = activeOption();
     bar.replaceChildren();
@@ -1885,7 +1888,7 @@ function renderOptionBar() {
         const none = document.createElement("span");
         none.className = "ob-none";
         none.textContent = "Working design";
-        none.title = "No options saved yet: save the design as an option to compare it with others on the Compare tab";
+        none.title = "No options saved yet: save the design as an option to compare it with others in the Compare window";
         bar.append(none);
     }
     const save = document.createElement("button");
@@ -1900,19 +1903,19 @@ function renderOptionBar() {
         bar.append(save, asNew);
     } else {
         save.textContent = "Save as option…";
-        save.title = "Save the working design as a new option, to compare it on the right panel's Compare tab";
+        save.title = "Save the working design as a new option, to compare it in the Compare window";
         save.onclick = saveAsOption;
         save.disabled = !!a && !dirty;
         if (!save.disabled) bar.append(save);
     }
 }
 
-/** Right panel Compare tab: the options, the comparison table and charts. */
+/** The Compare window: the options, the comparison table and charts. */
 function renderCompare() {
     const box = $("compare");
     if (!box) return;
     $("compare-method").innerHTML = compareMethod();
-    if (ui.rightTab !== "compare") return; // drawn when the tab is opened
+    if (!$("compare-dialog").open) return; // drawn while the window is open
     const p = state.project;
     const dirty = workingDirty();
     const a = activeOption();
@@ -2100,7 +2103,7 @@ function compareCsv() {
     return [head, ...rows].map((x) => x.map(esc).join(",")).join("\n");
 }
 
-// ---------- UI: adaptive reuse (left panel Reuse tab: inputs; right panel Reuse tab: results) ----------
+// ---------- UI: adaptive reuse (the Reuse window from the top bar: inputs on the left, results on the right) ----------
 
 /** Info lines of the Reuse form, by slot key, plus the summary. */
 let reuseInfo = {};
@@ -2142,10 +2145,14 @@ function reuseChanged(b, { redraw = false, rebuildView = false } = {}) {
 
 function renderReuse() {
     const form = $("reuse-form");
-    if (!form) return;
+    if (!form || !$("reuse-dialog").open) return; // drawn while the window is open
     form.replaceChildren();
     reuseInfo = {};
     const b = selected();
+    // The building the window shows: the panels' selection, picked here too.
+    const pick = $("reuse-building");
+    pick.replaceChildren(...(b ? [] : [new Option("— pick a building —", "", true, true)]), ...state.project.buildings.map((x) => new Option(`${x.name}${isExisting(x) ? " · existing" : ""}`, x.id, false, x === b)));
+    pick.onchange = () => pick.value && select(pick.value);
     if (!b) {
         form.innerHTML = `<p class="empty">Select a building in the list or click one in the view.</p>`;
         return;
@@ -2164,7 +2171,7 @@ function renderReuse() {
     if (!isExisting(b)) {
         head.insertAdjacentHTML(
             "beforeend",
-            `<p class="note">Optional. Leave it off for a new building: nothing changes. Turn it on to say what already stands, what is kept, upgraded or replaced, and see on the right panel's <a href="#" data-right-tab-link="reuse">Reuse</a> tab the carbon avoided against demolishing it and building the same massing new.</p>`,
+            `<p class="note">Optional. Leave it off for a new building: nothing changes. Turn it on to say what already stands, what is kept, upgraded or replaced, and see on the right the carbon avoided against demolishing it and building the same massing new.</p>`,
         );
         bindTabLinks("#reuse-form");
         return;
@@ -2328,10 +2335,10 @@ function reuseLifeCycle(b) {
     return { scheme: run(scheme), baseline: run(baseline) };
 }
 
-/** Right panel Reuse tab: carbon avoided by keeping the existing buildings, against new build. */
+/** Reuse window, right side: carbon avoided by keeping the existing buildings, against new build. */
 function renderReuseResults() {
     const box = $("reuse");
-    if (!box) return;
+    if (!box || !$("reuse-dialog").open) return; // drawn while the window is open
     const ids = ["reuse-compare", "reuse-elements"];
     $("reuse-method").innerHTML = reuseMethod();
     if (!carbon.calc || !lifecycleData.db) {
@@ -2341,9 +2348,9 @@ function renderReuseResults() {
     }
     const existing = state.project.buildings.filter(isExisting);
     if (!existing.length) {
-        box.innerHTML = `<p class="empty">No existing buildings: every building is new build.</p><p class="note">Adaptive reuse is optional. To model a building that already stands, select it and turn on “existing building” on the left panel's <a href="#" data-tab-link="reuse">Reuse</a> tab.</p>`;
+        box.innerHTML = `<p class="empty">No existing buildings: every building is new build.</p><p class="note">Adaptive reuse is optional. To model a building that already stands, pick it at the top and tick “is an existing building” on the left.</p>`;
         for (const id of ids) $(id).replaceChildren();
-        bindTabLinks(".for-reuse");
+        bindTabLinks("#reuse-dialog");
         return;
     }
     const plus = (ok) => (ok ? "" : `<span class="as-plus">+</span>`);
@@ -2367,9 +2374,9 @@ function renderReuseResults() {
         ${kpi(lc.modules.B6 ? (b6Extra >= 0 ? "+" : "−") + carbonText(Math.abs(b6Extra)) : "–", "", "Operational, reuse vs new", "B6 of the reuse scheme less new build's: positive when the kept envelope loses more heat")}
     </div>`;
     html += `<p class="note">${all.length === 1 ? `${esc(all[0].b.name)} is existing` : `${all.length} existing buildings`}; the Embodied, Thermal, Energy and Life cycle tabs show the reuse scheme. New build is the same massing with the assemblies chosen on the Constructions tab, after demolishing what stands.</p>`;
-    if (!upComplete || !lifeComplete) html += `<p class="note"><span class="as-plus">+</span> incomplete: an existing element has no existing, upgrade or new assembly, or a part has no carbon factor or mass (<a href="#" data-tab-link="reuse">Reuse</a> and <a href="#" data-tab-link="constructions">Constructions</a> tabs).</p>`;
+    if (!upComplete || !lifeComplete) html += `<p class="note"><span class="as-plus">+</span> incomplete: an existing element has no existing, upgrade or new assembly, or a part has no carbon factor or mass (on the left, and the <a href="#" data-tab-link="constructions">Constructions</a> tab).</p>`;
     if (lc.modules.B6 && b6Extra > 0 && lifeAvoided < upAvoided)
-        html += `<p class="note">The kept envelope loses more heat than new build: ${carbonText(b6Extra)} more operational carbon over ${lc.period} years ${lifeAvoided < 0 ? "outweighs" : "offsets part of"} the upfront saving. Upgrades on the left panel's Reuse tab narrow the gap.</p>`;
+        html += `<p class="note">The kept envelope loses more heat than new build: ${carbonText(b6Extra)} more operational carbon over ${lc.period} years ${lifeAvoided < 0 ? "outweighs" : "offsets part of"} the upfront saving. Upgrades, on the left, narrow the gap.</p>`;
     box.innerHTML = html;
 
     // Scheme against baseline by stage: the selected building if it's existing, else all existing buildings.
@@ -2413,7 +2420,7 @@ function renderReuseResults() {
             <tr><td>Demolition (A5)</td><td></td><td>${d.kg == null ? "–" : tonnes(d.kg)}</td><td>${one.rc.baseline.demolition.kg == null ? "–" : tonnes(one.rc.baseline.demolition.kg)}</td><td></td></tr></tbody></table>
             <p class="note">tCO2e. Removed: ${d.removals.length ? d.removals.map((x) => `${esc(x.label.toLowerCase())} ${m2(x.area)}`).join(", ") : "nothing"} (${tonnes(d.mass)} t of material). Existing part ${m2(one.rc.existingGfa)} GFA, ${tonnes(one.rc.existingMass)} t of material.</p>`;
     }
-    bindTabLinks(".for-reuse");
+    bindTabLinks("#reuse-dialog");
 }
 
 /** Two horizontal stacked bars by stage, new build and reuse, on one scale. */
@@ -2571,7 +2578,7 @@ function renderThermal() {
         loss = `<table class="metrics grid thermal-table"><tr><th>${esc(sel.name)}</th><th>m²</th><th>U</th><th>W/K</th></tr>${h.rows
             .map((r) => {
                 const label = r.f === 1 ? esc(r.slot.label) : `${esc(r.slot.label)} ×${r.f}`;
-                const tip = r.override ? "Existing element, kept or partly replaced (Reuse tab)" : (r.assembly?.name ?? (r.missing ? "Assembly not found" : r.id ? "No U-value for this assembly" : "No assembly chosen"));
+                const tip = r.override ? "Existing element, kept or partly replaced (Reuse window)" : (r.assembly?.name ?? (r.missing ? "Assembly not found" : r.id ? "No U-value for this assembly" : "No assembly chosen"));
                 return `<tr${r.H == null ? ` class="unset"` : ""} title="${esc(tip)}"><td>${label}</td><td>${fmt(r.area)}</td><td>${r.U == null ? "–" : fmt(r.U, 2)}</td><td>${r.H == null ? "–" : fmt(r.H)}</td></tr>`;
             })
             .join("")}
@@ -2598,16 +2605,35 @@ function renderThermal() {
 }
 
 /** Links inside a right-panel tab that open another tab: data-tab-link (left panel) or data-right-tab-link. */
+/** Open the Reuse or Compare window (closing any other) and draw it. */
+function openTool(name) {
+    const d = $(`${name}-dialog`);
+    for (const other of document.querySelectorAll("dialog[open]")) if (other !== d) other.close();
+    if (!d.open) d.showModal();
+    if (name === "reuse") {
+        renderReuse();
+        renderReuseResults();
+    } else renderCompare();
+}
+
 function bindTabLinks(scope) {
     for (const a of document.querySelectorAll(`${scope} [data-tab-link]`)) {
         a.onclick = (e) => {
             e.preventDefault();
+            a.closest("dialog")?.close(); // a link in the Reuse or Compare window goes back to the panels
             setTab(a.dataset.tabLink);
+        };
+    }
+    for (const a of document.querySelectorAll(`${scope} [data-open]`)) {
+        a.onclick = (e) => {
+            e.preventDefault();
+            openTool(a.dataset.open);
         };
     }
     for (const a of document.querySelectorAll(`${scope} [data-right-tab-link]`)) {
         a.onclick = (e) => {
             e.preventDefault();
+            a.closest("dialog")?.close();
             setRightTab(a.dataset.rightTabLink);
         };
     }
@@ -3274,6 +3300,16 @@ function bindActions() {
         }
     };
     $("btn-csv").onclick = () => download("rapid-carbon-metrics.csv", metricsCsv(), "text/csv");
+    // Reuse and Compare: optional tools, in windows opened from the top bar.
+    $("btn-reuse").onclick = () => openTool("reuse");
+    $("btn-compare").onclick = () => openTool("compare");
+    for (const name of ["reuse", "compare"]) {
+        const d = $(`${name}-dialog`);
+        $(`${name}-close`).onclick = () => d.close();
+        d.onclick = (e) => {
+            if (e.target === d) d.close();
+        };
+    }
     $("btn-fit").onclick = () => viewer.fit();
 }
 
