@@ -310,18 +310,14 @@ table.metrics.cf-info td:last-child { text-align: left; }
 
 .as-diagram { border: 1px solid var(--line); border-radius: 8px; background: #fbfbfa; margin: 8px 0; }
 .section-svg { display: block; width: 100%; height: auto; font-family: inherit; }
-.section-svg .sec-dim { font-size: 10px; fill: #4a525b; }
-.section-svg .sec-air { font-size: 10px; fill: #8a949e; font-style: italic; }
-.section-svg .sec-side { font-size: 11px; fill: var(--muted); font-weight: 600; text-transform: uppercase; letter-spacing: 0.05em; }
-.section-svg .sec-note { font-size: 10px; fill: var(--muted); }
-.section-svg .sec-dimline { stroke: #8a949e; stroke-width: 1; fill: none; }
-.section-svg .sec-leader { stroke: #8a949e; stroke-width: 0.8; fill: none; }
-.section-svg .sec-mark circle { fill: #fff; stroke: #4a525b; stroke-width: 1; }
-.section-svg .sec-mark text { font-size: 10px; font-weight: 600; fill: #1d2228; }
-.section-svg .sec-layer.excluded { opacity: 0.55; }
+/* The drawing's own styles are inside the SVG (sectionDiagram.js), so an exported file looks the same. */
 .section-svg .sec-layer.hl > g > rect:last-child { stroke: var(--accent); stroke-width: 2.5; }
-.section-svg .sec-mark.hl circle { fill: var(--accent); stroke: var(--accent); }
-.section-svg .sec-mark.hl text { fill: #fff; }
+.section-svg .sec-label.hl .sec-lbl { fill: var(--accent); font-weight: 600; }
+.section-svg .sec-label.hl .sec-leader { stroke: var(--accent); stroke-width: 1.4; }
+.section-svg .sec-label.hl .sec-dot { fill: var(--accent); }
+.section-svg .sec-num.hl .sec-badge { fill: var(--accent); stroke: var(--accent); }
+.section-svg .sec-num.hl text { fill: #fff; }
+.as-diagram-tools { display: flex; justify-content: flex-end; gap: 10px; padding: 0 10px 6px; font-size: 12px; }
 
 .as-kpis { grid-template-columns: repeat(3, 1fr); margin: 8px 0; }
 .as-kpis .kpi .v { font-size: 16px; }
@@ -372,7 +368,7 @@ button.link:hover { text-decoration: underline; background: none; }
 .as-note input { width: 100%; margin-top: 4px; }
 #as-preview { position: sticky; top: -12px; z-index: 2; background: #fff; margin: 0 -16px; padding: 4px 16px 6px; border-bottom: 1px solid var(--line); }
 #as-preview .as-diagram { margin: 4px 0; }
-#as-preview .section-svg { max-height: 210px; }
+#as-preview .section-svg { max-height: 260px; }
 #as-preview .as-kpis { grid-template-columns: repeat(6, 1fr); gap: 6px; margin: 4px 0; }
 #as-preview .kpi { padding: 4px 8px; }
 #as-preview .kpi .v { font-size: 14px; }

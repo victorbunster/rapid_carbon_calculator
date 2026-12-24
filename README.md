@@ -41,9 +41,10 @@ else works offline.
   emission factors database 2026.3 (A1–A3). 62 of them also have density and
   thermal conductivity from NCC 2025 Specification 36. Your own factors can be
   added in the app or in JSON.
-- **Assemblies.** Walls, roofs, floors and windows built from layers of those
-  materials, with a scaled section diagram, kgCO2e/m² and U-value. Starts with
-  20 example Australian constructions; build your own in the app.
+- **Assemblies.** Walls, roofs, floors, windows and partitions built from layers of
+  those materials, with kgCO2e/m², U-value and a section diagram drawn to scale (labels,
+  dimensions, framing at its spacing, a temperature profile; SVG and PNG export). Starts
+  with 24 example Australian constructions; build your own in the app.
 - **Embodied carbon of the model.** Each building gets an assembly for its walls,
   windows, roof, ground floor and upper floors. The app multiplies each
   assembly's kgCO2e/m² by the matching area from the model and reports tCO2e and
@@ -366,8 +367,8 @@ material in the carbon factor library. The data lives in
 
 For each assembly the window shows:
 
-- **a section diagram:** the layers to scale, with framing, hatches by material and
-  numbered markers. Deep air spaces, such as a roof space, are drawn shortened.
+- **a section diagram** drawn to scale (see [Section diagrams](#section-diagrams)), with
+  **SVG** and **PNG** buttons to download it for a report.
 - **kgCO2e/m²** (A1–A3), **U-value**, total R, thickness, mass and stored biogenic
   carbon. A **+** marks a total that is incomplete because a layer has no carbon
   factor yet. Insulation, membranes and mortar, which NABERS doesn't cover, use estimated
@@ -377,6 +378,45 @@ For each assembly the window shows:
 
 U-values follow ISO 6946, using the combined method for framed layers and the rules for
 ventilated air spaces. Windows follow ISO 10077-1, with the glazing from EN 673.
+
+### Section diagrams
+
+Each diagram is a true-scale section: one scale, in px per mm, along and across the layers,
+shown by a scale bar.
+
+- **Layers** keep their order and their thickness. A layer thinner than a pixel, such as steel
+  sheeting or a membrane, is drawn as a line at its place. Walls, windows and partitions run
+  outside → inside from left to right, roofs have the outside on top, and floors have the
+  walking surface on top.
+- **Deep air spaces**, such as a roof space or a subfloor, are the one exception. An air
+  space deeper than 150 mm, and deeper than 0.6 × the rest of the assembly together, is drawn
+  shortened between break lines. Its label says "drawn shortened" and gives its real depth,
+  and the overall dimension stays the real total.
+- **Framing** (studs, rafters, joists, battens) is cut in section at its member `width` and
+  centre-to-centre `spacing`, with any insulation between. The members are drawn as timber end
+  grain, or as steel C sections. Without a width and spacing, a member is drawn 45 mm wide (50 mm
+  for steel) at the spacing that gives its framing fraction, and the label says "equivalent". The
+  heat flow and carbon always use the fraction.
+- **Windows** are a vertical section through the head and the sill. The frame is drawn at its
+  `depth` and `sightline`, with the glazing unit's panes, gaps (gas named), 8 mm spacer bars and
+  low-E coatings (marked on their face, numbered from outside). The glass height is broken. A
+  frame with no depth or sightline is drawn at 100 × 50 mm for aluminium, 70 × 65 mm for timber
+  or 80 × 60 mm otherwise. These are indicative, and the drawing says so.
+- **Labels** with leader lines give each layer's name and thickness, and its framing. The
+  editor's live preview uses numbered markers instead.
+- **Dimensions:** a tick at every face, each layer's thickness where it fits, and the overall
+  thickness. The section's cut edges are drawn with break lines.
+- **Hatches** follow drawing practice (AS 1100.301, ISO 128-50): concrete stipple and aggregate,
+  45° hatch for brick and block, timber grain, the batt wave for blanket insulation, crossed
+  diagonals for rigid boards, and stipple for plasterboard. They are drawn over light tints, so
+  the diagram reads in greyscale and in print.
+- **Temperature profile:** the steady-state temperature through the assembly, from each
+  layer's R and the surface resistances, at 20 °C inside and the site's heating design
+  temperature outside (0 °C until the site has a climate). Layers outside a ventilated cavity
+  sit at the outside temperature. Through framed layers it follows the insulation between the
+  members. Partitions and slabs on ground have no profile.
+- Hollow-core planks show a row of cores. These are symbolic: the core size and spacing are not
+  in the data.
 
 **＋ New assembly**, **Copy as new…** and **Override…** open an editor with a live
 section and totals. In the editor you can:
@@ -739,7 +779,11 @@ D kept apart, and the service lives and waste rates of the library assemblies; a
 level of detail on a rectangle and an L footprint (with the geometry kernel), fitting and
 clamping, orientation with north turned, the podium and gable walls; and internal partitions:
 the area for each use, the overrides, the optional slot that leaves the total complete, the
-surfaces of a partition and the service lives of its linings. They also load the
+surfaces of a partition and the service lives of its linings; and the section diagrams of every
+library assembly: each layer, framing member, window frame and the scale bar at the drawing's
+scale, the overall dimension equal to the thickness, no text outside the drawing or overlapping,
+and a temperature profile that rises from outside to inside and matches the U-value's heat flow.
+They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
 
@@ -771,7 +815,7 @@ src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
 src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)
 src/assemblyPanel.js assembly library dialog: browse, layer editor, import/export
-src/sectionDiagram.js SVG section of an assembly
+src/sectionDiagram.js SVG section of an assembly, to scale: labels, dimensions, framing, temperature profile, SVG/PNG export
 src/location/       site location: Location model and coordinates, API client, static-index search (staticSearch.js),
                     choice between the two (autoService.js), MapLibre map, map style, picker UI
 src/climate/        site climate: interface and ClimateSummary (climate.js), Open-Meteo provider (openMeteo.js),
@@ -833,8 +877,8 @@ Planned next, roughly in order. Each item has an implementation prompt in
    [Whole-life carbon](#whole-life-carbon).
 6. **Global embodied carbon data.** Carbon factors beyond the Australian NABERS
    database, for sites in other countries.
-7. **Better assembly diagrams.** Clearer, more detailed section diagrams in the
-   Assemblies window.
+7. **Better assembly diagrams.** Done: true-scale sections with labels, dimensions, framing,
+   window frames, a temperature profile and export (see [Section diagrams](#section-diagrams)).
 8. **Custom windows and internal partitions.** Done: windows by orientation or by
    façade, and internal partitions by use (see [Windows](#windows) and
    [Internal partitions](#internal-partitions)).
@@ -842,6 +886,12 @@ Planned next, roughly in order. Each item has an implementation prompt in
    parts added, and count the carbon saved by keeping structure and envelope.
 10. **Comparative analysis.** Save design options and compare their areas, embodied
     carbon, thermal demand and life cycle carbon side by side.
+11. **Windows in the energy demand.** Window U-values already count in the heat loss. This step
+    would add the windows' solar gains by orientation, with the glazing's g-value, the frame
+    share and shading, plus internal gains. It would use a monthly method with gain
+    utilisation (ISO 52016-1 / ISO 13790) instead of degree days alone. Window size and
+    orientation would then change the heating and cooling demand, not only the heat loss.
+    No prompt yet.
 
 ## Licence
 

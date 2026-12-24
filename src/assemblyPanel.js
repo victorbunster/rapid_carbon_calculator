@@ -6,7 +6,7 @@
 import { calcAssembly, GASES, loadAssemblyDb, TYPE_LABELS, TYPES, validateAssembly } from "./assemblies.js";
 import { ensureFactorDb, isEstimate } from "./factorPanel.js";
 import { slug, UNIT_LABELS, UNITS } from "./factors.js";
-import { family, FAMILY_FILL, sectionSvg } from "./sectionDiagram.js";
+import { family, FAMILY_FILL, pngBlob, sectionSvg, svgFile } from "./sectionDiagram.js";
 
 const STORE_KEY = "rcc.assemblies.v1";
 const AUTHOR_KEY = "rcc.carbonFactors.author";
@@ -53,6 +53,7 @@ const ui = {
     selectedId: null,
     editing: null, // { mode, base, draft }
     setStatus: () => {},
+    designTemperature: () => null, // the site's heating design temperature, °C, if known
 };
 
 // ---------- storage ----------
@@ -274,14 +275,35 @@ function highlight(i) {
     for (const el of document.querySelectorAll("#assembly-dialog [data-layer]")) el.classList.toggle("hl", i != null && el.dataset.layer === String(i));
 }
 
-function diagram(a, r) {
-    const svg = sectionSvg(a, r);
+/** Inside and outside temperatures for the diagram's profile: the site's heating design temperature if known. */
+function profileTemperatures() {
+    const t = ui.designTemperature();
+    if (t == null || !Number.isFinite(t)) return { inside: 20, outside: 0, note: "Temperature: steady state at 20 °C inside and 0 °C outside (set the site's climate for its heating design temperature), through the insulation between any framing." };
+    return { inside: 20, outside: t, note: `Temperature: steady state at 20 °C inside and ${t} °C outside, the site's heating design temperature, through the insulation between any framing.` };
+}
+
+function diagram(a, r, { preview = false } = {}) {
+    // The editor's live preview is compact: numbered labels and no temperature profile.
+    const svg = sectionSvg(a, r, preview ? { labels: "numbers", temperature: null } : { temperature: profileTemperatures() });
     svg.addEventListener("mouseover", (e) => {
         const el = e.target.closest("[data-layer]");
         highlight(el ? Number(el.dataset.layer) : null);
     });
     svg.addEventListener("mouseleave", () => highlight(null));
-    return h("div", { class: "as-diagram" }, svg);
+    if (preview) return h("div", { class: "as-diagram" }, svg);
+    const name = (a.id ?? a.name ?? "section").split("/").at(-1).replace(/[^a-z0-9._-]+/gi, "-");
+    const save = (blob, ext) => {
+        const link = h("a", { href: URL.createObjectURL(blob), download: `${name}.${ext}` });
+        link.click();
+        setTimeout(() => URL.revokeObjectURL(link.href), 1000);
+    };
+    const tools = h(
+        "div",
+        { class: "as-diagram-tools" },
+        h("button", { type: "button", class: "link", title: "Download the section as an SVG drawing", onclick: () => save(new Blob([svgFile(svg)], { type: "image/svg+xml" }), "svg") }, "SVG"),
+        h("button", { type: "button", class: "link", title: "Download the section as a PNG image (2× size)", onclick: async () => save(await pngBlob(svg, 2), "png") }, "PNG"),
+    );
+    return h("div", { class: "as-diagram" }, svg, tools);
 }
 
 function renderDetail() {
@@ -536,6 +558,8 @@ function layerCard(d, l, i) {
                     materialField(l.bridge, "material", { placeholder: "e.g. timber frame" }),
                     lbl("% of area", numField(l.bridge, "fraction", { scale: 100, title: "Share of the layer's area taken by the framing" })),
                     lbl("λ W/m·K", numField(l.bridge, "conductivity", { placeholder: lambdaHint(l.bridge.material) })),
+                    lbl("Width mm", numField(l.bridge, "width", { placeholder: "45", title: "Width of one member, for the section diagram" })),
+                    lbl("Spacing mm", numField(l.bridge, "spacing", { placeholder: "from %", title: "Centre-to-centre spacing, for the section diagram; the heat flow and carbon use the % of area" })),
                     h("button", { type: "button", class: "icon", title: "Remove framing", onclick: () => (delete l.bridge, restructure()) }, "✕"),
                 ),
             );
@@ -605,6 +629,7 @@ function frameFields(d) {
             lbl("Quantity per m² of window", numField(fr, "quantity", { placeholder: "or give a depth" })),
             lbl("unit", unitSelect(fr)),
             lbl("Depth mm (solid frames)", numField(fr, "depth", { placeholder: "timber, uPVC" })),
+            lbl("Sightline mm", numField(fr, "sightline", { placeholder: "for the diagram" })),
             lbl("Edge length m/m²", numField(fr, "edge_length", { placeholder: "3" })),
         ),
         lbl("Frame data reference", textField(fr, "reference", { placeholder: "AFRC rating, manufacturer data…" })),
@@ -726,7 +751,7 @@ function preview() {
     } catch (e) {
         return fill(el, h("p", { class: "cf-errors" }, e.message));
     }
-    fill(el, diagram(a, r), kpis(r), issuesBox(r));
+    fill(el, diagram(a, r, { preview: true }), kpis(r), issuesBox(r));
 }
 
 function save(form) {
@@ -844,8 +869,9 @@ export async function openAssemblies(id = null) {
     else $("as-search").focus();
 }
 
-export function initAssemblyPanel({ setStatus }) {
+export function initAssemblyPanel({ setStatus, designTemperature }) {
     ui.setStatus = setStatus;
+    if (designTemperature) ui.designTemperature = designTemperature;
     const dialog = $("assembly-dialog");
     $("btn-assemblies").onclick = () => openAssemblies();
     // Factors added or changed in the factor window change the results here.

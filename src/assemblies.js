@@ -356,6 +356,8 @@ export function validateAssembly(a) {
             if (!isNum(b.fraction) || b.fraction <= 0 || b.fraction > 1) e.push(`${n}: framing fraction must be between 0 and 1.`);
             if (!pos(b.conductivity)) e.push(`${n}: framing λ must be a positive number.`);
             if (!nonNeg(b.quantity) || !unitOk(b.unit)) e.push(`${n}: framing quantity must be ≥ 0 with a valid unit.`);
+            if (!pos(b.width) || !pos(b.spacing)) e.push(`${n}: framing width and spacing must be positive numbers (mm).`);
+            else if (b.width != null && b.spacing != null && b.width > b.spacing) e.push(`${n}: framing members can't be wider than their spacing.`);
         }
         for (const it of l.items ?? []) {
             if (!it?.material || !isNum(it.quantity) || it.quantity < 0 || !unitOk(it.unit)) e.push(`${n}: each item needs a material and a quantity ≥ 0.`);
@@ -366,6 +368,7 @@ export function validateAssembly(a) {
         if (!isNum(f.fraction) || f.fraction < 0 || f.fraction > 1) e.push("Frame fraction must be between 0 and 1.");
         if (!pos(f.u_value) || !nonNeg(f.psi) || !nonNeg(f.edge_length) || !pos(f.depth)) e.push("Frame Uf, depth, ψ and edge length must be numbers ≥ 0.");
         if (!nonNeg(f.quantity) || !unitOk(f.unit)) e.push("Frame quantity must be ≥ 0 with a valid unit.");
+        if (!pos(f.sightline)) e.push("Frame sightline must be a positive number (mm).");
     }
     if (!pos(a.u_value) || !pos(a.glazing_u)) e.push("Declared U-values must be positive numbers.");
     return e;

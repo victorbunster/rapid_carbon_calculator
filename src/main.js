@@ -2529,7 +2529,7 @@ async function main() {
     bindActions();
     bindLayout();
     initFactorPanel({ setStatus });
-    initAssemblyPanel({ setStatus });
+    initAssemblyPanel({ setStatus, designTemperature: () => siteClimate()?.temperature?.designHeating ?? null });
     renderLegend();
     renderThermalInputs();
     renderSiteForm();

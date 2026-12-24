@@ -57,7 +57,7 @@ Layer fields (thickness in mm):
 | `r_value` | The layer's R in m²K/W, e.g. a product's declared R. Replaces thickness ÷ λ or the air table. |
 | `ventilated` | Air spaces only: well ventilated to outside (see below). |
 | `gas`, `emissivity` | Gas gaps only: `air`, `argon` or `krypton`, and the emissivity of the two glass faces at the gap: outer first, then inner. Uncoated glass is 0.837; low-E is about 0.02–0.2. |
-| `bridge` | Framing that takes part of the layer: `material`, `fraction` (0–1 of the area), optional `conductivity`. |
+| `bridge` | Framing that takes part of the layer: `material`, `fraction` (0–1 of the area), optional `conductivity`. Optional `width` and `spacing` (mm, one member and centre to centre) set how the section diagram draws it; the heat flow and carbon use the fraction. |
 | `items` | Things that count for carbon only, e.g. reinforcement: `{ "material", "quantity", "unit" }` per m². |
 | `quantity`, `unit` | Amount per m² of assembly, replacing the amount worked out from thickness. |
 | `service_life` | Years before the layer (with its framing and items) is replaced, a whole number. Overrides the RICS 2017 rule of the Life cycle tab (see [`data/lifecycle/`](../lifecycle/README.md)); leave it out to use the rule. |
@@ -122,7 +122,7 @@ Layer resistances:
 
 Window carbon counts:
 - the glass, over the glazed share of the area;
-- the frame, from `quantity` (e.g. kg of aluminium per m² of window) or, for solid timber or uPVC frames, from frame fraction × `depth`.
+- the frame, from `quantity` (e.g. kg of aluminium per m² of window) or, for solid timber or uPVC frames, from frame fraction × `depth`. The frame's `depth` and optional `sightline` (mm, its visible height at the head and sill) also set how the section diagram draws it.
 
 `src/assemblies.js` (browser) and `tools/assembly_db.py` (Python) implement the same
 calculation and give identical results.

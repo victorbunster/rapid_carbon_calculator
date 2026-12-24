@@ -48,6 +48,8 @@
         "material": { "$ref": "#/$defs/id", "description": "Carbon factor id of the framing." },
         "fraction": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Share of the layer's area taken by the framing, 0–1." },
         "conductivity": { "type": "number", "exclusiveMinimum": 0, "description": "λ of the framing, W/m·K. Default: from the carbon factor database." },
+        "width": { "type": "number", "exclusiveMinimum": 0, "description": "mm: width of one member (stud, joist, rafter, batten), for the section diagram." },
+        "spacing": { "type": "number", "exclusiveMinimum": 0, "description": "mm: centre-to-centre spacing of the members, for the section diagram. The heat flow and carbon use the fraction." },
         "quantity": { "$ref": "#/$defs/quantity" },
         "unit": { "$ref": "#/$defs/unit" }
       }
@@ -91,6 +93,7 @@
         "material": { "$ref": "#/$defs/id", "description": "Carbon factor id of the frame material." },
         "fraction": { "type": "number", "minimum": 0, "maximum": 1, "description": "Frame share of the window area, 0–1." },
         "depth": { "type": "number", "exclusiveMinimum": 0, "description": "mm. With a solid frame (timber, uPVC), quantity = fraction × depth." },
+        "sightline": { "type": "number", "exclusiveMinimum": 0, "description": "mm: visible face height of the frame at the head and sill, for the section diagram." },
         "quantity": { "$ref": "#/$defs/quantity" },
         "unit": { "$ref": "#/$defs/unit" },
         "u_value": { "type": "number", "exclusiveMinimum": 0, "description": "Uf, W/m²K." },

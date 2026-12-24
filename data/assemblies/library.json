@@ -41,7 +41,9 @@
           "bridge": {
             "name": "Timber studs, plates and noggings",
             "material": "nabers/ceilings-and-walls/timber-frame",
-            "fraction": 0.1
+            "fraction": 0.1,
+            "width": 35,
+            "spacing": 450
           },
           "material": "estimate/insulation/glasswool-wall-batts",
           "note": "High-density R2.5 90 mm wall batt, 1.8 kg/m²."
@@ -112,7 +114,9 @@
           "bridge": {
             "name": "Timber studs",
             "material": "nabers/ceilings-and-walls/timber-frame",
-            "fraction": 0.1
+            "fraction": 0.1,
+            "width": 35,
+            "spacing": 450
           },
           "material": "estimate/insulation/glasswool-wall-batts",
           "note": "High-density R2.5 90 mm wall batt, 1.8 kg/m²."
@@ -142,7 +146,9 @@
           "bridge": {
             "name": "Timber studs",
             "material": "nabers/ceilings-and-walls/timber-frame",
-            "fraction": 0.1
+            "fraction": 0.1,
+            "width": 35,
+            "spacing": 450
           },
           "material": "estimate/insulation/glasswool-wall-batts",
           "note": "High-density R2.5 90 mm wall batt, 1.8 kg/m²."
@@ -172,7 +178,9 @@
           "bridge": {
             "name": "Timber studs",
             "material": "nabers/ceilings-and-walls/timber-frame",
-            "fraction": 0.1
+            "fraction": 0.1,
+            "width": 35,
+            "spacing": 450
           },
           "material": "estimate/insulation/glasswool-wall-batts",
           "note": "High-density R2.5 90 mm wall batt, 1.8 kg/m²."
@@ -203,7 +211,9 @@
           "bridge": {
             "name": "Timber furring",
             "material": "nabers/ceilings-and-walls/timber-frame",
-            "fraction": 0.1
+            "fraction": 0.1,
+            "width": 35,
+            "spacing": 600
           },
           "material": "estimate/insulation/glasswool-wall-batts",
           "quantity": 0.77,
@@ -269,7 +279,9 @@
           "bridge": {
             "name": "Timber battens",
             "material": "nabers/timber/softwood",
-            "fraction": 0.06
+            "fraction": 0.06,
+            "width": 35,
+            "spacing": 600
           }
         },
         {
@@ -309,7 +321,9 @@
           "bridge": {
             "name": "Timber rafters",
             "material": "nabers/timber/softwood",
-            "fraction": 0.1
+            "fraction": 0.1,
+            "width": 45,
+            "spacing": 600
           },
           "material": "estimate/insulation/glasswool-ceiling-batts"
         },
@@ -351,7 +365,9 @@
           "bridge": {
             "name": "Ceiling joists",
             "material": "nabers/timber/softwood",
-            "fraction": 0.06
+            "fraction": 0.06,
+            "width": 35,
+            "spacing": 600
           },
           "material": "estimate/insulation/glasswool-ceiling-batts"
         },
@@ -502,7 +518,9 @@
           "bridge": {
             "name": "Timber joists",
             "material": "nabers/timber/softwood",
-            "fraction": 0.1
+            "fraction": 0.1,
+            "width": 45,
+            "spacing": 450
           },
           "material": "estimate/insulation/glasswool-wall-batts",
           "quantity": 0.99,
@@ -683,7 +701,7 @@
           "kind": "air",
           "name": "Stud cavity",
           "thickness": 90,
-          "bridge": { "name": "Timber studs, plates and noggings", "material": "nabers/ceilings-and-walls/timber-frame", "fraction": 0.1 }
+          "bridge": { "name": "Timber studs, plates and noggings", "material": "nabers/ceilings-and-walls/timber-frame", "fraction": 0.1, "width": 35, "spacing": 600 }
         },
         { "material": "nabers/ceilings-and-walls/plasterboard", "name": "Plasterboard", "thickness": 10 }
       ]
