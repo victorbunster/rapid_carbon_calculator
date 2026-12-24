@@ -198,7 +198,18 @@ The site defaults to latitude 45°, longitude 0°, so set your own location.
 
 ## Site location
 
-The **Location** group on the Site tab sets where the site is:
+The **Location** group on the Site tab sets where the site is.
+
+**Australia only, for now.** The embodied carbon factors (NABERS) are Australian, so sites are
+limited to Australia until factors for other countries are in. The search offers only
+Australian places, typed coordinates outside Australia are not offered, and a map pick outside
+Australia is refused: first by a box around the mainland, Tasmania and the Torres Strait, then,
+inside the box, by the country of the nearest place (which rules out southern Papua New Guinea
+and Timor). A project saved earlier with a site elsewhere keeps it, with a warning. To open the
+whole world again, set `SUPPORTED_COUNTRIES` in [`src/location/region.js`](src/location/region.js)
+to `null`; add a country's code (and a box in `COUNTRY_BOUNDS`) to allow it.
+
+The ways to set it:
 
 - **Search** for a city, town or suburb by name, in any spelling GeoNames knows
   (`São Paulo`, `Sao Paulo`, `Москва`, `Muenchen`). Add a region or country to narrow it
@@ -230,7 +241,8 @@ other parts of the app can reuse them:
 | `src/location/staticSearch.js` | `createStaticLocationService()`: the same interface over the static index in `data/geo/search/`, for static hosts |
 | `src/location/autoService.js` | `createAutoLocationService()`: the server's search when it runs, else the static one; what the app uses |
 | `src/location/locationMap.js` | `createLocationMap(element, { onPick })` → `setLocation(location)`, `destroy()`: MapLibre over the Natural Earth layers |
-| `src/location/locationPicker.js` | `createLocationPicker(element, { service, createMap, onChange })`: the whole picker; knows nothing about projects |
+| `src/location/locationPicker.js` | `createLocationPicker(element, { service, createMap, onChange, scope })`: the whole picker; knows nothing about projects. `scope` limits it to some countries |
+| `src/location/region.js` | `SUPPORTED_COUNTRIES` (now `["AU"]`, `null` for anywhere) and `regionScope(countries)`: the countries a site may be in, for the picker |
 | `src/climate/climate.js` | `climateQuery(location, { period, heatingBase, coolingBase })`, `recentPeriod(years)`, the `ClimateSummary` typedef; `createClimateService()` is the client of the server's `/api/climate` stub |
 | `src/climate/openMeteo.js` | `createOpenMeteoClimateService()` → `dataset(query)` (daily series, cached), `summary(query)`, `cached(query)`: the Open-Meteo provider the app uses |
 | `src/climate/climateStats.js` | `degreeDays(dataset, { base, kind })`, `climateSummary(dataset, bases)`, `koppen(T, P, lat)`: pure statistics on a daily series |

@@ -29,12 +29,13 @@ function loadCss() {
  * @param {Object} [options]
  * @param {(c: {latitude: number, longitude: number}) => void} [options.onPick]  click on the map, or marker dragged
  * @param {import("./location.js").Location|null} [options.location]  initial location
+ * @param {{center: number[], zoom: number}|null} [options.home]  starting view with no location (default: the world)
  * @param {string} [options.dataUrl]   absolute URL of data/geo/map/
  * @param {Object} [options.maplibre]  the MapLibre module (default: the vendored one)
  */
-export async function createLocationMap(container, { onPick = () => {}, location = null, dataUrl = DATA_URL, maplibre = null } = {}) {
+export async function createLocationMap(container, { onPick = () => {}, location = null, home = null, dataUrl = DATA_URL, maplibre = null } = {}) {
     const [ml] = await Promise.all([maplibre ?? import("maplibre-gl"), loadCss()]);
-    const view = location ? { center: [location.longitude, location.latitude], zoom: PLACE_ZOOM } : WORLD;
+    const view = location ? { center: [location.longitude, location.latitude], zoom: PLACE_ZOOM } : (home ?? WORLD);
     const map = new ml.Map({
         container,
         style: naturalEarthStyle(dataUrl),

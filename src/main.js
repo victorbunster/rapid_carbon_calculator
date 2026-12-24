@@ -22,6 +22,7 @@ import { EXISTING_GREY, ROOF_COLOR, Viewer } from "./viewer.js";
 import { applyLocationToSite, siteLocation } from "./location/location.js";
 import { createLocationMap } from "./location/locationMap.js";
 import { createLocationPicker } from "./location/locationPicker.js";
+import { regionScope } from "./location/region.js";
 import { createAutoLocationService } from "./location/autoService.js";
 import { createClimatePanel } from "./climate/climatePanel.js";
 import { createOpenMeteoClimateService } from "./climate/openMeteo.js";
@@ -354,6 +355,7 @@ function renderSiteLocation() {
         value: loc,
         service: createAutoLocationService(),
         createMap: createLocationMap,
+        scope: regionScope(), // Australia only for now (location/region.js)
         onChange: (l) => {
             if (!l) return;
             applyLocationToSite(state.project.site, l);

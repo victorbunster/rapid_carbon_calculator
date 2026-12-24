@@ -557,6 +557,9 @@ table.carbon-table tr.group td { padding-top: 10px; font-weight: 600; color: var
 .loc-r-meta { grid-column: 2; grid-row: 1 / span 2; align-self: center; color: var(--muted); font-size: 11px; text-align: right; }
 .loc-r-empty { padding: 6px 9px; color: var(--muted); }
 .loc-note { margin: 0; color: var(--warn); background: #fffaeb; border-radius: 6px; padding: 6px 8px; font-size: 11.5px; }
+.loc-scope { margin: 0; color: var(--muted); font-size: 11px; }
+.loc-scope.warn { color: var(--warn); background: #fffaeb; border-radius: 6px; padding: 6px 8px; font-size: 11.5px; }
+.loc-scope[hidden] { display: none; }
 .loc-map { position: relative; height: 230px; border: 1px solid var(--line); border-radius: 8px; overflow: hidden; background: #cfe1ef; }
 .loc-map-msg { position: absolute; inset: 0; display: grid; place-items: center; padding: 12px; text-align: center; color: var(--muted); font-size: 12px; }
 .loc-map .maplibregl-ctrl-attrib { font-size: 10px; }

@@ -6,6 +6,7 @@
 //       service: createLocationService(),         // place search; optional
 //       createMap: createLocationMap,             // optional; no map without it
 //       onChange: (location) => …,                // after every choice or edit
+//       scope: regionScope(["AU"]),               // optional (region.js): only these countries
 //   });
 //   picker.setValue(location); picker.getValue(); picker.destroy();
 //
@@ -20,16 +21,17 @@ const fmtInt = (n) => Number(n).toLocaleString(undefined, { maximumFractionDigit
 /** Within this distance a map pin is named after the nearest place; beyond it, by its coordinates. */
 const NAME_PIN_WITHIN_KM = 10;
 
-export function createLocationPicker(container, { value = null, service = null, createMap = null, onChange = () => {}, debounceMs = 150, searchLimit = 8 } = {}) {
+export function createLocationPicker(container, { value = null, service = null, createMap = null, onChange = () => {}, debounceMs = 150, searchLimit = 8, scope = null } = {}) {
     const id = `loc${++uid}`;
     const root = document.createElement("div");
     root.className = "loc-picker";
     root.innerHTML = `
         <div class="loc-search">
             <input type="search" role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="${id}-list"
-                autocomplete="off" spellcheck="false" placeholder="Search city, town or suburb…" aria-label="Search for a place" />
+                autocomplete="off" spellcheck="false" placeholder="${esc(scope?.placeholder ?? "Search city, town or suburb…")}" aria-label="Search for a place" />
             <ul class="loc-results" id="${id}-list" role="listbox" aria-label="Places" hidden></ul>
         </div>
+        <p class="loc-scope" ${scope ? "" : "hidden"}></p>
         <p class="loc-note" hidden></p>
         <div class="loc-map" aria-label="Map: click to place the site" role="application"><div class="loc-map-msg">Loading map…</div></div>
         <div class="loc-current">
@@ -50,6 +52,7 @@ export function createLocationPicker(container, { value = null, service = null, 
     const note = q(".loc-note");
     const mapEl = q(".loc-map");
     const nameIn = q(".loc-name");
+    const scopeEl = q(".loc-scope");
     const coordIn = Object.fromEntries([...root.querySelectorAll(".loc-coords input")].map((i) => [i.dataset.k, i]));
 
     let current = value ? makeLocation(value) : null;
@@ -72,7 +75,16 @@ export function createLocationPicker(container, { value = null, service = null, 
         root.dispatchEvent(new CustomEvent("locationchange", { detail: current, bubbles: true }));
     }
 
+    /** The scope line: the rule, a rejected point, or a site saved outside the scope. */
+    function showScope(message = null) {
+        if (!scope) return;
+        const outside = current && !scope.accepts(current);
+        scopeEl.classList.toggle("warn", !!message || !!outside);
+        scopeEl.textContent = message ?? (outside ? `This site is outside ${scope.names}: the results use the factors for ${scope.names}. ${scope.note}` : scope.note);
+    }
+
     function render() {
+        showScope();
         const l = current;
         nameIn.value = l?.name ?? "";
         q(".loc-sub").textContent = l ? [l.admin2 && l.admin2 !== l.name ? l.admin2 : null, l.admin1, l.country].filter(Boolean).join(", ") : "No location set";
@@ -146,15 +158,21 @@ export function createLocationPicker(container, { value = null, service = null, 
     async function runSearch(text) {
         searchAbort?.abort();
         const coords = parseCoordinates(text);
-        options = coords ? [{ kind: "coords", location: customLocation(coords.latitude, coords.longitude, { source: "manual" }) }] : [];
+        const outside = coords && scope && !scope.contains(coords.latitude, coords.longitude);
+        options = coords && !outside ? [{ kind: "coords", location: customLocation(coords.latitude, coords.longitude, { source: "manual" }) }] : [];
         active = options.length ? 0 : -1;
+        if (outside) {
+            renderOptions(`Outside ${scope.names}`);
+            return;
+        }
         if (!serviceOk || text.trim().length < 2) {
             renderOptions(options.length || text.trim().length < 2 ? null : note.hidden ? "No matches" : "Place search is off: type coordinates, or click the map");
             return;
         }
         const ctl = (searchAbort = new AbortController());
         try {
-            const results = await service.search(text, { limit: searchLimit, signal: ctl.signal });
+            const country = scope?.countries.length === 1 ? scope.countries[0] : null;
+            const results = (await service.search(text, { limit: searchLimit, country, signal: ctl.signal })).filter((l) => !scope || scope.countries.includes(l.countryCode));
             if (ctl.signal.aborted) return;
             options.push(...results.map((location) => ({ kind: "place", location })));
             active = options.length ? 0 : -1;
@@ -211,6 +229,28 @@ export function createLocationPicker(container, { value = null, service = null, 
         }
         const token = ++pickToken;
         const name = keepName ? current?.name : null;
+        if (scope) {
+            const reject = () => {
+                render(); // the coordinate fields show the current site again
+                showScope(`That point is outside ${scope.names}. ${scope.note}`);
+                mapCtl?.setLocation(current, { animate: false }); // the marker goes back
+            };
+            if (!scope.contains(c.latitude, c.longitude)) return reject();
+            // Inside the box: the nearest place says which country it is in (when the service can tell).
+            let near = null;
+            if (serviceOk) {
+                try {
+                    near = await service.nearest(c.latitude, c.longitude, { maxKm: 100 });
+                } catch {
+                    near = null;
+                }
+            }
+            if (token !== pickToken) return;
+            if (near && !scope.countries.includes(near.countryCode)) return reject();
+            const named = keepName ? name : near && near.distanceKm <= NAME_PIN_WITHIN_KM ? near.name : name;
+            commit(customLocation(c.latitude, c.longitude, { source, near, name: named }), { fly: source !== "map" });
+            return;
+        }
         commit(customLocation(c.latitude, c.longitude, { source, name }), { fly: source !== "map" });
         if (!serviceOk) return;
         try {
@@ -248,7 +288,7 @@ export function createLocationPicker(container, { value = null, service = null, 
         if (!createMap || mapState !== "idle") return;
         mapState = "loading";
         try {
-            mapCtl = await createMap(mapEl, { location: current, onPick: ({ latitude, longitude }) => pickCoordinates(latitude, longitude, "map") });
+            mapCtl = await createMap(mapEl, { location: current, home: scope?.home ?? null, onPick: ({ latitude, longitude }) => pickCoordinates(latitude, longitude, "map") });
             mapState = "ready";
             mapEl.querySelector(".loc-map-msg")?.remove();
             mapCtl.loaded?.catch((e) => showMapMessage(`Map data could not be loaded (${e?.message ?? e}). Run python tools/geodata.py check.`));

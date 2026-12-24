@@ -3,6 +3,7 @@
 
 import { createLocationMap } from "../../src/location/locationMap.js";
 import { createLocationPicker } from "../../src/location/locationPicker.js";
+import { regionScope, SUPPORTED_COUNTRIES } from "../../src/location/region.js";
 import { assert, describe, test, until } from "./harness.js";
 
 const sandbox = () => document.getElementById("sandbox");
@@ -214,6 +215,95 @@ describe("map", () => {
         assert.deepEqual(picks, [{ latitude: -33.87, longitude: 151.21 }]);
         ctl.destroy();
         el.remove();
+    });
+});
+
+describe("picker: Australia only (region.js)", () => {
+    const PORT_MORESBY = { ...PLACES[0], id: "geonames:2088122", geonameId: 2088122, name: "Port Moresby", countryCode: "PG", country: "Papua New Guinea", admin1: "National Capital", latitude: -9.44, longitude: 147.18 };
+    /** A service that records the country searched for; nearest() returns `near` (a function of lat, lon). */
+    function scopedService(near = () => ({ ...PLACES[0], distanceKm: 3.2 })) {
+        const calls = { search: [], nearest: [] };
+        return {
+            calls,
+            status: async () => ({ available: true }),
+            search: async (q, opts = {}) => {
+                calls.search.push({ q, country: opts.country ?? null });
+                return PLACES.map((p) => ({ ...p, label: p.name }));
+            },
+            nearest: async (lat, lon) => (calls.nearest.push([lat, lon]), near(lat, lon)),
+        };
+    }
+
+    test("the app supports Australia only for now; the scope is null for anywhere", () => {
+        assert.deepEqual(SUPPORTED_COUNTRIES, ["AU"]);
+        assert.equal(regionScope(null), null);
+        const s = regionScope(["AU"]);
+        assert.ok(s.contains(-37.8, 145) && s.contains(-42.9, 147.3) && s.contains(-12.46, 130.84), "Melbourne, Hobart, Darwin");
+        assert.ok(!s.contains(51.5, -0.1) && !s.contains(-36.85, 174.76), "not London or Auckland");
+        assert.ok(s.accepts(PLACES[0]) && !s.accepts(PLACES[1]) && !s.accepts(PORT_MORESBY), "Port Moresby is in the box but not in Australia");
+        assert.ok(/Australian/.test(s.placeholder) && /Australia/.test(s.note));
+        assert.deepEqual(s.home.center, [134, -28]);
+    });
+
+    test("search asks for Australian places only and drops any others", async () => {
+        const svc = scopedService();
+        const { $, $$, picker } = mount({ service: svc, scope: regionScope(["AU"]) });
+        assert.ok(/Australian/.test($(".loc-search input").placeholder));
+        assert.ok(!$(".loc-scope").hidden && /Australia/.test($(".loc-scope").textContent));
+        type($(".loc-search input"), "richmond");
+        await until(() => $$("[role=option]").length >= 1);
+        assert.equal(svc.calls.search[0].country, "AU");
+        assert.deepEqual(picker.options().map((l) => l.countryCode), ["AU"], "the US Richmond is left out");
+        picker.destroy();
+    });
+
+    test("typed coordinates outside Australia are not offered", async () => {
+        const { $, $$, picker } = mount({ service: scopedService(), scope: regionScope(["AU"]) });
+        type($(".loc-search input"), "51.5, -0.12");
+        await until(() => $(".loc-results").textContent.includes("Outside Australia"));
+        assert.equal($$("[role=option]").length, 0);
+        picker.destroy();
+    });
+
+    test("a map pick outside Australia, or in the box but nearest a place elsewhere, is refused; the site stays", async () => {
+        const svc = scopedService((lat) => (lat > -10 ? { ...PORT_MORESBY, distanceKm: 2 } : { ...PLACES[0], distanceKm: 3.2 }));
+        const map = fakeMap();
+        const { changes, $, picker } = mount({ service: svc, createMap: map.create, scope: regionScope(["AU"]), value: PLACES[0] });
+        await until(() => map.created === 1, { what: "map creation" });
+        assert.deepEqual(map.initial?.name, "Richmond");
+        await map.onPick({ latitude: 48.85, longitude: 2.35 }); // Paris: outside the box, no lookup
+        assert.equal(changes.length, 0);
+        assert.equal(svc.calls.nearest.length, 0);
+        assert.ok($(".loc-scope").classList.contains("warn") && /outside Australia/.test($(".loc-scope").textContent));
+        assert.equal(map.located.at(-1)?.name, "Richmond", "the marker goes back to the site");
+        await map.onPick({ latitude: -9.45, longitude: 147.2 }); // Port Moresby: in the box
+        assert.equal(changes.length, 0);
+        assert.equal(picker.getValue().name, "Richmond");
+        await map.onPick({ latitude: -37.8, longitude: 145.01 }); // Melbourne: accepted, named in one step
+        assert.equal(changes.length, 1);
+        assert.equal(changes[0].name, "Richmond");
+        assert.equal(changes[0].countryCode, "AU");
+        assert.ok(!$(".loc-scope").classList.contains("warn"));
+        picker.destroy();
+    });
+
+    test("a site saved outside Australia is kept, with a warning", () => {
+        const { $, picker } = mount({ service: scopedService(), scope: regionScope(["AU"]), value: PLACES[1] });
+        assert.equal(picker.getValue().countryCode, "US");
+        assert.ok($(".loc-scope").classList.contains("warn") && /outside Australia/.test($(".loc-scope").textContent));
+        picker.destroy();
+    });
+
+    test("with no scope the picker accepts anywhere, as before", async () => {
+        const svc = scopedService(() => ({ ...PLACES[1], distanceKm: 4 }));
+        const map = fakeMap();
+        const { changes, $, picker } = mount({ service: svc, createMap: map.create });
+        assert.ok($(".loc-scope").hidden);
+        await until(() => map.created === 1, { what: "map creation" });
+        await map.onPick({ latitude: 37.55, longitude: -77.46 });
+        await until(() => changes.length === 2);
+        assert.equal(changes[1].countryCode, "US");
+        picker.destroy();
     });
 });
 
