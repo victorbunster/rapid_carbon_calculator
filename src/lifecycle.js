@@ -13,6 +13,11 @@
 // A component is one part of a building with its own life: a layer of an assembly over the
 // element's area, a window frame, or a PV item. { group, name, kg (A1–A3), mass (kg or null),
 // life (years, null: lasts the study period), lifeRow, wasteRate, wasteRow, a4 (kgCO2e/kg), complete }.
+// A retained existing part (adaptive reuse, reuse.js) also has { retained: true, kgNew (its A1–A3 if
+// it were new, for its replacements), age (years it has served) }: no A1–A3, A4 or A5 now, replaced
+// at the end of its remaining life, and its end of life counted.
+// A building may carry { demolition: { kg, complete } }: pre-construction demolition, added to A5
+// (RICS 2nd edition, A5.1).
 //
 // Rules (IStructE 2022, How to calculate embodied carbon, 2nd ed., from RICS 2017):
 //   A4  = mass × transport factor of the part's scenario
@@ -181,6 +186,7 @@ export function componentStages(c, period, modules, db) {
     const c2 = m * perKg(db, eol.c2_km);
     const c34 = m * eol.c34_kgco2e_per_kg;
     const a5w = wasteFactor(c.wasteRate ?? 0) * (c.kg + a4 + c2 + c34);
+    if (c.retained) return retainedStages(c, period, modules, { a4, c2, c34, s, massKnown });
     s.A1A3 = c.kg;
     if (modules.A4) s.A4 = a4;
     if (modules.A5) s.A5 = a5w;
@@ -195,6 +201,32 @@ export function componentStages(c, period, modules, db) {
     // Without a mass, A4, A5 waste, C2–C4 and those parts of B4 are missing.
     const needsMass = modules.A4 || modules.A5 || modules.C || (modules.B4 && replacements(period, c.life) > 0);
     return { stages: s, events, complete: c.complete !== false && (massKnown || !needsMass) };
+}
+
+/** Replacement years of a part of `life` years that has already served `age`: at the end of its remaining life, then every `life`. */
+export function replacementYears(period, life, age = 0) {
+    if (!(life > 0)) return [];
+    const used = age % life;
+    const years = [];
+    for (let y = used ? life - used : life; y < period - 1e-9; y += life) years.push(y);
+    return years;
+}
+
+/** A retained existing part: its end of life, and replacements as new parts at the end of its remaining life. */
+function retainedStages(c, period, modules, { a4, c2, c34, s, massKnown }) {
+    if (modules.C) s.C = c2 + c34;
+    const events = [];
+    let complete = c.complete !== false;
+    const years = modules.B4 ? replacementYears(period, c.life, c.age ?? 0) : [];
+    if (years.length) {
+        if (c.kgNew == null) complete = false;
+        const kgNew = c.kgNew ?? 0;
+        const each = kgNew + a4 + wasteFactor(c.wasteRate ?? 0) * (kgNew + a4 + c2 + c34) + c2 + c34;
+        for (const year of years) events.push({ year, kg: each });
+        s.B4 = years.length * each;
+    }
+    const needsMass = modules.C || years.length > 0;
+    return { stages: s, events, complete: complete && (massKnown || !needsMass) };
 }
 
 /**
@@ -244,7 +276,9 @@ function buildingLifeCycle(b, period, modules, siteActivities, db) {
     const gfa = b.gfa ?? 0;
     const site = modules.A5 ? siteActivities * gfa : 0;
     const c1 = modules.C ? db.end_of_life.c1_kgco2e_per_m2 * gfa : 0;
-    stages.A5 += site;
+    const demolition = modules.A5 && b.demolition ? (b.demolition.kg ?? 0) : 0;
+    if (modules.A5 && b.demolition && (b.demolition.kg == null || !b.demolition.complete)) complete = false;
+    stages.A5 += site + demolition;
     stages.C += c1;
     const op = b.operational;
     const opYear = modules.B6 && op ? op.kgPerYear : 0;
@@ -265,7 +299,7 @@ function buildingLifeCycle(b, period, modules, siteActivities, db) {
         timeline.push({ year, byStage, total: stageTotal(byStage) });
     }
     const total = stageTotal(stages);
-    return { name: b.name, id: b.id, gfa, stages, total, perGfa: gfa ? total / gfa : 0, complete, groups, siteActivities: site, c1, timeline, crossover: crossover(timeline) };
+    return { name: b.name, id: b.id, gfa, stages, total, perGfa: gfa ? total / gfa : 0, complete, groups, siteActivities: site, demolition, c1, timeline, crossover: crossover(timeline) };
 }
 
 /** First year when cumulative operational carbon reaches the embodied carbon to date (A1–A5 and B4); null if never. */

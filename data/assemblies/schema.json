@@ -126,6 +126,7 @@
             "rse": { "type": "number", "minimum": 0 }
           }
         },
+        "role": { "enum": ["existing", "upgrade"], "description": "existing: a typical existing construction, offered for existing buildings (Reuse tab). upgrade: layers added to a kept existing element. Either is left out of the new-build choices on the Constructions tab." },
         "frame": { "$ref": "#/$defs/frame" },
         "glazing_u": { "type": "number", "exclusiveMinimum": 0, "description": "Windows: declared centre-of-glass Ug, W/m²K, replacing the value calculated from the panes." },
         "u_value": { "type": "number", "exclusiveMinimum": 0, "description": "Declared U-value of the whole assembly, W/m²K (e.g. a tested or rated value). Replaces the calculated one, which is still shown." },

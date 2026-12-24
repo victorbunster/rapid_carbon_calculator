@@ -67,6 +67,7 @@ Assembly fields:
 | Field | Meaning |
 |---|---|
 | `on_ground` | Floors only. |
+| `role` | `existing`: a typical existing construction; `upgrade`: layers added to a kept existing element. Both are offered on the Reuse tab and left out of the Constructions tab's choices. Leave it out for a new-build assembly. |
 | `surfaces` | `{ "rsi", "rse" }` overrides. |
 | `u_value` | A declared value, e.g. a tested or rated U, which replaces the calculated one; the calculated value is still shown. Cite it in `u_value_reference`. |
 | `frame` | Windows only (see below). |
@@ -135,6 +136,8 @@ calculation and give identical results.
 - **Window frames:** Uf, ψ, frame fraction and aluminium mass per m² are indicative values, not cited data. Replace them with the manufacturer's or AFRC data, or set a declared `u_value`.
 - **Framing fractions:** 10 % for studs, plates and noggings, and 6–10 % for joists and battens.
 - **Not included:** fixings, wraps, block core fill and roof framing, unless listed as a layer or item.
+- **Existing constructions** (`library/existing/…`, `role: existing`): uninsulated versions of the library's brick veneer and weatherboard walls, tiled and concrete slab roofs and timber floor, and a single-glazed timber window. They are typical constructions, not measured ones: replace them with what a survey finds.
+- **Upgrades** (`library/upgrade/…`, `role: upgrade`): only the layers added. Internal R1.5 batts on battens with new plasterboard, or external EPS R2.6 with fibre cement for walls; R4.0 ceiling batts, or a PIR R3.0 warm-roof overlay with a new membrane, for roofs; EPS R1.5 under a suspended floor; secondary glazing for windows. Their R-value is added to the existing element's in series.
 
 ## Adding assemblies
 

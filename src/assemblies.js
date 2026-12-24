@@ -327,6 +327,9 @@ export function calcAssembly(a, fdb, { stat = "default" } = {}) {
 const isNum = (v) => typeof v === "number" && Number.isFinite(v);
 
 /** Problems with an assembly, as readable messages (empty if it is fine). */
+/** Roles of library assemblies offered on the Reuse tab instead of the Constructions tab. */
+export const ROLES = ["existing", "upgrade"];
+
 export function validateAssembly(a) {
     if (!a || typeof a !== "object") return ["Not an assembly object."];
     const e = [];
@@ -335,6 +338,8 @@ export function validateAssembly(a) {
     if (typeof a.name !== "string" || !a.name.trim()) e.push("Name is required.");
     if (!TYPES.includes(a.type)) e.push(`Type must be one of ${TYPES.join(", ")}.`);
     if (!Array.isArray(a.layers) || !a.layers.length) e.push("At least one layer is required.");
+    // existing: a typical existing construction; upgrade: layers added to a kept element (Reuse tab).
+    if (a.role != null && !ROLES.includes(a.role)) e.push(`Role must be one of ${ROLES.join(", ")}, or left out.`);
     const unitOk = (u) => u == null || UNITS.includes(u);
     const nonNeg = (v) => v == null || (isNum(v) && v >= 0);
     const pos = (v) => v == null || (isNum(v) && v > 0);

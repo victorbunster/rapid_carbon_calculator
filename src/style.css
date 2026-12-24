@@ -388,28 +388,34 @@ button.link:hover { text-decoration: underline; background: none; }
     padding: 0 8px;
 }
 .tabs button {
-    flex: 1;
+    flex: 1 1 auto;
     border: 0;
     border-bottom: 2px solid transparent;
     border-radius: 0;
     background: none;
-    padding: 10px 4px 8px;
+    padding: 10px 3px 8px;
+    font-size: 12px;
+    white-space: nowrap;
     color: var(--muted);
     font-weight: 600;
 }
+/* Six tabs on the right panel: a little tighter to fit its width. */
+.panel.right .tabs button { padding-inline: 1px; font-size: 11.5px; }
 .tabs button:hover { background: none; color: var(--text); }
 .tabs button[aria-selected="true"] { color: var(--accent); border-bottom-color: var(--accent); }
 .panel.left:not([data-tab="site"]) .for-site,
 .panel.left[data-tab="site"] .for-buildings,
 .panel.left:not([data-tab="massing"]) .for-massing,
 .panel.left:not([data-tab="constructions"]) .for-constructions,
-.panel.left:not([data-tab="systems"]) .for-systems { display: none; }
+.panel.left:not([data-tab="systems"]) .for-systems,
+.panel.left:not([data-tab="reuse"]) .for-reuse { display: none; }
 .panel.right { padding-top: 0; }
 .panel.right:not([data-tab="area"]) .for-area,
 .panel.right:not([data-tab="embodied"]) .for-embodied,
 .panel.right:not([data-tab="thermal"]) .for-thermal,
 .panel.right:not([data-tab="energy"]) .for-energy,
-.panel.right:not([data-tab="lifecycle"]) .for-lifecycle { display: none; }
+.panel.right:not([data-tab="lifecycle"]) .for-lifecycle,
+.panel.right:not([data-tab="reuse"]) .for-reuse { display: none; }
 
 /* Right panel, Thermal and Energy tabs: heating and cooling in the climate chart's colours
    (categorical slots 1 and 2), fans and pumps in slot 3. */
@@ -684,3 +690,27 @@ table.lc-table td + td, table.lc-table th + th { padding-left: 6px; }
 .win-summary span { color: var(--muted); font-size: 11px; }
 .win-row-fields input, .win-orient input { -moz-appearance: textfield; appearance: textfield; padding-left: 3px; padding-right: 3px; }
 .win-row-fields input::-webkit-inner-spin-button, .win-orient input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+
+/* Adaptive reuse (Reuse tabs) */
+.reuse-toggle { display: flex; gap: 6px; align-items: flex-start; margin: 4px 0 8px; cursor: pointer; }
+.reuse-toggle input { margin-top: 2px; }
+.reuse-slot { border-top: 1px solid #f0f2f4; padding-top: 6px; }
+.reuse-line { display: grid; grid-template-columns: 58px 1fr; align-items: center; gap: 6px; margin: 3px 0; }
+.reuse-line > span:first-child { color: var(--muted); font-size: 12px; }
+.reuse-line select, .reuse-line input {
+    font: inherit;
+    min-width: 0;
+    width: 100%;
+    padding: 3px 5px;
+    border: 1px solid var(--line);
+    border-radius: 5px;
+    background: #fff;
+}
+.reuse-pct { display: flex; align-items: center; gap: 4px; color: var(--muted); }
+.reuse-pct input { width: 64px; }
+.reuse-total { line-height: 1.5; }
+.reuse-tag { font-size: 10px; color: #6b6458; background: #ecebe7; border-radius: 3px; padding: 0 4px; white-space: nowrap; }
+table.metrics.reuse-table th, table.metrics.reuse-table td { padding-left: 6px; text-align: right; }
+table.metrics.reuse-table th:first-child, table.metrics.reuse-table td:first-child { padding-left: 0; text-align: left; }
+table.metrics.reuse-el td:nth-child(2) { color: var(--muted); text-align: left; }
+table.metrics.reuse-table tr.subtotal td { font-weight: 600; border-top: 1px solid var(--line); }

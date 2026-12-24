@@ -40,6 +40,7 @@
             <button role="tab" data-tab="massing" title="Footprint, storeys, roof and podium of the selected building">Massing</button>
             <button role="tab" data-tab="constructions" title="Walls, windows, roof and floors of the selected building, and their embodied carbon">Constructions</button>
             <button role="tab" data-tab="systems" title="Heating and cooling systems of the selected building, their efficiency, and its roof PV">Systems</button>
+            <button role="tab" data-tab="reuse" title="Optional: model the selected building as an existing one, kept, upgraded or partly replaced (adaptive reuse)">Reuse</button>
         </nav>
         <section class="for-site">
             <div id="site-form" class="form site-form"></div>
@@ -69,6 +70,9 @@
         <section class="for-systems">
             <div id="systems-form" class="form"></div>
         </section>
+        <section class="for-reuse">
+            <div id="reuse-form" class="form"></div>
+        </section>
     </aside>
 
     <main id="viewport" class="viewport">
@@ -85,6 +89,7 @@
             <button role="tab" data-tab="thermal" title="Heating and cooling demand by the degree-day method">Thermal</button>
             <button role="tab" data-tab="energy" title="Delivered energy, roof PV and operational carbon, after the heating and cooling systems">Energy</button>
             <button role="tab" data-tab="lifecycle" title="Whole-life carbon over the study period, by EN 15978 stage and over time">Life cycle</button>
+            <button role="tab" data-tab="reuse" title="Adaptive reuse: the carbon avoided by keeping existing buildings, against demolishing and building new">Reuse</button>
         </nav>
         <div class="for-area">
             <section data-fold="summary">
@@ -199,6 +204,24 @@
             <section data-fold="lc-method">
                 <h2>Method</h2>
                 <div id="lc-method"></div>
+            </section>
+        </div>
+        <div class="for-reuse">
+            <section data-fold="reuse">
+                <h2>Adaptive reuse</h2>
+                <div id="reuse"></div>
+            </section>
+            <section data-fold="reuse-compare">
+                <h2>Reuse against new build</h2>
+                <div id="reuse-compare"></div>
+            </section>
+            <section data-fold="reuse-elements">
+                <h2>Selected building by element</h2>
+                <div id="reuse-elements"></div>
+            </section>
+            <section data-fold="reuse-method">
+                <h2>Rules</h2>
+                <div id="reuse-method"></div>
             </section>
         </div>
     </aside>

@@ -41,6 +41,24 @@ class Library(unittest.TestCase):
         self.assertAlmostEqual(gwp("library/partition/timber-stud-plasterboard"), system("nabers/ceilings-and-walls/wall-system-timber-frame-2-sides-plasterboard"), delta=5)
         self.assertAlmostEqual(gwp("library/partition/steel-stud-plasterboard"), system("nabers/ceilings-and-walls/wall-system-steel-frame-2-sides-plasterboard-92mm-stud"), delta=5)
 
+    def test_existing_and_upgrade_roles(self):
+        """Typical existing constructions (uninsulated) and upgrades (adding R) for the Reuse tab."""
+        existing = [a for a in self.adb.values() if a.get("role") == "existing"]
+        upgrades = [a for a in self.adb.values() if a.get("role") == "upgrade"]
+        self.assertEqual({a["type"] for a in existing}, {"wall", "window", "roof", "floor"})
+        self.assertEqual({a["type"] for a in upgrades}, {"wall", "window", "roof", "floor"})
+        for a in existing + upgrades:
+            r = assembly_db.calc(a, self.cdb)
+            self.assertTrue(r["carbon_complete"] and r["mass_complete"], a["id"])
+        for a in existing:
+            self.assertGreater(assembly_db.calc(a, self.cdb)["U"], 1.0, a["id"])
+
+    def test_unknown_role_fails(self):
+        doc = json.loads((DATA / "library.json").read_text(encoding="utf-8"))
+        bad = copy.deepcopy(doc)
+        bad["assemblies"][0]["role"] = "demolished"
+        self.assertTrue(assembly_db.validate_doc(bad, self.cdb))
+
     def test_unknown_type_fails(self):
         doc = json.loads((DATA / "library.json").read_text(encoding="utf-8"))
         bad = copy.deepcopy(doc)

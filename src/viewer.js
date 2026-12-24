@@ -5,6 +5,8 @@ import * as THREE from "three";
 import { OrbitControls } from "../vendor/three/OrbitControls.js";
 import { USES } from "./massing.js";
 
+/** Existing parts (adaptive reuse) fade towards this grey. */
+export const EXISTING_GREY = "#a9a59c";
 export const ROOF_COLOR = "#8d6e63";
 
 export class Viewer {
@@ -73,10 +75,12 @@ export class Viewer {
         });
     }
 
-    #material(use, selected) {
-        const key = `${use}:${selected}`;
+    #material(use, selected, existing = false) {
+        const key = `${use}:${selected}:${existing}`;
         if (!this.materials[key]) {
             const color = new THREE.Color(use === "roof" ? ROOF_COLOR : (USES[use]?.color ?? "#cccccc"));
+            // Existing parts (adaptive reuse): the use colour faded towards a warm grey.
+            if (existing) color.lerp(new THREE.Color(EXISTING_GREY), 0.65);
             this.materials[key] = new THREE.MeshStandardMaterial({
                 color,
                 roughness: 0.85,
@@ -159,7 +163,8 @@ export class Viewer {
     }
 
     /** Replace one building's geometry with freshly generated segments. */
-    setBuilding(result) {
+    /** `existing`: roles of the segments that already exist ("podium", "tower") and "roof" (adaptive reuse), drawn muted. */
+    setBuilding(result, existing = new Set()) {
         this.removeBuilding(result.id);
         const group = new THREE.Group();
         group.userData.id = result.id;
@@ -171,14 +176,15 @@ export class Viewer {
             geom.setIndex(new THREE.BufferAttribute(s.mesh.index, 1));
             const edges = new THREE.BufferGeometry();
             edges.setAttribute("position", new THREE.BufferAttribute(s.mesh.edges, 3));
-            const mat = this.#material(s.use, selected);
+            const old = existing.has(s.role);
+            const mat = this.#material(s.use, selected, old);
             for (let i = 0; i < s.floors; i++) {
                 const z = s.z0 + i * s.f2f;
                 const m = new THREE.Mesh(geom, mat);
                 m.position.z = z;
                 m.castShadow = true;
                 m.receiveShadow = true;
-                m.userData = { id: result.id, use: s.use };
+                m.userData = { id: result.id, use: s.use, existing: old };
                 const l = new THREE.LineSegments(edges, selected ? this.edgeMaterialSelected : this.edgeMaterial);
                 l.position.z = z;
                 group.add(m, l);
@@ -190,10 +196,10 @@ export class Viewer {
             geom.setAttribute("position", new THREE.BufferAttribute(mesh.position, 3));
             geom.setAttribute("normal", new THREE.BufferAttribute(mesh.normal, 3));
             geom.setIndex(new THREE.BufferAttribute(mesh.index, 1));
-            const m = new THREE.Mesh(geom, this.#material("roof", selected));
+            const m = new THREE.Mesh(geom, this.#material("roof", selected, existing.has("roof")));
             m.castShadow = true;
             m.receiveShadow = true;
-            m.userData = { id: result.id, use: "roof" };
+            m.userData = { id: result.id, use: "roof", existing: existing.has("roof") };
             const edges = new THREE.BufferGeometry();
             edges.setAttribute("position", new THREE.BufferAttribute(mesh.edges, 3));
             group.add(m, new THREE.LineSegments(edges, selected ? this.edgeMaterialSelected : this.edgeMaterial));
@@ -252,7 +258,7 @@ export class Viewer {
         this.selectedId = id;
         for (const [gid, g] of this.groups) {
             for (const o of g.children) {
-                if (o.isMesh) o.material = this.#material(o.userData.use, gid === id);
+                if (o.isMesh) o.material = this.#material(o.userData.use, gid === id, o.userData.existing);
                 else if (o.isLineSegments) o.material = gid === id ? this.edgeMaterialSelected : this.edgeMaterial;
             }
         }

@@ -10,6 +10,7 @@ import { normalisePv } from "./pv.js";
 import { buildRoof, RIDGE_AXES, ROOFS, roofSurfaces, SKILLION_FALLS } from "./roofs.js";
 import { normaliseWindows } from "./windows.js";
 import { normalisePartitions, partitionArea } from "./partitions.js";
+import { normaliseReuse } from "./reuse.js";
 
 export const USES = {
     residential: { label: "Residential", color: "#e9c46a" },
@@ -126,6 +127,8 @@ export function newBuilding(overrides = {}) {
     Object.assign(b, normaliseWindows(b));
     // Internal partitions (see partitions.js): the density defaults by use unless set.
     b.partitions = normalisePartitions(overrides.partitions);
+    // Adaptive reuse (see reuse.js): new build unless marked existing, so older projects are unchanged.
+    b.reuse = normaliseReuse(overrides.reuse);
     b.roofType = ROOF_ALIASES[b.roofType] ?? (b.roofType in ROOFS ? b.roofType : "flat");
     delete b.roofBreak;
     return b;

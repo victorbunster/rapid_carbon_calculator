@@ -131,14 +131,15 @@ Then open http://localhost:8180. A typical search downloads one name file (under
 
 ## What you can model
 
-**Layout.** The left panel has four tabs: **Site** (north and site size at the top,
+**Layout.** The left panel has five tabs: **Site** (north and site size at the top,
 then location and climate), **Massing** (the selected building's shape),
 **Constructions** (its windows and assemblies, see [Windows](#windows) and
-[Embodied carbon of the model](#embodied-carbon-of-the-model)) and **Systems** (its heating
-and cooling systems, see [Delivered energy](#delivered-energy)). The building list stays
-at the top of the Massing, Constructions and Systems tabs.
+[Embodied carbon of the model](#embodied-carbon-of-the-model)), **Systems** (its heating
+and cooling systems, see [Delivered energy](#delivered-energy)) and **Reuse** (optional: an
+existing building kept and adapted, see [Adaptive reuse](#adaptive-reuse)). The building list
+stays at the top of every tab but Site.
 
-The right panel has five tabs for the results:
+The right panel has six tabs for the results:
 
 | Tab          | Shows                                                                                   |
 |--------------|-----------------------------------------------------------------------------------------|
@@ -147,6 +148,7 @@ The right panel has five tabs for the results:
 | **Thermal**  | heating and cooling demand, the heat loss coefficient and monthly demand (see [Thermal demand](#thermal-demand)) |
 | **Energy**   | delivered energy by end use and energy carrier, roof PV generation, self-use and export, operational carbon and the emission factors used, the selected building's systems, and delivered energy, PV and carbon per month (see [Delivered energy](#delivered-energy), [Roof PV](#roof-pv) and [Operational carbon](#operational-carbon)) |
 | **Life cycle** | whole-life carbon over the study period by stage, cumulative over time, and the selected building by element and stage (see [Whole-life carbon](#whole-life-carbon)) |
+| **Reuse**    | for existing buildings: the carbon avoided against demolishing and building new, upfront and over the study period, by stage and by element (see [Adaptive reuse](#adaptive-reuse)) |
 
 Parameter groups and the right panel's sections fold away: click their heading. The
 app remembers the tabs and which groups are open.
@@ -715,6 +717,52 @@ The library has four example partitions: timber and steel stud with plasterboard
 plasterboard linings are replaced every 30 years in the life cycle (RICS whole life carbon
 assessment, Table 9, "Internal partitioning and dry lining").
 
+## Adaptive reuse
+
+Adaptive reuse is **optional**: every building is new build unless you say otherwise, and a new
+building's results are exactly as before. To model a building that already stands, select it,
+open the left panel's **Reuse** tab and tick **is an existing building**. The 3D view then
+draws it in muted colours.
+
+- **Existing part:** the whole building, or, with a podium, the podium only. With the podium
+  only, the storeys above are a new extension and the existing roof under them is taken off.
+- **Age of the kept elements:** the years they have served. A kept layer is replaced at the end
+  of its remaining life (its service life less its age), then every service life.
+- **Each existing element** (walls, windows, roof, floors, partitions): what is there now, from
+  the library's typical existing constructions or any other assembly, and an action:
+  - **Retain:** kept as it is;
+  - **Retain and upgrade:** kept, with layers added (internal or external insulation, ceiling
+    batts, a warm-roof overlay, underfloor insulation, secondary glazing);
+  - **Replace:** removed and replaced with the new assembly chosen on the Constructions tab.
+
+  **Kept %** keeps part of an element and replaces the rest. Elements start as kept, with the
+  first typical existing construction of their type.
+
+The Embodied, Thermal, Energy and Life cycle tabs then show the reuse scheme. The right panel's
+**Reuse** tab compares it with **new build**: the same massing with the Constructions tab's
+assemblies, after demolishing the whole existing part. It shows the carbon avoided upfront and
+over the study period, and the two schemes by stage and by element.
+
+| What | How it is counted | Source |
+|------|-------------------|--------|
+| Kept elements | no A1–A3 (the original construction is sunk); B4 replacements at the new carbon, from the end of their remaining life; C1–C4 end of life | RICS whole life carbon assessment, 2nd edition (2023), on retained elements |
+| Upgrades and replaced parts | their new materials, as new work, in every stage | same |
+| Demolition and strip-out of what is removed | A5, as RICS's A5.1 pre-construction demolition: C1 3.4 kgCO2e/m² of the existing GFA × the share of its mass removed, plus C2 (50 km by road) and C3–C4 (0.013 kgCO2e/kg) of the mass removed | RICS 2023; rates from IStructE 2022, as on the Life cycle tab |
+| New build | all elements new, plus the demolition of the whole existing part | |
+| U-value of a kept element | 1 ÷ U = 1 ÷ U existing + R of the upgrade's layers; a partly kept element is area-weighted with the new assembly. The thermal demand, energy and B6 use it; new build uses the new assemblies' U-values | ISO 6946 (layers in series) |
+
+- The library's existing constructions are **typical, not measured**: uninsulated brick veneer and
+  weatherboard walls, tiled and concrete slab roofs, a timber floor on joists and a
+  single-glazed timber window. Replace them with what a survey finds.
+- An uninsulated envelope kept as it is can lose so much more heat than new build that its
+  operational carbon outweighs the embodied saving over the study period. The Reuse tab says so,
+  and upgrades close the gap.
+- **Limits:** the structure (frame, columns, foundations) is not modelled apart from the
+  elements' layers, so the saving from keeping it is not counted. Surveys, temporary works and
+  structural strengthening are left out unless entered as an upgrade.
+- The settings are saved with each building; Reset returns every building to new build. The
+  metrics CSV adds the reuse settings, demolition, new build's carbon and the carbon avoided.
+
 ## Metrics
 
 | Metric        | Definition                                                     |
@@ -811,6 +859,7 @@ src/solar.js        solar geometry and monthly irradiation on tilted planes from
 src/pv.js           roof PV: panels per roof plane, monthly generation, self-use and export
 src/pvCarbon.js     embodied carbon of roof PV: modules, mounting and inverters, and the carbon payback
 src/lifecycle.js    whole-life carbon: EN 15978 modules A–C (and D apart), service lives, waste, the timeline
+src/reuse.js        adaptive reuse: existing elements kept, upgraded or replaced, demolition, the new-build baseline
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
 src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)
@@ -882,8 +931,8 @@ Planned next, roughly in order. Each item has an implementation prompt in
 8. **Custom windows and internal partitions.** Done: windows by orientation or by
    façade, and internal partitions by use (see [Windows](#windows) and
    [Internal partitions](#internal-partitions)).
-9. **Adaptive reuse features.** Model existing buildings, the parts kept and the
-   parts added, and count the carbon saved by keeping structure and envelope.
+9. **Adaptive reuse features.** Done: existing buildings kept, upgraded or partly replaced,
+   compared with demolition and new build (see [Adaptive reuse](#adaptive-reuse)).
 10. **Comparative analysis.** Save design options and compare their areas, embodied
     carbon, thermal demand and life cycle carbon side by side.
 11. **Windows in the energy demand.** Window U-values already count in the heat loss. This step
@@ -892,6 +941,9 @@ Planned next, roughly in order. Each item has an implementation prompt in
     utilisation (ISO 52016-1 / ISO 13790) instead of degree days alone. Window size and
     orientation would then change the heating and cooling demand, not only the heat loss.
     No prompt yet.
+12. **A simpler version of the tool.** A new version with a cleaner and simpler user interface,
+    showing only the minimum needed, for clarity and ease of use. The full tool stays for
+    detailed work. No prompt yet.
 
 ## Licence
 

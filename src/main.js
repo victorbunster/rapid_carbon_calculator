@@ -18,7 +18,7 @@ import {
     siteMetrics,
     USES,
 } from "./massing.js";
-import { ROOF_COLOR, Viewer } from "./viewer.js";
+import { EXISTING_GREY, ROOF_COLOR, Viewer } from "./viewer.js";
 import { applyLocationToSite, siteLocation } from "./location/location.js";
 import { createLocationMap } from "./location/locationMap.js";
 import { createLocationPicker } from "./location/locationPicker.js";
@@ -34,6 +34,7 @@ import { PARTITION_DENSITY, SLAB_ZONE } from "./partitions.js";
 import { applyWindows, EDGE_MARGIN, facadeEdges, normaliseWindowRow, ORIENTATION_KEYS, seedWindows, WINDOW_MODES } from "./windows.js";
 import { assemblyParts, lifeCycle, loadLifecycleDb, MODULE_D, normaliseLifecycle, OPTIONAL, perKg, STAGES, stageTotal, transportFactor, wasteRule } from "./lifecycle.js";
 import { equatorBearing, optimalTilt } from "./solar.js";
+import { ACTIONS, defaultElement, EXTENTS, existingKeys, isExisting, removedRoofArea, reuseCarbon } from "./reuse.js";
 
 const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
@@ -110,7 +111,7 @@ function persist() {
 // ---------- panel layout: left tabs, folding groups ----------
 
 const UI_KEY = "rcc.ui.v1";
-const RIGHT_TABS = ["area", "embodied", "thermal", "energy", "lifecycle"];
+const RIGHT_TABS = ["area", "embodied", "thermal", "energy", "lifecycle", "reuse"];
 // includePv: the Embodied tab's totals count roof PV (modules, mounting, inverters).
 const defaultUi = () => ({ tab: "massing", rightTab: "area", folds: {}, includePv: true });
 const ui = (() => {
@@ -196,7 +197,7 @@ function rebuild(b) {
     try {
         const result = generateBuilding(b, arena);
         state.built.set(b.id, { result, arena });
-        viewer.setBuilding(result);
+        viewer.setBuilding(result, existingRoles(b, result));
         // Window areas at the building's level of detail (windows.js), and the 3D windows.
         viewer.setWindows(b.id, applyWindows(b, result.metrics, state.project.site.north ?? 0).rects);
         syncDerivedRoof(b, result);
@@ -236,6 +237,13 @@ function rebuildAll() {
 let pending = new Set();
 let frame = 0;
 /** Coalesce slider drags into one regeneration per animation frame. */
+/** Parts of a building drawn as existing (adaptive reuse): its podium, or all of it with the roof. */
+function existingRoles(b, result) {
+    if (!isExisting(b)) return new Set();
+    if (b.reuse.extent === "podium" && result.segments.some((s) => s.role === "podium")) return new Set(["podium"]);
+    return new Set(["podium", "tower", "roof"]);
+}
+
 function scheduleRebuild(b) {
     pending.add(b);
     if (frame) return;
@@ -651,14 +659,19 @@ function updatePartitionSummary() {
 /** Per-slot info lines of the constructions form, by slot key. */
 let slotInfo = {};
 
+/** A building's embodied carbon (A1–A3): as built new, or for an existing building its reuse scheme (reuse.js). */
 const carbonOf = (b) => {
     const m = state.built.get(b.id)?.result.metrics;
-    return m && carbon.calc ? buildingCarbon(b, m, carbon.calc) : null;
+    if (!m || !carbon.calc) return null;
+    return isExisting(b) ? reuseCarbon(b, m, carbon.calc, lifecycleData.db) : buildingCarbon(b, m, carbon.calc);
 };
+/** The reuse scheme and its new-build baseline of an existing building, or null. */
+const reuseOf = (b) => (isExisting(b) ? carbonOf(b) : null);
 
 /** Assemblies that fit a slot, best matches first. On-ground floors only suit the ground floor. */
 function slotOptions(slot) {
-    const list = carbon.adb.all().filter((a) => a.type === slot.type && !(slot.key === "upperFloor" && a.on_ground));
+    // Typical existing constructions and upgrades are offered on the Reuse tab, not here.
+    const list = carbon.adb.all().filter((a) => a.type === slot.type && !a.role && !(slot.key === "upperFloor" && a.on_ground));
     const rank = (a) => (slot.key === "groundFloor" && !a.on_ground ? 1 : 0);
     return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
 }
@@ -683,6 +696,8 @@ function renderConstructions() {
         return;
     }
     const podium = hasPodium(b);
+    if (isExisting(b))
+        group.insertAdjacentHTML("beforeend", `<p class="note">Existing building: these are the new assemblies, for the parts replaced, any new storeys and the new-build baseline. What is kept is set on the <a href="#" data-tab-link="reuse">Reuse</a> tab.</p>`);
     if (podium) group.insertAdjacentHTML("beforeend", `<p class="note">For the storeys above the podium.</p>`);
     const podiumGroup = podium ? foldGroup("Podium") : null;
     if (podiumGroup) {
@@ -713,6 +728,7 @@ function renderConstructions() {
     actions.className = "slot-actions";
     actions.append(apply);
     form.append(total, actions);
+    bindTabLinks("#construction-form");
     updateConstructionNumbers();
 }
 
@@ -773,6 +789,13 @@ function updateConstructionNumbers() {
         const optionalUnset = r.slot.optional && !r.id;
         sub.classList.toggle("missing", r.missing || (r.kg == null && r.area >= 0.01 && !optionalUnset));
         sub.title = r.slot.note;
+        if (r.reuse && !r.reuse.skipped) {
+            // An existing element: what is kept and what is new comes from the Reuse tab.
+            const R = r.reuse;
+            sub.classList.toggle("missing", R.problems.length > 0);
+            sub.textContent = `${m2(r.area)} existing · ${ACTIONS[R.action]}${R.action !== "replace" && R.replaced >= 0.01 ? `, ${fmt(R.replaced)} m² replaced` : ""}: ${r.kg == null ? "–" : `${tonnes(r.kg)} t`} (Reuse tab)` + (r.U != null ? ` · U ${fmt(r.U, 2)}` : "");
+            continue;
+        }
         if (r.missing) sub.textContent = `${m2(r.area)} · this assembly no longer exists`;
         else if (r.kg == null) sub.textContent = r.area < 0.01 ? "None in this building" : optionalUnset ? `${m2(r.area)} · not set: not counted, the total stays complete` : `${m2(r.area)} · not counted yet`;
         else sub.textContent = `${m2(r.area)} × ${fmt(r.perM2, 1)} kg/m² = ${tonnes(r.kg)} t${r.complete ? "" : "+"}` + (r.U != null ? ` · U ${fmt(r.U, 2)}` : "");
@@ -791,6 +814,7 @@ async function loadCarbon() {
     }
     renderConstructions();
     renderSystems(); // the PV group lists carbon factors
+    renderReuse();
     renderMetrics();
 }
 
@@ -800,6 +824,7 @@ function carbonChanged(change) {
     carbon.calc = assemblyCalculator(carbon.adb, carbon.fdb);
     renderConstructions();
     renderSystems();
+    renderReuse();
     renderMetrics();
 }
 window.addEventListener("assemblieschange", (e) => carbonChanged({ adb: e.detail }));
@@ -820,8 +845,7 @@ function efficiencyText(metric, value) {
 }
 
 /** Delivered energy of a building, or null without metrics, systems data or the site's climate. */
-function deliveredOf(b) {
-    const h = heatLossOf(b);
+function deliveredOf(b, h = heatLossOf(b)) {
     return h && hvac.db ? deliveredEnergy(demand(h.H, siteClimate()), b.systems, hvac.db) : null;
 }
 
@@ -1170,6 +1194,7 @@ function select(id) {
     renderBuildingForm();
     renderConstructions();
     renderSystems();
+    renderReuse();
     renderMetrics();
 }
 
@@ -1242,6 +1267,7 @@ function renderMetrics() {
     renderOrientation(m);
     renderCarbon();
     renderThermal();
+    updateReuseNumbers();
 }
 
 /** Embodied tab: the site total, carbon per building, and the selected building's carbon per element, with roof PV. */
@@ -1283,6 +1309,9 @@ function renderCarbon() {
     if (!buildingsComplete) html += `<p class="note"><span class="as-plus">+</span> incomplete: choose an assembly for every element on the <a href="#" data-tab-link="constructions">Constructions</a> tab.</p>`;
     if (withPv && !pvComplete) html += `<p class="note"><span class="as-plus">+</span> incomplete: a PV item has no usable carbon factor. Choose one in the Roof PV group of the <a href="#" data-tab-link="systems">Systems</a> tab.</p>`;
     if (anyPv) html += `<p class="note">Roof PV uses estimates (an EPD for modules, IEA PVPS inventories for mounting and inverters). Replacements over the building's life are not counted here.</p>`;
+    const reused = state.project.buildings.filter(isExisting);
+    if (reused.length)
+        html += `<p class="note">${reused.length === 1 ? `${esc(reused[0].name)} is an existing building` : `${reused.length} buildings are existing`}: kept elements count no A1–A3, only upgrades and replaced parts. Demolition is in A5 on the Life cycle tab; the saving against new build is on the <a href="#" data-right-tab-link="reuse">Reuse</a> tab.</p>`;
     box.innerHTML = html;
     const inc = $("carbon-include-pv");
     if (inc)
@@ -1318,7 +1347,7 @@ function renderCarbon() {
             .map((r) => {
                 const notSet = r.kg == null && r.area >= 0.01;
                 return `<tr${notSet ? ` class="unset"` : ""} title="${esc(r.assembly?.name ?? (r.missing ? "Assembly not found" : "No assembly chosen"))}">
-                    <td>${esc(r.slot.label)}</td><td>${fmt(r.area)}</td>
+                    <td>${esc(r.slot.label)}${r.reuse && !r.reuse.skipped ? ` <span class="reuse-tag" title="Existing element (Reuse tab)">${esc(ACTIONS[r.reuse.action].toLowerCase())}</span>` : ""}</td><td>${fmt(r.area)}</td>
                     <td>${r.kg == null ? "–" : fmt(r.perM2)}</td><td>${r.kg == null ? (r.slot.optional && !r.id ? "not set" : "–") : tonnes(r.kg)}${plus(r.complete !== false)}</td></tr>`;
             })
             .join("");
@@ -1346,11 +1375,7 @@ function renderCarbon() {
             <tr class="total"><td>Total${p ? (withPv ? " with PV" : " without PV") : ""}</td><td></td><td>${fmt(gfaOne ? kgOne / gfaOne : 0)}</td><td>${tonnes(kgOne)}${plus(done(one))}</td></tr></table>
             <p class="note">kg/m² of each element's own area (PV: per m² of panel, or per kW where the row says kW); subtotal and total rows are per m² GFA.</p>`;
     } else byElement.innerHTML = `<p class="empty">Select a building in the list or click one in the view.</p>`;
-    for (const a of box.querySelectorAll("[data-tab-link]"))
-        a.addEventListener("click", (e) => {
-            e.preventDefault();
-            setTab(a.dataset.tabLink);
-        });
+    bindTabLinks("#carbon");
 }
 
 // ---------- UI: whole-life carbon (right panel, Life cycle tab) ----------
@@ -1372,13 +1397,34 @@ async function loadLifecycle() {
  * window frames, and the PV items when PV is included on the Embodied tab), its operational
  * carbon per year (as on the Energy tab), and its PV export credit per year. Null without metrics.
  */
-function lifeInputs(b) {
+function lifeInputs(b, { baseline = false } = {}) {
     const db = lifecycleData.db;
-    const c = carbonOf(b);
     const m = state.built.get(b.id)?.result?.metrics;
-    if (!db || !c || !m) return null;
+    if (!db || !m || !carbon.calc) return null;
+    // An existing building: its reuse scheme, or with `baseline` the same massing built new after demolition.
+    const rc = reuseOf(b);
+    const c = baseline || !rc ? buildingCarbon(b, m, carbon.calc) : rc;
     const components = [];
+    const partsOf = (id, area, group, extra = {}) => {
+        const x = id ? carbon.calc(id) : null;
+        if (!x?.result) return components.push({ group, name: group, kg: null, mass: null, complete: false });
+        for (const p of assemblyParts(x.assembly, x.result, db, carbon.fdb)) {
+            const kg = p.kg == null ? null : p.kg * area;
+            const part = { ...p, group, kg, mass: p.mass == null ? null : p.mass * area };
+            // A kept existing part: no A1–A3 now; replaced as new at the end of its remaining life.
+            components.push(extra.retained ? { ...part, retained: true, kgNew: kg, kg: 0, age: extra.age } : part);
+        }
+    };
     for (const r of c.rows) {
+        if (r.reuse && !r.reuse.skipped) {
+            const R = r.reuse;
+            if (R.replaced >= 0.01) partsOf(r.id, R.replaced, r.slot.label);
+            if (R.retained >= 0.01) {
+                partsOf(R.existing, R.retained, r.slot.label, { retained: true, age: b.reuse.age });
+                if (R.action === "upgrade") partsOf(R.upgrade, R.retained, r.slot.label);
+            }
+            continue;
+        }
         if (r.area < 0.01 || (r.slot.optional && !r.id)) continue; // unset partitions aren't counted
         const res = r.id ? carbon.calc(r.id)?.result : null;
         if (!res) {
@@ -1406,9 +1452,9 @@ function lifeInputs(b) {
             complete: row.complete,
         });
     }
-    // Operational carbon and the export credit, as on the Energy tab.
-    const h = heatLossOf(b);
-    const d = deliveredOf(b);
+    // Operational carbon and the export credit, as on the Energy tab (the baseline with new-build U-values).
+    const h = heatLossOf(b, { baseline });
+    const d = deliveredOf(b, h);
     const pv = pvOf(b);
     const net = pv && d ? netOfPv(d, pv.monthly) : d;
     const factors = siteFactors();
@@ -1420,6 +1466,8 @@ function lifeInputs(b) {
         components,
         operational: oc ? { kgPerYear: oc.kg, complete: oc.complete && !!h?.complete } : null,
         exportCredit: net?.pv ? exportCredit(net.pv.exportAnnual) : null,
+        // Demolition before the works (A5.1): the parts removed, or for the baseline the whole existing part.
+        demolition: rc ? (baseline ? rc.baseline.demolition : rc.demolition) : null,
     };
 }
 
@@ -1493,6 +1541,7 @@ function renderLifecycle() {
     }
     $("lc-method").innerHTML = lifecycleMethod();
     bindTabLinks(".for-lifecycle");
+    renderReuseResults(); // the reuse comparison needs the same life cycle results
 }
 
 /** Horizontal stacked bars by stage: all buildings, then each building; module D hatched, left of zero. */
@@ -1607,11 +1656,372 @@ function lifecycleMethod() {
     </ul>`;
 }
 
+// ---------- UI: adaptive reuse (left panel Reuse tab: inputs; right panel Reuse tab: results) ----------
+
+/** Info lines of the Reuse form, by slot key, plus the summary. */
+let reuseInfo = {};
+
+/** Assemblies for an existing element: the typical existing constructions first, then the rest (not upgrades). */
+function existingOptions(slot) {
+    const list = carbon.adb.all().filter((a) => a.type === slot.type && a.role !== "upgrade" && !(slot.key === "upperFloor" && a.on_ground));
+    const rank = (a) => (a.role === "existing" ? 0 : 1);
+    return list.sort((a, b) => rank(a) - rank(b) || a.name.localeCompare(b.name));
+}
+const upgradeOptions = (slot) => carbon.adb.all().filter((a) => a.type === slot.type && a.role === "upgrade").sort((a, b) => a.name.localeCompare(b.name));
+
+/** Elements of an existing building not set yet start as kept, with the first typical existing construction of their type. */
+function fillExisting(b) {
+    const m = state.built.get(b.id)?.result.metrics;
+    if (!m || !carbon.adb) return;
+    for (const key of existingKeys(b, m)) {
+        if (b.reuse.elements[key]) continue;
+        const slot = SLOTS.find((s) => s.key === key);
+        const typicals = existingOptions(slot).filter((a) => a.role === "existing");
+        // A pitched roof is more likely tiled, a flat one (and a podium terrace) a concrete slab.
+        const pitched = slot.key === "roof" && m.roofType !== "flat";
+        const typical = slot.type === "roof" ? (typicals.find((a) => a.id.includes("roof-tile") === pitched) ?? typicals[0]) : typicals[0];
+        if (typical) b.reuse.elements[key] = { ...defaultElement(), existing: typical.id };
+    }
+}
+
+/** A reuse setting changed: the results, and the viewer when what is existing changes. */
+function reuseChanged(b, { redraw = false, rebuildView = false } = {}) {
+    persist();
+    if (rebuildView) {
+        scheduleRebuild(b);
+        renderLegend();
+    }
+    renderConstructions();
+    renderMetrics();
+    if (redraw) renderReuse();
+}
+
+function renderReuse() {
+    const form = $("reuse-form");
+    if (!form) return;
+    form.replaceChildren();
+    reuseInfo = {};
+    const b = selected();
+    if (!b) {
+        form.innerHTML = `<p class="empty">Select a building in the list or click one in the view.</p>`;
+        return;
+    }
+    const head = foldGroup("Existing building");
+    form.append(head);
+    const toggle = document.createElement("label");
+    toggle.className = "reuse-toggle";
+    toggle.innerHTML = `<input type="checkbox" id="reuse-existing"${isExisting(b) ? " checked" : ""}> <span><b>${esc(b.name)} is an existing building</b> to keep and adapt</span>`;
+    toggle.querySelector("input").onchange = (e) => {
+        b.reuse.existing = e.target.checked;
+        if (b.reuse.existing) fillExisting(b);
+        reuseChanged(b, { redraw: true, rebuildView: true });
+    };
+    head.append(toggle);
+    if (!isExisting(b)) {
+        head.insertAdjacentHTML(
+            "beforeend",
+            `<p class="note">Optional. Leave it off for a new building: nothing changes. Turn it on to say what already stands, what is kept, upgraded or replaced, and see on the right panel's <a href="#" data-right-tab-link="reuse">Reuse</a> tab the carbon avoided against demolishing it and building the same massing new.</p>`,
+        );
+        bindTabLinks("#reuse-form");
+        return;
+    }
+    if (!carbon.calc) {
+        head.insertAdjacentHTML("beforeend", `<p class="empty">${esc(carbon.error ?? "Loading assemblies…")}</p>`);
+        return;
+    }
+    const m = state.built.get(b.id)?.result.metrics;
+    if (hasPodium(b)) {
+        const row = document.createElement("div");
+        row.className = "field wide";
+        row.innerHTML = `<label title="What already stands. With the podium only, the storeys above are a new extension on top">Existing part</label>`;
+        const sel = document.createElement("select");
+        for (const [k, v] of Object.entries(EXTENTS)) sel.add(new Option(v, k, false, b.reuse.extent === k));
+        sel.onchange = () => {
+            b.reuse.extent = sel.value;
+            fillExisting(b);
+            reuseChanged(b, { redraw: true, rebuildView: true });
+        };
+        row.append(sel);
+        head.append(row);
+    }
+    const ageRow = document.createElement("div");
+    ageRow.className = "field";
+    ageRow.title = "Years the kept elements have already served. A kept layer is replaced at the end of its remaining life: its service life (Life cycle tab rules) less its age, then every service life. 0: as if new.";
+    ageRow.innerHTML = `<label>Age of the kept elements</label>`;
+    const age = Object.assign(document.createElement("input"), { type: "number", min: 0, max: 500, step: 1, value: b.reuse.age });
+    age.onchange = () => {
+        b.reuse.age = Math.max(0, Math.round(Number(age.value) || 0));
+        age.value = b.reuse.age;
+        reuseChanged(b);
+    };
+    ageRow.append(age, Object.assign(document.createElement("span"), { className: "unit", textContent: "years" }));
+    head.append(ageRow);
+
+    const els = foldGroup("Existing elements");
+    form.append(els);
+    els.insertAdjacentHTML("beforeend", `<p class="note">For each element: what is there now, and whether it is kept, kept with an upgrade (layers added), or replaced with the new assembly from the <a href="#" data-tab-link="constructions">Constructions</a> tab.</p>`);
+    const keys = m ? existingKeys(b, m) : new Set();
+    for (const slot of SLOTS) {
+        if (!keys.has(slot.key) || (m && slot.area(m) < 0.01)) continue;
+        els.append(reuseRow(b, slot));
+    }
+    if (m && removedRoofArea(b, m) >= 0.01)
+        els.insertAdjacentHTML("beforeend", `<p class="note">The existing roof under the new storeys, ${m2(removedRoofArea(b, m))}, is taken off (demolition, A5), using the podium terrace's existing assembly.</p>`);
+    const total = document.createElement("div");
+    total.className = "slot-total reuse-total";
+    reuseInfo.total = total;
+    form.append(total);
+    bindTabLinks("#reuse-form");
+    updateReuseNumbers();
+}
+
+/** One existing element: action, existing assembly, upgrade and the share kept. */
+function reuseRow(b, slot) {
+    const el = () => (b.reuse.elements[slot.key] ??= defaultElement());
+    const e = b.reuse.elements[slot.key] ?? defaultElement();
+    const row = document.createElement("div");
+    row.className = "slot reuse-slot";
+    row.innerHTML = `<label title="${esc(slot.note)}">${esc(slot.label)}</label>`;
+    const line = (label, control, title = "") => {
+        const d = document.createElement("div");
+        d.className = "reuse-line";
+        d.title = title;
+        d.append(Object.assign(document.createElement("span"), { textContent: label }), control);
+        row.append(d);
+        return d;
+    };
+    const select = (options, current, empty) => {
+        const sel = document.createElement("select");
+        sel.add(new Option(empty, ""));
+        for (const a of options) {
+            const r = carbon.calc(a.id).result;
+            const u = r.U != null ? ` · U ${fmt(r.U, 2)}` : "";
+            sel.add(new Option(`${a.name}${slot.type === "window" || a.role !== "upgrade" ? u : ""}`, a.id, false, a.id === current));
+        }
+        if (current && !carbon.adb.get(current)) sel.add(new Option(`Missing: ${current}`, current, false, true));
+        return sel;
+    };
+    const action = document.createElement("select");
+    for (const [k, v] of Object.entries(ACTIONS)) action.add(new Option(v, k, false, e.action === k));
+    action.onchange = () => {
+        el().action = action.value;
+        reuseChanged(b, { redraw: true });
+    };
+    line("Action", action);
+    const ex = select(existingOptions(slot), e.existing, "— what is there now —");
+    ex.onchange = () => {
+        el().existing = ex.value || null;
+        reuseChanged(b);
+    };
+    line("Existing", ex, "The construction there now: its U-value counts for a kept element, and its mass for demolition. Typical existing constructions are listed first");
+    if (e.action === "upgrade") {
+        const up = select(upgradeOptions(slot), e.upgrade, "— layers added —");
+        up.onchange = () => {
+            el().upgrade = up.value || null;
+            reuseChanged(b);
+        };
+        line("Upgrade", up, "Layers added to the kept element: their carbon counts, and their R-value is added to the existing element's");
+    }
+    if (e.action !== "replace") {
+        const pct = Object.assign(document.createElement("input"), { type: "number", min: 0, max: 100, step: 5, value: Math.round(e.retained * 100) });
+        pct.onchange = () => {
+            el().retained = Math.min(1, Math.max(0, (Number(pct.value) || 0) / 100));
+            pct.value = Math.round(el().retained * 100);
+            reuseChanged(b);
+        };
+        const wrap = document.createElement("span");
+        wrap.className = "reuse-pct";
+        wrap.append(pct, " %");
+        line("Kept", wrap, "Share of the element kept; the rest is replaced with the new assembly (Constructions tab) and its removal counts as demolition");
+    }
+    const sub = document.createElement("div");
+    sub.className = "slot-info";
+    row.append(sub);
+    reuseInfo[slot.key] = sub;
+    return row;
+}
+
+/** Numbers under each existing element and the summary, updated in place. */
+function updateReuseNumbers() {
+    const b = selected();
+    const rc = b && reuseOf(b);
+    if (!rc || !reuseInfo.total) return;
+    for (const r of rc.rows) {
+        const sub = reuseInfo[r.slot.key];
+        if (!sub || !r.reuse) continue;
+        const R = r.reuse;
+        if (R.skipped) {
+            sub.classList.remove("missing");
+            sub.textContent = `${m2(r.area)} · not set: not counted, as for a new building`;
+            continue;
+        }
+        sub.classList.toggle("missing", R.problems.length > 0);
+        if (R.problems.length) {
+            sub.textContent = `${m2(r.area)} · ${R.problems.join(", ")}`;
+            continue;
+        }
+        const parts = [];
+        if (R.retained >= 0.01) parts.push(`${m2(R.retained)} kept${R.action === "upgrade" ? ` + upgrade ${tonnes(R.kgUp)} t` : ""}`);
+        if (R.replaced >= 0.01) parts.push(`${m2(R.replaced)} new ${tonnes(R.kgNew)} t`);
+        const u = r.U != null ? ` · U ${fmt(r.U, 2)}${R.uExisting != null && Math.abs(R.uExisting - r.U) > 0.005 ? ` (was ${fmt(R.uExisting, 2)})` : ""}` : "";
+        sub.textContent = parts.join(" · ") + u;
+    }
+    const d = rc.demolition;
+    const base = rc.baseline;
+    const dem = (x) => (x.kg == null ? "–" : `${tonnes(x.kg)} t${x.complete ? "" : "+"}`);
+    reuseInfo.total.innerHTML = `<b>Reuse ${tonnes(rc.kg)} t${rc.complete ? "" : "+"}</b> A1–A3 + ${dem(d)} demolition (A5)<br>New build ${tonnes(base.kg)} t${base.complete ? "" : "+"} A1–A3 + ${dem(base.demolition)} demolition<br><b>Avoided ${tonnes(rc.avoided.upfront)} tCO2e${rc.avoided.complete ? "" : "+"}</b> upfront (A1–A3 and demolition)`;
+}
+
+/** The whole-life carbon of one building's reuse scheme and of its new-build baseline, or null. */
+function reuseLifeCycle(b) {
+    const db = lifecycleData.db;
+    if (!db || !isExisting(b)) return null;
+    const scheme = lifeInputs(b);
+    const baseline = lifeInputs(b, { baseline: true });
+    if (!scheme || !baseline) return null;
+    const lc = state.project.lifecycle;
+    const run = (x) => lifeCycle({ buildings: [x], period: lc.period, modules: lc.modules, siteActivities: lc.siteActivities, db }).byBuilding[0];
+    return { scheme: run(scheme), baseline: run(baseline) };
+}
+
+/** Right panel Reuse tab: carbon avoided by keeping the existing buildings, against new build. */
+function renderReuseResults() {
+    const box = $("reuse");
+    if (!box) return;
+    const ids = ["reuse-compare", "reuse-elements"];
+    $("reuse-method").innerHTML = reuseMethod();
+    if (!carbon.calc || !lifecycleData.db) {
+        box.innerHTML = `<p class="empty">${esc(carbon.error ?? lifecycleData.error ?? "Loading…")}</p>`;
+        for (const id of ids) $(id).replaceChildren();
+        return;
+    }
+    const existing = state.project.buildings.filter(isExisting);
+    if (!existing.length) {
+        box.innerHTML = `<p class="empty">No existing buildings: every building is new build.</p><p class="note">Adaptive reuse is optional. To model a building that already stands, select it and turn on “existing building” on the left panel's <a href="#" data-tab-link="reuse">Reuse</a> tab.</p>`;
+        for (const id of ids) $(id).replaceChildren();
+        bindTabLinks(".for-reuse");
+        return;
+    }
+    const plus = (ok) => (ok ? "" : `<span class="as-plus">+</span>`);
+    const kpi = (v, unit, l, title = "") => `<div class="kpi" title="${esc(title)}"><div class="v">${v}${unit ? ` <span class="u">${unit}</span>` : ""}</div><div class="l">${l}</div></div>`;
+    const lc = state.project.lifecycle;
+    const all = existing.map((b) => ({ b, rc: reuseOf(b), life: reuseLifeCycle(b) })).filter((x) => x.rc);
+    const sum = (f) => all.reduce((t, x) => t + f(x), 0);
+    const upAvoided = sum((x) => x.rc.avoided.upfront);
+    const upBase = sum((x) => x.rc.baseline.kg + (x.rc.baseline.demolition.kg ?? 0));
+    const upComplete = all.every((x) => x.rc.avoided.complete);
+    const withLife = all.filter((x) => x.life);
+    const lifeAvoided = withLife.reduce((t, x) => t + x.life.baseline.total - x.life.scheme.total, 0);
+    const lifeComplete = withLife.length === all.length && withLife.every((x) => x.life.scheme.complete && x.life.baseline.complete);
+    const b6Extra = withLife.reduce((t, x) => t + x.life.scheme.stages.B6 - x.life.baseline.stages.B6, 0);
+    const [uv, uu] = carbonPair(upAvoided);
+    const [lv, lu] = carbonPair(Math.abs(lifeAvoided));
+    let html = `<div class="kpis">
+        ${kpi(uv + plus(upComplete), uu, "Avoided upfront", "New build's A1–A3 and demolition of the existing building, less the reuse scheme's A1–A3 and demolition of the parts removed")}
+        ${kpi(upBase ? fmt((upAvoided / upBase) * 100) + " %" : "–", "", "Of new build's upfront")}
+        ${kpi((lifeAvoided < 0 ? "−" : "") + lv + plus(lifeComplete), lu, `Avoided over ${lc.period} years`, "Whole-life carbon of new build less the reuse scheme's, with the Life cycle tab's settings. Negative: the reuse scheme emits more over the period")}
+        ${kpi(lc.modules.B6 ? (b6Extra >= 0 ? "+" : "−") + carbonText(Math.abs(b6Extra)) : "–", "", "Operational, reuse vs new", "B6 of the reuse scheme less new build's: positive when the kept envelope loses more heat")}
+    </div>`;
+    html += `<p class="note">${all.length === 1 ? `${esc(all[0].b.name)} is existing` : `${all.length} existing buildings`}; the Embodied, Thermal, Energy and Life cycle tabs show the reuse scheme. New build is the same massing with the assemblies chosen on the Constructions tab, after demolishing what stands.</p>`;
+    if (!upComplete || !lifeComplete) html += `<p class="note"><span class="as-plus">+</span> incomplete: an existing element has no existing, upgrade or new assembly, or a part has no carbon factor or mass (<a href="#" data-tab-link="reuse">Reuse</a> and <a href="#" data-tab-link="constructions">Constructions</a> tabs).</p>`;
+    if (lc.modules.B6 && b6Extra > 0 && lifeAvoided < upAvoided)
+        html += `<p class="note">The kept envelope loses more heat than new build: ${carbonText(b6Extra)} more operational carbon over ${lc.period} years ${lifeAvoided < 0 ? "outweighs" : "offsets part of"} the upfront saving. Upgrades on the left panel's Reuse tab narrow the gap.</p>`;
+    box.innerHTML = html;
+
+    // Scheme against baseline by stage: the selected building if it's existing, else all existing buildings.
+    const sel = selected();
+    const focus = sel && isExisting(sel) ? all.filter((x) => x.b === sel) : all;
+    const label = focus.length === 1 ? focus[0].b.name : "All existing buildings";
+    const add = (key) => {
+        const out = Object.fromEntries([...STAGES.map((s) => [s.key, 0]), ["D", 0]]);
+        for (const x of focus) if (x.life) for (const k of Object.keys(out)) out[k] += x.life[key].stages[k] ?? 0;
+        return out;
+    };
+    if (focus.some((x) => x.life)) {
+        const base = add("baseline");
+        const scheme = add("scheme");
+        const rows = [
+            { name: "New build", stages: base, total: stageTotal(base) },
+            { name: "Reuse", stages: scheme, total: stageTotal(scheme) },
+        ];
+        $("reuse-compare").innerHTML =
+            `<p class="note">${esc(label)}, ${lc.period} years, with the Life cycle tab's settings${ui.includePv ? "; both include the roof PV" : ""}.</p>` +
+            reuseChart(rows) +
+            `<table class="metrics reuse-table"><thead><tr><th>Stage</th><th>New build</th><th>Reuse</th><th>Avoided</th></tr></thead><tbody>${STAGES.map((s) => `<tr><td title="${esc(s.name)}">${s.label}${s.key === "A5" ? " incl. demolition" : ""}</td><td>${tonnes(base[s.key])}</td><td>${tonnes(scheme[s.key])}</td><td>${tonnes(base[s.key] - scheme[s.key])}</td></tr>`).join("")}<tr class="subtotal"><td>Total, t</td><td>${tonnes(rows[0].total)}</td><td>${tonnes(rows[1].total)}</td><td>${tonnes(rows[0].total - rows[1].total)}</td></tr></tbody></table>`;
+    } else $("reuse-compare").innerHTML = `<p class="empty">Waiting for the life cycle results.</p>`;
+
+    // The selected building's elements.
+    const one = sel && all.find((x) => x.b === sel);
+    if (!one) $("reuse-elements").innerHTML = `<p class="empty">${sel ? `${esc(sel.name)} is new build.` : "Nothing selected."}</p>`;
+    else {
+        const base = new Map(one.rc.baseline.rows.map((r) => [r.slot.key, r]));
+        const rows = one.rc.rows
+            .filter((r) => r.area >= 0.01 && !r.reuse?.skipped && !(r.slot.optional && !r.id && !r.reuse))
+            .map((r) => {
+                const nb = base.get(r.slot.key);
+                const what = r.reuse ? ACTIONS[r.reuse.action] + (r.reuse.action !== "replace" && r.reuse.replaced >= 0.01 ? ` ${fmt((r.reuse.retained / r.area) * 100)} %` : "") : "New";
+                return `<tr><td>${esc(r.slot.label)}</td><td>${esc(what)}</td><td>${r.kg == null ? "–" : tonnes(r.kg)}</td><td>${nb?.kg == null ? "–" : tonnes(nb.kg)}</td><td>${r.U == null ? "–" : fmt(r.U, 2)}</td></tr>`;
+            })
+            .join("");
+        const d = one.rc.demolition;
+        $("reuse-elements").innerHTML = `<table class="metrics reuse-table reuse-el"><thead><tr><th>Element</th><th>Action</th><th title="A1–A3, tCO2e">Reuse</th><th title="A1–A3, tCO2e">New build</th><th title="W/m²K">U</th></tr></thead><tbody>${rows}
+            <tr class="subtotal"><td>A1–A3</td><td></td><td>${tonnes(one.rc.kg)}${one.rc.complete ? "" : "+"}</td><td>${tonnes(one.rc.baseline.kg)}${one.rc.baseline.complete ? "" : "+"}</td><td></td></tr>
+            <tr><td>Demolition (A5)</td><td></td><td>${d.kg == null ? "–" : tonnes(d.kg)}</td><td>${one.rc.baseline.demolition.kg == null ? "–" : tonnes(one.rc.baseline.demolition.kg)}</td><td></td></tr></tbody></table>
+            <p class="note">tCO2e. Removed: ${d.removals.length ? d.removals.map((x) => `${esc(x.label.toLowerCase())} ${m2(x.area)}`).join(", ") : "nothing"} (${tonnes(d.mass)} t of material). Existing part ${m2(one.rc.existingGfa)} GFA, ${tonnes(one.rc.existingMass)} t of material.</p>`;
+    }
+    bindTabLinks(".for-reuse");
+}
+
+/** Two horizontal stacked bars by stage, new build and reuse, on one scale. */
+function reuseChart(rows) {
+    const W = 260, rowH = 34, top = 4;
+    const max = Math.max(1, ...rows.map((x) => x.total));
+    const scale = (W - 2) / max;
+    const H = top + rows.length * rowH;
+    let svg = `<svg class="lc-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Whole-life carbon by stage, new build and reuse">`;
+    rows.forEach((x, i) => {
+        const y = top + i * rowH;
+        svg += `<text x="0" y="${y + 10}" class="lc-name">${esc(x.name)}</text><text x="${W}" y="${y + 10}" text-anchor="end" class="lc-val">${tonnes(x.total)} t</text>`;
+        let at = 1;
+        const segs = STAGES.filter((s) => x.stages[s.key] > 1e-6);
+        segs.forEach((s, j) => {
+            const w = x.stages[s.key] * scale;
+            const gap = j < segs.length - 1 && w > 3 ? 1.5 : 0;
+            svg += `<rect x="${at}" y="${y + 15}" width="${Math.max(0.5, w - gap)}" height="10" fill="${s.color}"><title>${esc(`${x.name}, ${s.label} ${s.name}: ${carbonText(x.stages[s.key])}`)}</title></rect>`;
+            at += w;
+        });
+    });
+    svg += `</svg>`;
+    const used = STAGES.filter((s) => rows.some((x) => x.stages[s.key] > 1e-6));
+    return svg + `<div class="th-legend lc-legend">${used.map((s) => `<span title="${esc(s.name)}"><i style="background:${s.color}"></i>${s.label}</span>`).join("")}</div>`;
+}
+
+function reuseMethod() {
+    return `<ul class="method">
+        <li><b>Kept elements</b> count no A1–A3: their original construction is sunk. Their replacements (B4) and end of life (C) count. A kept layer is replaced at the end of its remaining life: its service life less the age of the kept elements, then every service life.</li>
+        <li><b>Upgrades and replacements</b> count their new materials, as new work. A partly kept element is replaced in proportion with the new assembly from the Constructions tab.</li>
+        <li><b>Demolition and strip-out</b> of existing parts before the works count in A5, as RICS's A5.1 pre-construction demolition: C1 3.4 kgCO2e/m² of the existing GFA, scaled by the share of its mass removed, plus transport (50 km by road) and waste processing (0.013 kgCO2e/kg) of the mass removed, the Life cycle tab's end-of-life rates. Turning A5 off on the Life cycle tab leaves demolition out of the whole-life results.</li>
+        <li><b>New build</b>, the baseline: the same massing with the Constructions tab's assemblies, after demolishing the whole existing part. Its thermal and energy results use the new assemblies' U-values.</li>
+        <li><b>U-value of a kept element</b>: the existing assembly's, with the upgrade's layers in series (1/U = 1/U existing + R added); a partly kept element is area-weighted with the new assembly. The Thermal, Energy and Life cycle tabs use it.</li>
+        <li>Extensions: with an existing podium, the storeys above are new, and the existing roof under them is taken off.</li>
+        <li>Sources: RICS, <i>Whole life carbon assessment for the built environment</i>, 2nd edition (2023), on retained elements and A5.1; EN 15978; IStructE, <i>How to calculate embodied carbon</i>, 2nd edition (2022), for the end-of-life rates. Typical existing constructions in the library are not measured: replace them with what a survey finds.</li>
+        <li>Not included: the carbon of surveys, temporary works and structural strengthening, unless entered as an upgrade.</li>
+    </ul>`;
+}
+
 // ---------- UI: thermal demand (right panel, Thermal tab) ----------
 
-const heatLossOf = (b) => {
+/** Heat loss of a building; an existing building's kept elements take their own U-values unless `baseline` (new build). */
+const heatLossOf = (b, { baseline = false } = {}) => {
     const m = state.built.get(b.id)?.result.metrics;
-    return m ? buildingHeatLoss(b, m, carbon.calc, state.project.thermal) : null;
+    if (!m) return null;
+    let uOf = null;
+    const rc = !baseline && carbon.calc ? reuseOf(b) : null;
+    if (rc) {
+        const kept = new Map(rc.rows.filter((r) => r.reuse && !r.reuse.skipped).map((r) => [r.slot.key, r.U ?? null]));
+        uOf = (slot) => (kept.has(slot.key) ? kept.get(slot.key) : undefined);
+    }
+    return buildingHeatLoss(b, m, carbon.calc, state.project.thermal, uOf);
 };
 
 /** kWh as [number, unit]: kWh below 1 MWh, else MWh. */
@@ -1717,7 +2127,7 @@ function renderThermal() {
         loss = `<table class="metrics grid thermal-table"><tr><th>${esc(sel.name)}</th><th>m²</th><th>U</th><th>W/K</th></tr>${h.rows
             .map((r) => {
                 const label = r.f === 1 ? esc(r.slot.label) : `${esc(r.slot.label)} ×${r.f}`;
-                const tip = r.assembly?.name ?? (r.missing ? "Assembly not found" : r.id ? "No U-value for this assembly" : "No assembly chosen");
+                const tip = r.override ? "Existing element, kept or partly replaced (Reuse tab)" : (r.assembly?.name ?? (r.missing ? "Assembly not found" : r.id ? "No U-value for this assembly" : "No assembly chosen"));
                 return `<tr${r.H == null ? ` class="unset"` : ""} title="${esc(tip)}"><td>${label}</td><td>${fmt(r.area)}</td><td>${r.U == null ? "–" : fmt(r.U, 2)}</td><td>${r.H == null ? "–" : fmt(r.H)}</td></tr>`;
             })
             .join("")}
@@ -2335,7 +2745,8 @@ function renderOrientation(m) {
 }
 
 function renderLegend() {
-    $("legend").innerHTML = [...Object.values(USES), { label: "Pitched roof", color: ROOF_COLOR }]
+    const existing = state.project.buildings.some(isExisting) ? [{ label: "Existing (reuse)", color: EXISTING_GREY }] : [];
+    $("legend").innerHTML = [...Object.values(USES), { label: "Pitched roof", color: ROOF_COLOR }, ...existing]
         .map((u) => `<span><i style="background:${u.color}"></i>${u.label}</span>`)
         .join("");
 }
@@ -2447,10 +2858,18 @@ function freeSpot(b) {
     return { x: right + ex + gap * 2, y: 0 };
 }
 
+/** CSV columns of a building's adaptive reuse: empty values for new build. */
+function reuseCols(b) {
+    const rc = reuseOf(b);
+    const r = (v) => (v == null ? "" : Math.round(v * 100) / 100);
+    if (!rc) return [false, "", "", "", "", "", "", ""];
+    return [true, b.reuse.extent, b.reuse.age, r(rc.demolition.kg), r(rc.baseline.kg), r(rc.baseline.demolition.kg), r(rc.avoided.upfront), rc.avoided.complete];
+}
+
 function metricsCsv() {
     const uses = Object.keys(USES);
     const north = state.project.site.north ?? 0;
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_mode", "window_m2", "partition_m2", "partition_length_m", "partition_quantity", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...PV_ITEMS.map((i) => `pv_carbon_${snake(i.key)}_kgco2e`), ...PV_ITEMS.map((i) => `pv_factor_${snake(i.key)}`), "pv_carbon_kgco2e", "pv_carbon_complete", "pv_carbon_payback_yr", "carbon_with_pv_kgco2e", "carbon_with_pv_kgco2e_per_m2_gfa", "lc_period_yr", ...STAGES.map((s) => `lc_${s.key.toLowerCase()}_kgco2e`), "lc_total_kgco2e", "lc_total_kgco2e_per_m2_gfa", "lc_d_kgco2e", "lc_crossover_yr", "lc_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`)];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_mode", "window_m2", "partition_m2", "partition_length_m", "partition_quantity", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...PV_ITEMS.map((i) => `pv_carbon_${snake(i.key)}_kgco2e`), ...PV_ITEMS.map((i) => `pv_factor_${snake(i.key)}`), "pv_carbon_kgco2e", "pv_carbon_complete", "pv_carbon_payback_yr", "carbon_with_pv_kgco2e", "carbon_with_pv_kgco2e_per_m2_gfa", "lc_period_yr", ...STAGES.map((s) => `lc_${s.key.toLowerCase()}_kgco2e`), "lc_total_kgco2e", "lc_total_kgco2e_per_m2_gfa", "lc_d_kgco2e", "lc_crossover_yr", "lc_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`), "reuse_existing", "reuse_extent", "reuse_age_yr", "reuse_demolition_a5_kgco2e", "baseline_a1a3_kgco2e", "baseline_demolition_a5_kgco2e", "reuse_avoided_upfront_kgco2e", "reuse_complete"];
     const factors = siteFactors();
     const headline = state.project.energy.headline;
     const factorCols = Object.keys(CARRIERS).map((c) => factors?.[c]?.value ?? "").concat(
@@ -2517,7 +2936,7 @@ function metricsCsv() {
         const opCols = oc
             ? [...Object.keys(CARRIERS).map((c) => r(oc.byCarrier[c]?.kg ?? 0)), r(oc.scope1_2), r(oc.scope3), r(oc.unsplit), r(oc.kg), r(h.gfa ? oc.kg / h.gfa : 0), headline, oc.complete && h.complete]
             : [...Object.keys(CARRIERS).map(() => ""), "", "", "", "", "", headline, ""];
-        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), b.windowMode, r(m.windowArea), r(m.partitionArea ?? 0), r(m.partitions?.length ?? 0), m.partitions?.source ?? "", ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(m.windowByOrientation?.[k] ?? o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...pvCols, ...pvCarbonCols, ...lcCols, ...opCols, ...factorCols];
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), b.windowMode, r(m.windowArea), r(m.partitionArea ?? 0), r(m.partitions?.length ?? 0), m.partitions?.source ?? "", ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(m.windowByOrientation?.[k] ?? o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...pvCols, ...pvCarbonCols, ...lcCols, ...opCols, ...factorCols, ...reuseCols(b)];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");

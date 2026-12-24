@@ -40,19 +40,22 @@ export const DEFAULT_THERMAL = Object.freeze({ ach: 0.5 });
 
 /**
  * Heat loss coefficient of one building.
- * `calc` is assemblyCalculator(adb, fdb), or null while the assemblies load.
+ * `calc` is assemblyCalculator(adb, fdb), or null while the assemblies load. `uOf(slot)`, if
+ * given, returns an element's U-value (null: unknown) or undefined to use its assembly's.
  * Returns a row per envelope element with area, U and its W/K, plus fabric (Ht),
  * ventilation (Hv) and total (H) in W/K. `complete` is false when an element with
  * area has no U-value (no assembly, a missing one, or one whose U can't be calculated).
  */
-export function buildingHeatLoss(b, metrics, calc, { ach = DEFAULT_THERMAL.ach } = {}) {
+export function buildingHeatLoss(b, metrics, calc, { ach = DEFAULT_THERMAL.ach } = {}, uOf = null) {
     const rows = ENVELOPE_SLOTS.map((slot) => {
         const area = slot.area(metrics);
         const id = slotAssembly(b, slot);
         const c = calc ? calc(id) : null;
-        const U = c?.result?.U ?? null;
+        // uOf: an element's U-value from elsewhere (an existing element kept, reuse.js), or undefined.
+        const over = uOf ? uOf(slot) : undefined;
+        const U = over !== undefined ? over : (c?.result?.U ?? null);
         const f = ENVELOPE[slot.key];
-        return { slot, area, id, f, U, assembly: c?.assembly ?? null, missing: !!c?.missing, H: U == null ? null : U * area * f };
+        return { slot, area, id, f, U, override: over !== undefined, assembly: c?.assembly ?? null, missing: !!c?.missing && over === undefined, H: U == null ? null : U * area * f };
     }).filter((r) => r.area >= 0.01);
     const Ht = rows.reduce((s, r) => s + (r.H ?? 0), 0);
     const airVolume = metrics.volume * NET_VOLUME_FACTOR;

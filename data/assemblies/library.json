@@ -755,6 +755,338 @@
       "layers": [
         { "material": "nabers/timber-engineered/glt-and-clt-softwood", "name": "CLT panel", "thickness": 100 }
       ]
+    },
+    {
+      "id": "library/existing/wall-brick-veneer-uninsulated",
+      "name": "Existing: brick veneer, timber frame, uninsulated",
+      "type": "wall",
+      "description": "110 mm clay brick, 40 mm cavity, 90 mm timber studs with no insulation, 10 mm plasterboard: an Australian house wall before insulation was required. Typical construction, not a measured one: replace it with what the survey finds.",
+      "layers": [
+        {
+          "material": "nabers/brick/clay-brick",
+          "name": "Clay brick",
+          "thickness": 110,
+          "items": [
+            {
+              "name": "Mortar",
+              "material": "estimate/mortar/masonry-mortar",
+              "quantity": 31,
+              "unit": "kg",
+              "note": "About 0.017 m³/m² (230 × 110 × 76 bricks, 10 mm joints) at about 1800 kg/m³."
+            }
+          ]
+        },
+        {
+          "kind": "air",
+          "name": "Cavity",
+          "thickness": 40
+        },
+        {
+          "kind": "air",
+          "name": "Stud cavity, uninsulated",
+          "thickness": 90,
+          "bridge": {
+            "name": "Timber studs, plates and noggings",
+            "material": "nabers/ceilings-and-walls/timber-frame",
+            "fraction": 0.1,
+            "width": 35,
+            "spacing": 450
+          }
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard",
+          "thickness": 10
+        }
+      ],
+      "role": "existing"
+    },
+    {
+      "id": "library/existing/wall-weatherboard-uninsulated",
+      "name": "Existing: weatherboard, timber frame, uninsulated",
+      "type": "wall",
+      "description": "Timber weatherboards on 90 mm timber studs with no insulation, 10 mm plasterboard. Typical construction, not a measured one: replace it with what the survey finds.",
+      "layers": [
+        {
+          "material": "nabers/timber-cladding/timber-weatherboards",
+          "name": "Timber weatherboards",
+          "thickness": 19
+        },
+        {
+          "kind": "air",
+          "name": "Stud cavity, uninsulated",
+          "thickness": 90,
+          "bridge": {
+            "name": "Timber studs",
+            "material": "nabers/ceilings-and-walls/timber-frame",
+            "fraction": 0.1,
+            "width": 35,
+            "spacing": 450
+          }
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard",
+          "thickness": 10
+        }
+      ],
+      "role": "existing"
+    },
+    {
+      "id": "library/existing/roof-tile-uninsulated",
+      "name": "Existing: concrete tile, ventilated roof space, uninsulated ceiling",
+      "type": "roof",
+      "description": "Pitched concrete tile roof over a ventilated roof space; ceiling joists with no insulation and a plasterboard ceiling. Roof framing is not included. Typical construction, not a measured one: replace it with what the survey finds.",
+      "layers": [
+        {
+          "material": "nabers/roof-tiles/concrete-roof-tiles",
+          "name": "Concrete roof tiles",
+          "thickness": 25,
+          "note": "Equivalent solid thickness, about 48 kg/m²."
+        },
+        {
+          "kind": "air",
+          "name": "Roof space (ventilated)",
+          "thickness": 600,
+          "ventilated": true
+        },
+        {
+          "kind": "air",
+          "name": "Ceiling joist space, uninsulated",
+          "thickness": 90,
+          "bridge": {
+            "name": "Ceiling joists",
+            "material": "nabers/timber/softwood",
+            "fraction": 0.06,
+            "width": 35,
+            "spacing": 600
+          }
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard ceiling",
+          "thickness": 10
+        }
+      ],
+      "role": "existing"
+    },
+    {
+      "id": "library/existing/roof-slab-uninsulated",
+      "name": "Existing: concrete slab roof 200, membrane, uninsulated",
+      "type": "roof",
+      "description": "Bituminous membrane directly on a 200 mm reinforced concrete slab, no insulation: a flat roof of an older commercial building. Typical construction, not a measured one: replace it with what the survey finds.",
+      "layers": [
+        {
+          "material": "estimate/membranes/bituminous-membrane",
+          "name": "Bituminous membrane, two layers",
+          "thickness": 8,
+          "quantity": 2,
+          "unit": "m2",
+          "note": "Two-layer modified bitumen membrane."
+        },
+        {
+          "material": "nabers/concrete-in-situ/over-25-mpa-to-max-32-mpa",
+          "name": "Concrete slab 32 MPa",
+          "thickness": 200,
+          "items": [
+            {
+              "name": "Reinforcement, 100 kg/m³",
+              "material": "nabers/reinforcing-steel/bar-and-mesh-reinforcing-steel",
+              "quantity": 20,
+              "unit": "kg"
+            }
+          ]
+        }
+      ],
+      "role": "existing"
+    },
+    {
+      "id": "library/existing/floor-timber-joists-uninsulated",
+      "name": "Existing: timber floor on joists, uninsulated, ventilated subfloor",
+      "type": "floor",
+      "description": "Raised timber floor on 190 mm joists with no insulation, 19 mm flooring and carpet, over a ventilated subfloor. Typical construction, not a measured one: replace it with what the survey finds.",
+      "layers": [
+        {
+          "kind": "air",
+          "name": "Subfloor (ventilated)",
+          "thickness": 400,
+          "ventilated": true
+        },
+        {
+          "kind": "air",
+          "name": "Joist space, uninsulated",
+          "thickness": 190,
+          "bridge": {
+            "name": "Timber joists",
+            "material": "nabers/timber/softwood",
+            "fraction": 0.1,
+            "width": 45,
+            "spacing": 450
+          }
+        },
+        {
+          "material": "nabers/timber-engineered/particleboard",
+          "name": "Particleboard flooring",
+          "thickness": 19
+        },
+        {
+          "material": "nabers/floors/carpet-flooring",
+          "name": "Carpet",
+          "thickness": 8
+        }
+      ],
+      "role": "existing"
+    },
+    {
+      "id": "library/existing/window-timber-single-4",
+      "name": "Existing: timber frame, single glazed 4 mm",
+      "type": "window",
+      "description": "Softwood frame with 4 mm clear single glazing. Typical construction, not a measured one: replace it with what the survey finds.",
+      "layers": [
+        {
+          "material": "nabers/glazing/glass-treated-or-untreated",
+          "name": "Clear glass",
+          "thickness": 4
+        }
+      ],
+      "frame": {
+        "name": "Softwood frame",
+        "material": "nabers/timber/softwood",
+        "fraction": 0.3,
+        "depth": 68,
+        "u_value": 2.0,
+        "psi": 0.06,
+        "reference": "Indicative values: replace with the manufacturer's or AFRC data."
+      },
+      "role": "existing"
+    },
+    {
+      "id": "library/upgrade/wall-internal-batts-r1-5",
+      "name": "Upgrade: internal R1.5 batts on battens, plasterboard",
+      "type": "wall",
+      "role": "upgrade",
+      "description": "Added on the inside of an existing wall: 70 mm timber battens with R1.5 glasswool batts between, and a new 10 mm plasterboard lining. The existing lining stays.",
+      "layers": [
+        {
+          "name": "Glasswool batts R1.5",
+          "thickness": 70,
+          "r_value": 1.5,
+          "material": "estimate/insulation/glasswool-wall-batts",
+          "bridge": {
+            "name": "Timber battens",
+            "material": "nabers/ceilings-and-walls/timber-frame",
+            "fraction": 0.06,
+            "width": 35,
+            "spacing": 600
+          }
+        },
+        {
+          "material": "nabers/ceilings-and-walls/plasterboard",
+          "name": "Plasterboard",
+          "thickness": 10
+        }
+      ]
+    },
+    {
+      "id": "library/upgrade/wall-external-eps-r2-6",
+      "name": "Upgrade: external EPS R2.6 and fibre cement cladding",
+      "type": "wall",
+      "role": "upgrade",
+      "description": "Added on the outside of an existing wall: 100 mm EPS board (R2.6) with a 9 mm fibre cement cladding. Fixings are not included.",
+      "layers": [
+        {
+          "material": "nabers/cement-cladding-roofing/fibre-cement-board",
+          "name": "Fibre cement cladding",
+          "thickness": 9
+        },
+        {
+          "name": "EPS board R2.6",
+          "thickness": 100,
+          "r_value": 2.6,
+          "material": "estimate/insulation/eps-board"
+        }
+      ]
+    },
+    {
+      "id": "library/upgrade/roof-ceiling-batts-r4-0",
+      "name": "Upgrade: R4.0 ceiling batts laid over the joists",
+      "type": "roof",
+      "role": "upgrade",
+      "description": "R4.0 glasswool ceiling batts laid over the existing ceiling joists from the roof space.",
+      "layers": [
+        {
+          "name": "Ceiling batts R4.0",
+          "thickness": 190,
+          "r_value": 4.0,
+          "material": "estimate/insulation/glasswool-ceiling-batts"
+        }
+      ]
+    },
+    {
+      "id": "library/upgrade/roof-pir-r3-0-membrane",
+      "name": "Upgrade: PIR R3.0 and a new membrane on a flat roof",
+      "type": "roof",
+      "role": "upgrade",
+      "description": "70 mm PIR board (R3.0) and a new two-layer bituminous membrane laid over the existing flat roof (a warm-roof overlay). The old membrane stays.",
+      "layers": [
+        {
+          "material": "estimate/membranes/bituminous-membrane",
+          "name": "Bituminous membrane, two layers",
+          "thickness": 8,
+          "quantity": 2,
+          "unit": "m2",
+          "note": "Two-layer modified bitumen membrane."
+        },
+        {
+          "name": "PIR board R3.0",
+          "thickness": 70,
+          "r_value": 3.0,
+          "material": "estimate/insulation/pir-board"
+        }
+      ]
+    },
+    {
+      "id": "library/upgrade/floor-eps-r1-5-underside",
+      "name": "Upgrade: EPS R1.5 board under the floor",
+      "type": "floor",
+      "role": "upgrade",
+      "description": "60 mm EPS board (R1.5) fixed to the underside of the joists from the subfloor.",
+      "layers": [
+        {
+          "name": "EPS board R1.5",
+          "thickness": 60,
+          "r_value": 1.5,
+          "material": "estimate/insulation/eps-board"
+        }
+      ]
+    },
+    {
+      "id": "library/upgrade/window-secondary-glazing-4",
+      "name": "Upgrade: secondary glazing, 4 mm in an aluminium frame",
+      "type": "window",
+      "role": "upgrade",
+      "description": "A second 4 mm pane in a slim aluminium frame fixed inside the existing window, with about a 50 mm air space between.",
+      "layers": [
+        {
+          "kind": "air",
+          "name": "Air space to the existing window",
+          "thickness": 50
+        },
+        {
+          "material": "nabers/glazing/glass-treated-or-untreated",
+          "name": "Clear glass",
+          "thickness": 4
+        }
+      ],
+      "frame": {
+        "name": "Slim aluminium frame",
+        "material": "nabers/extruded-aluminium/aluminium-extruded-powder-coated",
+        "fraction": 0.1,
+        "quantity": 2.5,
+        "unit": "kg",
+        "u_value": 5.9,
+        "reference": "Indicative values: replace with the manufacturer's data."
+      }
     }
   ]
 }
