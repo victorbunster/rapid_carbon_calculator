@@ -25,7 +25,8 @@ import { createLocationPicker } from "./location/locationPicker.js";
 import { createAutoLocationService } from "./location/autoService.js";
 import { createClimatePanel } from "./climate/climatePanel.js";
 import { createOpenMeteoClimateService } from "./climate/openMeteo.js";
-import { ACH_PRESETS, buildingHeatLoss, DEFAULT_THERMAL, demand, GROUND_FACTOR, NET_VOLUME_FACTOR } from "./thermal.js";
+import { ACH_PRESETS, buildingDemand, buildingHeatLoss, DEFAULT_THERMAL, GROUND_FACTOR, NET_VOLUME_FACTOR } from "./thermal.js";
+import { INTERNAL_GAINS, normaliseGains, OVERSHADING, sumDemands, THERMAL_MASS, windowSolar } from "./gains.js";
 import { CARRIERS, DEFAULT_SYSTEMS, deliveredEnergy, END_USES, loadSystemDb, seasonalEfficiency, SERVICES, sumDelivered } from "./hvac.js";
 import { factorsForSite, HEADLINES, headlineRate, loadEnergyDb, normaliseEnergy, operationalCarbon, siteArea, sumOperational } from "./operational.js";
 import { netOfPv, PV_PLANES, pvGeneration, USABLE_FRACTION } from "./pv.js";
@@ -845,9 +846,9 @@ function efficiencyText(metric, value) {
     return "";
 }
 
-/** Delivered energy of a building, or null without metrics, systems data or the site's climate. */
-function deliveredOf(b, h = heatLossOf(b)) {
-    return h && hvac.db ? deliveredEnergy(demand(h.H, siteClimate()), b.systems, hvac.db) : null;
+/** Delivered energy of a building, or null without metrics, systems data or the site's climate. `baseline`: new build (reuse). */
+function deliveredOf(b, h = heatLossOf(b), { baseline = false } = {}) {
+    return h && hvac.db ? deliveredEnergy(demandOf(b, h, { baseline }), b.systems, hvac.db) : null;
 }
 
 function renderSystems() {
@@ -1456,7 +1457,7 @@ function lifeInputs(b, { baseline = false } = {}) {
     }
     // Operational carbon and the export credit, as on the Energy tab (the baseline with new-build U-values).
     const h = heatLossOf(b, { baseline });
-    const d = deliveredOf(b, h);
+    const d = deliveredOf(b, h, { baseline });
     const pv = pvOf(b);
     const net = pv && d ? netOfPv(d, pv.monthly) : d;
     const factors = siteFactors();
@@ -1696,12 +1697,12 @@ function summariseWorking() {
         const h = heatLossOf(b);
         const d = h ? deliveredOf(b, h) : null;
         const pv = pvOf(b);
-        return { c: carbonOf(b), pc: pvCarbonOf(b), h, d, pv, net: pv && d ? netOfPv(d, pv.monthly) : d };
+        return { b, c: carbonOf(b), pc: pvCarbonOf(b), h, d, pv, net: pv && d ? netOfPv(d, pv.monthly) : d };
     });
     const sum = (f) => rows.reduce((t, x) => t + (f(x) ?? 0), 0);
     const H = sum((x) => x.h?.H);
     const thermalComplete = rows.every((x) => x.h?.complete);
-    const dem = rows.some((x) => x.h) ? demand(H, climate) : null;
+    const dem = climate ? sumDemands(rows.map((x) => (x.h ? demandOf(x.b, x.h) : null))) : null;
     const site = sumDelivered(rows.map((x) => x.d));
     let operational = 0;
     let opComplete = !!factors && rows.every((x) => x.net);
@@ -2475,6 +2476,44 @@ const heatLossOf = (b, { baseline = false } = {}) => {
     return buildingHeatLoss(b, m, carbon.calc, state.project.thermal, uOf);
 };
 
+/**
+ * Glazing of a building's window slot for solar gains: { g, frame } or null (no glazing known).
+ * An existing building's kept windows use their own glazing (an upgrade's glazing multiplies its g),
+ * area-weighted with any part replaced; `baseline`: new build.
+ */
+function solarOfFor(b, { baseline = false } = {}) {
+    const calc = carbon.calc;
+    if (!calc) return () => null;
+    const rc = !baseline ? reuseOf(b) : null;
+    const memo = new Map();
+    const glazed = (s) => (s ? s.g * (1 - s.frame) : 0);
+    return (key) => {
+        if (memo.has(key)) return memo.get(key);
+        const slot = SLOTS.find((x) => x.key === key);
+        const fresh = slot ? windowSolar(calc(slotAssembly(b, slot))?.assembly) : null;
+        let out = fresh;
+        const row = rc?.rows.find((r) => r.slot.key === key && r.reuse && !r.reuse.skipped);
+        if (row && row.area >= 0.01) {
+            const ex = windowSolar(row.reuse.existingAssembly);
+            const up = row.reuse.upgradeAssembly ? windowSolar(row.reuse.upgradeAssembly) : null;
+            const kept = ex ? { g: ex.g * (up ? up.g : 1), frame: 1 - (1 - ex.frame) * (up ? 1 - up.frame : 1) } : null;
+            const { retained, replaced } = row.reuse;
+            out = (retained >= 0.01 && !kept) || (replaced >= 0.01 && !fresh) ? null : { g: (glazed(kept) * retained + glazed(fresh) * replaced) / row.area, frame: 0 };
+        }
+        memo.set(key, out);
+        return out;
+    };
+}
+
+/** Heating and cooling demand of a building (gains.js monthly method, or degree days), or null without a climate. */
+function demandOf(b, h = heatLossOf(b), { baseline = false } = {}) {
+    const m = state.built.get(b.id)?.result.metrics;
+    const climate = siteClimate();
+    if (!h || !m || !climate) return null;
+    const site = state.project.site;
+    return buildingDemand(h, m, climate, state.project.thermal, { solarOf: solarOfFor(b, { baseline }), latitude: site.latitude ?? 0, north: site.north ?? 0 });
+}
+
 /** kWh as [number, unit]: kWh below 1 MWh, else MWh. */
 function energy(kWh) {
     if (kWh < 1000) return [fmt(kWh), "kWh"];
@@ -2492,89 +2531,162 @@ function siteClimate() {
     return near(s.query?.latitude, site.latitude) && near(s.query?.longitude, site.longitude) ? s : null;
 }
 
-/** The air change rate control and the method notes: built once, kept while the metrics redraw. */
+const USE_LABELS = { residential: "Residential", office: "Office", retail: "Retail", hotel: "Hotel", education: "Education", parking: "Car park" };
+
+/** The thermal inputs (method, air change rate, set points, mass, overshading, internal gains): built once, kept while the metrics redraw. */
 function renderThermalInputs() {
     const box = $("thermal-inputs");
     const t = state.project.thermal;
-    box.innerHTML = `<label for="th-ach">Air change rate, n (1/h): infiltration + ventilation</label>
+    const opts = (o, v) => Object.entries(o).map(([k, x]) => `<option value="${k}"${k === v ? " selected" : ""}>${esc(x.label ?? x)}</option>`).join("");
+    box.innerHTML = `<label for="th-method">Method</label>
+        <div class="ach-line"><select id="th-method">
+            <option value="monthly">Monthly, with solar and internal gains</option>
+            <option value="degreeDays">Degree days, no gains</option>
+        </select></div>
+        <label for="th-ach">Air change rate, n (1/h): infiltration + ventilation</label>
         <div class="ach-line">
             <select id="th-ach-preset" aria-label="Air change rate preset">
                 ${ACH_PRESETS.map((p) => `<option value="${p.ach}">${esc(p.label)}</option>`).join("")}
                 <option value="">Custom</option>
             </select>
             <input id="th-ach" type="number" min="0" max="10" step="0.05" title="Air changes per hour" />
+        </div>
+        <div class="th-gains">
+            <div class="th-pair">
+                <label title="Indoor temperature kept in heating months, all day">Heating set point (°C)<input id="th-heat" type="number" min="5" max="30" step="0.5" /></label>
+                <label title="Indoor temperature not exceeded in cooling months, all day (SAP 10.2: 24 °C)">Cooling set point (°C)<input id="th-cool" type="number" min="15" max="35" step="0.5" /></label>
+            </div>
+            <label for="th-mass">Thermal mass (gain utilisation)</label>
+            <div class="ach-line"><select id="th-mass">${opts(THERMAL_MASS, t.mass)}</select></div>
+            <label for="th-shade">Overshading of the windows (SAP 10.2 Table 6d)</label>
+            <div class="ach-line"><select id="th-shade">${opts(OVERSHADING, t.overshading)}</select></div>
+            <details class="th-ig"><summary>Internal gains by use, W/m² (24 h average)</summary>
+                <div class="th-ig-grid">${Object.keys(INTERNAL_GAINS).map((u) => `<label>${USE_LABELS[u] ?? u}<input type="number" min="0" max="100" step="0.5" data-use="${u}" title="Default ${INTERNAL_GAINS[u]} W/m² (an estimate)" /></label>`).join("")}</div>
+                <p class="note">People, lighting and equipment averaged over every hour of the year: estimates, replace them with the project's own. <a href="#" id="th-ig-reset">Reset</a></p>
+            </details>
         </div>`;
     const sel = $("th-ach-preset");
     const num = $("th-ach");
     const show = () => {
         num.value = t.ach;
         sel.value = ACH_PRESETS.some((p) => p.ach === t.ach) ? String(t.ach) : "";
+        $("th-method").value = t.method;
+        $("th-heat").value = t.heatingSetpoint;
+        $("th-cool").value = t.coolingSetpoint;
+        $("th-mass").value = t.mass;
+        $("th-shade").value = t.overshading;
+        for (const i of box.querySelectorAll("[data-use]")) i.value = t.internalGains[i.dataset.use];
+        box.querySelector(".th-gains").hidden = t.method !== "monthly";
     };
-    const set = (v) => {
-        t.ach = Math.min(10, Math.max(0, Number(v) || 0));
+    const changed = () => {
+        Object.assign(t, normaliseGains(t));
         show();
         persist();
         renderThermal();
     };
+    const set = (v) => {
+        t.ach = Math.min(10, Math.max(0, Number(v) || 0));
+        changed();
+    };
     sel.onchange = () => sel.value && set(sel.value);
     num.onchange = () => set(num.value);
+    $("th-method").onchange = (e) => ((t.method = e.target.value), changed());
+    $("th-heat").onchange = (e) => ((t.heatingSetpoint = e.target.value), changed());
+    $("th-cool").onchange = (e) => ((t.coolingSetpoint = e.target.value), changed());
+    $("th-mass").onchange = (e) => ((t.mass = e.target.value), changed());
+    $("th-shade").onchange = (e) => ((t.overshading = e.target.value), changed());
+    for (const i of box.querySelectorAll("[data-use]")) i.onchange = () => ((t.internalGains = { ...t.internalGains, [i.dataset.use]: i.value }), changed());
+    $("th-ig-reset").onclick = (e) => {
+        e.preventDefault();
+        t.internalGains = { ...INTERNAL_GAINS };
+        changed();
+    };
     show();
+}
 
-    $("thermal-method").innerHTML = `<ul class="th-method">
-        <li><b>Q = 24 × DD × H / 1000</b> kWh/yr, with HDD for heating and CDD for cooling (Site tab, Climate).</li>
-        <li><b>H = Σ U·A·f + 0.33 × n × V</b> W/K: fabric plus ventilation; 0.33 Wh/m³K is the heat capacity of air.</li>
+/** The method notes: they follow the method chosen. */
+function thermalMethodHtml(monthly) {
+    const t = state.project.thermal;
+    const common = `<li><b>H = Σ U·A·f + 0.33 × n × V</b> W/K: fabric plus ventilation; 0.33 Wh/m³K is the heat capacity of air.</li>
         <li>A: walls, windows and roof from the massing; the ground floor counts once (its footprint). Upper and podium floors are internal.</li>
         <li>U: from each element's assembly (Constructions tab).</li>
         <li>f = ${GROUND_FACTOR} for the ground floor (warmer ground, soil not in its U-value), else 1.</li>
-        <li>V = ${NET_VOLUME_FACTOR} × the built volume: the internal air volume.</li>
-        <li>Not included: internal and solar gains (heating is overstated and cooling understated, much so for offices), thermal bridges. The efficiency of the heating and cooling systems is applied on the Energy tab.</li>
+        <li>V = ${NET_VOLUME_FACTOR} × the built volume: the internal air volume.</li>`;
+    if (!monthly)
+        return `<ul class="th-method">
+        <li><b>Q = 24 × DD × H / 1000</b> kWh/yr, with HDD for heating and CDD for cooling (Site tab, Climate).</li>${common}
+        <li>Not included: internal and solar gains (heating is overstated and cooling understated, much so for offices), thermal bridges. Choose the monthly method to count them. The efficiency of the heating and cooling systems is applied on the Energy tab.</li>
+    </ul>`;
+    const z = OVERSHADING[t.overshading];
+    return `<ul class="th-method">
+        <li>Monthly quasi-steady-state method (SAP 10.2 sections 6 and 8, Tables 9a and 10a; the monthly method of EN ISO 13790), per building, with each month's mean outdoor temperature T<sub>e</sub> and solar radiation (Site tab, Climate).</li>
+        <li><b>Heating</b> = 0.024 × days × (L − η·G), L = H × (${fmt(t.heatingSetpoint, 1)} °C − T<sub>e</sub>): losses less the gains that are useful.</li>
+        <li><b>Cooling</b> = 0.024 × days × (G − η·L), L = H × (${fmt(t.coolingSetpoint, 1)} °C − T<sub>e</sub>): gains less the losses that are useful, cooled all day.</li>
+        <li><b>η</b>: utilisation factor from γ = G/L and a = 1 + τ/15, with the time constant τ = C<sub>m</sub> / (3.6 × H) h and C<sub>m</sub> = ${THERMAL_MASS[t.mass].tmp} kJ/m²K × GFA (${esc(THERMAL_MASS[t.mass].label.split(":")[0].toLowerCase())} mass). Heating η = (1 − γ<sup>a</sup>) / (1 − γ<sup>a+1</sup>).</li>
+        <li><b>Solar gains</b> = Σ 0.9 × A<sub>w</sub> × g⊥ × (1 − frame share) × Z × I: each façade's windows by their true bearing, I the radiation on the vertical plane (the PV method, isotropic sky); g⊥ and the frame share from the window assembly (g⊥ estimated from the panes by SAP Table 6b when not declared); Z = ${z.heating} for heating, ${z.cooling} for cooling (${esc(z.label.split(":")[0].toLowerCase())} overshading).</li>
+        <li><b>Internal gains</b>: W/m² by use × GFA by use (estimates, set above).</li>${common}
+        <li>Not included: thermal bridges, shading devices (blinds, overhangs) beyond the overshading factor, set-back periods, gains from pumps and fans. The efficiency of the heating and cooling systems is applied on the Energy tab.</li>
     </ul>`;
 }
 
 function renderThermal() {
     const climate = siteClimate();
     const all = state.project.buildings.map((b) => ({ b, h: heatLossOf(b) })).filter((x) => x.h);
+    for (const x of all) x.d = demandOf(x.b, x.h);
     const H = all.reduce((s, x) => s + x.h.H, 0);
     const gfa = all.reduce((s, x) => s + x.h.gfa, 0);
     const complete = all.every((x) => x.h.complete);
+    const solarComplete = all.every((x) => !x.d?.solar || x.d.solar.complete);
     const plus = (ok) => (ok ? "" : `<span class="as-plus">+</span>`);
     const siteTab = (text) => `<a href="#" data-tab-link="site">${text}</a>`;
     const constructionsTab = `<a href="#" data-tab-link="constructions">Constructions</a>`;
+    const d = climate ? sumDemands(all.map((x) => x.d)) : null;
+    const monthly = d ? d.method === "monthly" : state.project.thermal.method === "monthly";
 
     let head;
     if (climate) {
         const { hdd, cdd, period } = climate;
-        head = `<p class="th-climate"><b>HDD${fmt(hdd.base, 1)} ${fmt(hdd.annual)}</b> · <b>CDD${fmt(cdd.base, 1)} ${fmt(cdd.annual)}</b> K·day/yr · ${period.start}–${period.end} · ${siteTab("change")}</p>`;
+        head = monthly
+            ? `<p class="th-climate">Monthly temperatures and solar radiation · <b>${fmt(climate.temperature.annualMean, 1)} °C</b> mean${climate.radiation ? ` · <b>${fmt(climate.radiation.annual)}</b> kWh/m²·yr horizontal` : ""} · ${period.start}–${period.end} · ${siteTab("change")}</p>`
+            : `<p class="th-climate"><b>HDD${fmt(hdd.base, 1)} ${fmt(hdd.annual)}</b> · <b>CDD${fmt(cdd.base, 1)} ${fmt(cdd.annual)}</b> K·day/yr · ${period.start}–${period.end} · ${siteTab("change")}</p>`;
     } else {
         const site = state.project.site;
-        head = `<p class="th-climate">${site.name || site.place ? "Waiting for the site's climate data" : "Set the site's location"} on the ${siteTab("Site")} tab to get its degree days.</p>`;
+        head = `<p class="th-climate">${site.name || site.place ? "Waiting for the site's climate data" : "Set the site's location"} on the ${siteTab("Site")} tab to get its climate.</p>`;
     }
-    const d = demand(H, climate);
     const kpi = (cls, v, unit, label, title = "") =>
         `<div class="kpi ${cls}" title="${esc(title)}"><div class="v">${v}${unit ? ` <span class="u">${unit}</span>` : ""}</div><div class="l">${label}</div></div>`;
     const dash = "–";
+    const ok = complete && solarComplete;
     const [hv, hu] = d ? energy(d.heating) : [dash, ""];
     const [cv, cu] = d ? energy(d.cooling) : [dash, ""];
+    const gainKpis =
+        d?.method === "monthly"
+            ? ((sv, su) => kpi("", sv + plus(solarComplete), `${su}/yr`, "Solar gains through windows", "Σ 0.9 × A × g × (1 − frame) × Z × I, with the heating overshading factor"))(...energy(d.solarHeating)) +
+              ((iv, iu) => kpi("", iv, `${iu}/yr`, "Internal gains", "W/m² by use × GFA, all year"))(...energy(d.internal))
+            : "";
     $("thermal").innerHTML =
         head +
         `<div class="kpis">
-            ${kpi("th-heat", hv + plus(complete), hu ? `${hu}/yr` : "", "Heating demand, all buildings", "24 × HDD × H / 1000")}
-            ${kpi("th-heat", d && gfa ? fmt(d.heating / gfa) + plus(complete) : dash, "", "kWh/m² GFA·yr, heating")}
-            ${kpi("th-cool", cv + plus(complete), cu ? `${cu}/yr` : "", "Cooling demand, all buildings", "24 × CDD × H / 1000, with no internal or solar gains")}
-            ${kpi("th-cool", d && gfa ? fmt(d.cooling / gfa) + plus(complete) : dash, "", "kWh/m² GFA·yr, cooling")}
+            ${kpi("th-heat", hv + plus(ok), hu ? `${hu}/yr` : "", "Heating demand, all buildings", monthly ? "Monthly: losses less useful gains" : "24 × HDD × H / 1000")}
+            ${kpi("th-heat", d && gfa ? fmt(d.heating / gfa) + plus(ok) : dash, "", "kWh/m² GFA·yr, heating")}
+            ${kpi("th-cool", cv + plus(ok), cu ? `${cu}/yr` : "", "Cooling demand, all buildings", monthly ? "Monthly: gains less useful losses" : "24 × CDD × H / 1000, with no internal or solar gains")}
+            ${kpi("th-cool", d && gfa ? fmt(d.cooling / gfa) + plus(ok) : dash, "", "kWh/m² GFA·yr, cooling")}
+            ${gainKpis}
             ${kpi("", fmt(H) + plus(complete), "W/K", "Heat loss coefficient H", "Fabric Σ U·A·f plus ventilation 0.33·n·V")}
             ${kpi("", gfa ? fmt(H / gfa, 2) + plus(complete) : dash, "W/m²K", "H per m² GFA")}
         </div>` +
         (complete ? "" : `<p class="note"><span class="as-plus">+</span> incomplete: an envelope element has no U-value. Choose its assembly on the ${constructionsTab} tab.</p>`) +
-        `<p class="note">This is the envelope's demand. For the energy the heating and cooling systems use, see the <a href="#" data-right-tab-link="energy">Energy</a> tab.</p>`;
+        (solarComplete ? "" : `<p class="note"><span class="as-plus">+</span> incomplete: a building's windows have no assembly, so no solar gains are counted through them (${constructionsTab} tab).</p>`) +
+        (all.some((x) => x.d?.fallback) ? `<p class="note">The climate data has no monthly temperatures: degree days are used, with no gains.</p>` : "") +
+        (all.some((x) => x.d?.noRadiation) ? `<p class="note">The climate data has no solar radiation: no solar gains are counted.</p>` : "") +
+        `<p class="note">This is the buildings' demand. For the energy the heating and cooling systems use, see the <a href="#" data-right-tab-link="energy">Energy</a> tab.</p>`;
 
-    // Heat loss and monthly demand: the selected building, else all buildings.
+    // Heat loss, gains and monthly demand: the selected building, else all buildings.
     const sel = selected();
     const one = sel && all.find((x) => x.b === sel);
     let loss;
     if (one) {
-        const h = one.h;
-        const bd = demand(h.H, climate);
+        const { h, d: bd } = one;
         loss = `<table class="metrics grid thermal-table"><tr><th>${esc(sel.name)}</th><th>m²</th><th>U</th><th>W/K</th></tr>${h.rows
             .map((r) => {
                 const label = r.f === 1 ? esc(r.slot.label) : `${esc(r.slot.label)} ×${r.f}`;
@@ -2585,23 +2697,53 @@ function renderThermal() {
             <tr class="sub"><td>Fabric</td><td></td><td></td><td>${fmt(h.Ht)}${plus(h.complete)}</td></tr>
             <tr title="0.33 × n × V, V = ${NET_VOLUME_FACTOR} × built volume"><td>Ventilation</td><td>${fmt(h.airVolume)} m³</td><td>n ${fmt(h.ach, 2)}</td><td>${fmt(h.Hv)}</td></tr>
             <tr class="total"><td>Total H</td><td></td><td></td><td>${fmt(h.H)}${plus(h.complete)}</td></tr></table>
-            <p class="note">${bd ? `Heating ${energyText(bd.heating)}/yr (${fmt(h.gfa ? bd.heating / h.gfa : 0)} kWh/m²) · cooling ${energyText(bd.cooling)}/yr (${fmt(h.gfa ? bd.cooling / h.gfa : 0)} kWh/m²). ` : ""}U in W/m²K; ×${GROUND_FACTOR}: ground temperature factor.</p>`;
+            <p class="note">${bd ? `Heating ${energyText(bd.heating)}/yr (${fmt(h.gfa ? bd.heating / h.gfa : 0)} kWh/m²) · cooling ${energyText(bd.cooling)}/yr (${fmt(h.gfa ? bd.cooling / h.gfa : 0)} kWh/m²). ` : ""}U in W/m²K; ×${GROUND_FACTOR}: ground temperature factor.</p>` +
+            (bd?.method === "monthly" ? gainsTable(sel, bd) : "");
     } else if (all.length) {
         loss = `<table class="metrics grid thermal-table"><tr><th>Building</th><th>W/K</th><th>Heat</th><th>Cool</th></tr>${all
             .sort((a, b) => b.h.H - a.h.H)
-            .map(({ b, h }) => {
-                const bd = demand(h.H, climate);
-                return `<tr><td>${esc(b.name)}</td><td>${fmt(h.H)}${plus(h.complete)}</td><td>${bd ? energyText(bd.heating) : "–"}</td><td>${bd ? energyText(bd.cooling) : "–"}</td></tr>`;
-            })
-            .join("")}</table><p class="note">Per year. Select a building for its elements.</p>`;
+            .map(({ b, h, d: bd }) => `<tr><td>${esc(b.name)}</td><td>${fmt(h.H)}${plus(h.complete)}</td><td>${bd ? energyText(bd.heating) : "–"}</td><td>${bd ? energyText(bd.cooling) : "–"}</td></tr>`)
+            .join("")}</table><p class="note">Per year. Select a building for its elements, windows and gains.</p>`;
     } else loss = `<p class="empty">No buildings yet.</p>`;
     $("thermal-loss").innerHTML = loss;
 
-    const md = one ? demand(one.h.H, climate) : d;
-    $("thermal-monthly").innerHTML = md ? monthlyChart(md) + `<p class="note">${one ? esc(sel.name) : "All buildings"} · degree days of each month × H</p>` : `<p class="empty">Needs the site's climate.</p>`;
+    const md = one ? one.d : d;
+    const how = md?.method === "monthly" ? "monthly method with solar and internal gains" : "degree days of each month × H";
+    $("thermal-monthly").innerHTML = md ? monthlyChart(md) + `<p class="note">${one ? esc(sel.name) : "All buildings"} · ${how}</p>` : `<p class="empty">Needs the site's climate.</p>`;
+    $("thermal-method").innerHTML = thermalMethodHtml(monthly);
 
     bindTabLinks(".for-thermal");
     renderEnergy();
+}
+
+/** A building's windows by orientation with their solar gains, and the gains that offset its heating. */
+function gainsTable(b, d) {
+    const s = d.solar;
+    const solarOf = solarOfFor(b);
+    const glazing = ["window", "podiumWindow"]
+        .filter((k) => (state.built.get(b.id)?.result.metrics.windowElements ?? []).some((w) => w.slot === k))
+        .map((k) => {
+            const x = solarOf(k);
+            const a = carbon.calc?.(slotAssembly(b, SLOTS.find((q) => q.key === k)))?.assembly;
+            const sol = windowSolar(a);
+            const label = k === "window" ? "Windows" : "Podium windows";
+            if (!x) return `${label}: no glazing`;
+            return sol && x.frame === sol.frame && x.g === sol.g
+                ? `${label}: g⊥ ${fmt(x.g, 2)}${sol.source === "declared" ? "" : " (estimated)"}, glazed ${fmt((1 - x.frame) * 100)} %`
+                : `${label}: g⊥ × glazed share ${fmt(x.g * (1 - x.frame), 2)} (kept and new glazing)`;
+        });
+    const rows = s
+        ? ORIENTATIONS.filter((k) => s.byOrientation[k].area >= 0.01)
+              .map((k) => `<tr><td>${k}</td><td>${fmt(s.byOrientation[k].area)}</td><td>${energyText(s.byOrientation[k].annual)}</td><td>${fmt(s.byOrientation[k].annual / s.byOrientation[k].area)}</td></tr>`)
+              .join("")
+        : "";
+    const share = d.heating + d.usefulGains > 0 ? d.usefulGains / (d.heating + d.usefulGains + 1e-9) : 0;
+    return `<h3 class="th-sub">Windows and gains</h3>` +
+        (s
+            ? `<table class="metrics grid thermal-table"><tr><th>Facing</th><th>m²</th><th>Solar/yr</th><th>kWh/m²</th></tr>${rows || `<tr><td colspan="4">No windows</td></tr>`}</table>
+        <p class="note">Solar gains through the glass, before overshading. ${glazing.map(esc).join(" · ")}</p>`
+            : `<p class="note">No solar radiation in the climate data: no solar gains.</p>`) +
+        `<p class="note">Gains: solar ${energyText(d.solarHeating)}/yr (after overshading) and internal ${energyText(d.internal)}/yr. Useful for heating: ${energyText(d.usefulGains)}/yr, ${fmt(share * 100)} % of the heat needed. Time constant τ ${fmt(d.tau)} h.</p>`;
 }
 
 /** Links inside a right-panel tab that open another tab: data-tab-link (left panel) or data-right-tab-link. */
@@ -3349,7 +3491,7 @@ function reuseCols(b) {
 function metricsCsv() {
     const uses = Object.keys(USES);
     const north = state.project.site.north ?? 0;
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_mode", "window_m2", "partition_m2", "partition_length_m", "partition_quantity", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...PV_ITEMS.map((i) => `pv_carbon_${snake(i.key)}_kgco2e`), ...PV_ITEMS.map((i) => `pv_factor_${snake(i.key)}`), "pv_carbon_kgco2e", "pv_carbon_complete", "pv_carbon_payback_yr", "carbon_with_pv_kgco2e", "carbon_with_pv_kgco2e_per_m2_gfa", "lc_period_yr", ...STAGES.map((s) => `lc_${s.key.toLowerCase()}_kgco2e`), "lc_total_kgco2e", "lc_total_kgco2e_per_m2_gfa", "lc_d_kgco2e", "lc_crossover_yr", "lc_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`), "reuse_existing", "reuse_extent", "reuse_age_yr", "reuse_demolition_a5_kgco2e", "baseline_a1a3_kgco2e", "baseline_demolition_a5_kgco2e", "reuse_avoided_upfront_kgco2e", "reuse_complete"];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_mode", "window_m2", "partition_m2", "partition_length_m", "partition_quantity", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "thermal_method", "internal_gains_kwh_per_yr", "solar_gains_kwh_per_yr", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...PV_ITEMS.map((i) => `pv_carbon_${snake(i.key)}_kgco2e`), ...PV_ITEMS.map((i) => `pv_factor_${snake(i.key)}`), "pv_carbon_kgco2e", "pv_carbon_complete", "pv_carbon_payback_yr", "carbon_with_pv_kgco2e", "carbon_with_pv_kgco2e_per_m2_gfa", "lc_period_yr", ...STAGES.map((s) => `lc_${s.key.toLowerCase()}_kgco2e`), "lc_total_kgco2e", "lc_total_kgco2e_per_m2_gfa", "lc_d_kgco2e", "lc_crossover_yr", "lc_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`), "reuse_existing", "reuse_extent", "reuse_age_yr", "reuse_demolition_a5_kgco2e", "baseline_a1a3_kgco2e", "baseline_demolition_a5_kgco2e", "reuse_avoided_upfront_kgco2e", "reuse_complete"];
     const factors = siteFactors();
     const headline = state.project.energy.headline;
     const factorCols = Object.keys(CARRIERS).map((c) => factors?.[c]?.value ?? "").concat(
@@ -3368,8 +3510,8 @@ function metricsCsv() {
         const c = carbonOf(b);
         const carbonCols = c ? [...c.rows.map((x) => (x.kg == null ? "" : r(x.kg))), r(c.kg), r(c.perGfa), c.complete] : SLOTS.map(() => "").concat(["", "", ""]);
         const h = heatLossOf(b);
-        const td = demand(h.H, climate);
-        const thermalCols = [h.ach, r(h.Ht), r(h.Hv), r(h.H), td ? r(td.heating) : "", td ? r(td.cooling) : "", h.complete];
+        const td = climate ? demandOf(b, h) : null;
+        const thermalCols = [h.ach, r(h.Ht), r(h.Hv), r(h.H), td?.method ?? "", td?.internal != null ? r(td.internal) : "", td?.solarHeating != null ? r(td.solarHeating) : "", td ? r(td.heating) : "", td ? r(td.cooling) : "", h.complete];
         const dl = deliveredOf(b);
         const effOf = (service) => {
             const s = hvac.db?.get(b.systems[service]);

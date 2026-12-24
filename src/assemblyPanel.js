@@ -7,6 +7,7 @@ import { calcAssembly, GASES, loadAssemblyDb, TYPE_LABELS, TYPES, validateAssemb
 import { ensureFactorDb, isEstimate } from "./factorPanel.js";
 import { slug, UNIT_LABELS, UNITS } from "./factors.js";
 import { family, FAMILY_FILL, pngBlob, sectionSvg, svgFile } from "./sectionDiagram.js";
+import { windowSolar } from "./gains.js";
 
 const STORE_KEY = "rcc.assemblies.v1";
 const AUTHOR_KEY = "rcc.carbonFactors.author";
@@ -326,6 +327,10 @@ function renderDetail() {
         r.bounds ? ["ISO 6946 limits", `R upper ${fixed(r.bounds.upper, 2)}, lower ${fixed(r.bounds.lower, 2)} m²K/W`] : null,
         r.Udeclared != null ? ["Declared U", `${num(r.Udeclared)} W/m²K${a.u_value_reference ? ` · ${a.u_value_reference}` : ""}; calculated ${fixed(r.Ucalc, 2)}`] : null,
         a.type === "window" && a.glazing_u != null ? ["Declared Ug", `${num(a.glazing_u)} W/m²K`] : null,
+        a.type === "window" ? (() => {
+            const sol = windowSolar(a);
+            return ["Solar g⊥", `${num(sol.g)} ${sol.source === "declared" ? "declared" : `estimated: ${sol.basis}`} · glazed share ${num(1 - sol.frame)} (for solar gains, Thermal tab)`];
+        })() : null,
         a.frame?.reference ? ["Frame values", a.frame.reference] : null,
         ["Carbon", `A1–A3, ${ui.stat} factors from the carbon factor database`],
         a.reference ? ["Reference", a.reference] : null,
@@ -683,7 +688,7 @@ function renderForm(box, keepScroll = false) {
                                 d.frame ??= clone(NEW_FRAME);
                                 for (const l of d.layers) if (l.kind === "air") l.kind = "gas", delete l.ventilated, delete l.bridge;
                             } else {
-                                delete d.frame, delete d.glazing_u;
+                                delete d.frame, delete d.glazing_u, delete d.glazing_g;
                                 for (const l of d.layers) if (l.kind === "gas") l.kind = "air", delete l.gas, delete l.emissivity;
                             }
                             if (d.type !== "floor") delete d.on_ground;
@@ -708,7 +713,13 @@ function renderForm(box, keepScroll = false) {
             h("button", { type: "button", onclick: () => (d.layers.push({ thickness: 10 }), renderForm(box, true)) }, "＋ Material layer"),
             h("button", { type: "button", onclick: () => (d.layers.push(d.type === "window" ? { kind: "gas", thickness: 12 } : { kind: "air", thickness: 25 }), renderForm(box, true)) }, d.type === "window" ? "＋ Gas gap" : "＋ Air space"),
         ),
-        d.type === "window" ? [frameFields(d), lbl("Declared Ug W/m²K (optional)", numField(d, "glazing_u", { placeholder: "calculated from the panes" }))] : null,
+        d.type === "window"
+            ? [
+                  frameFields(d),
+                  lbl("Declared Ug W/m²K (optional)", numField(d, "glazing_u", { placeholder: "calculated from the panes" })),
+                  lbl("Solar g⊥ of the glazing (optional)", numField(d, "glazing_g", { step: "0.01", placeholder: "estimated from the panes", title: "Total solar energy transmittance at normal incidence (EN 410), 0–1: for solar gains. Left empty, SAP 10.2 Table 6b by the panes: single 0.85, double 0.76, low-E double 0.63, triple 0.68, low-E triple 0.57." })),
+              ]
+            : null,
         h(
             "div",
             { class: "cf-row" },

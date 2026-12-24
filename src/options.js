@@ -18,7 +18,7 @@
 // when that basis changes the summary is stale and should be recalculated.
 
 /** Bump when a calculation changes, so cached summaries are marked stale. */
-export const CALC_VERSION = 1;
+export const CALC_VERSION = 2; // 2: monthly thermal method with solar and internal gains
 
 /** Keys of the project each option owns; everything else (the site) is shared. */
 export const OWNED = ["buildings", "thermal", "energy", "lifecycle"];

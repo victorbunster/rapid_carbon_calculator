@@ -376,6 +376,7 @@ export function validateAssembly(a) {
         if (!pos(f.sightline)) e.push("Frame sightline must be a positive number (mm).");
     }
     if (!pos(a.u_value) || !pos(a.glazing_u)) e.push("Declared U-values must be positive numbers.");
+    if (a.glazing_g != null && !(isNum(a.glazing_g) && a.glazing_g > 0 && a.glazing_g <= 1)) e.push("Glazing g-value must be above 0 and at most 1.");
     return e;
 }
 

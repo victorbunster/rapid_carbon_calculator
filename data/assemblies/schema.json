@@ -129,6 +129,7 @@
         "role": { "enum": ["existing", "upgrade"], "description": "existing: a typical existing construction, offered for existing buildings (Reuse window). upgrade: layers added to a kept existing element. Either is left out of the new-build choices on the Constructions tab." },
         "frame": { "$ref": "#/$defs/frame" },
         "glazing_u": { "type": "number", "exclusiveMinimum": 0, "description": "Windows: declared centre-of-glass Ug, W/m²K, replacing the value calculated from the panes." },
+        "glazing_g": { "type": "number", "exclusiveMinimum": 0, "maximum": 1, "description": "Windows: total solar energy transmittance of the glazing at normal incidence, g⊥ (EN 410), for solar gains. Left out, it is estimated from the panes (SAP 10.2 Table 6b). For an upgrade, the added glazing's g, which multiplies the kept window's." },
         "u_value": { "type": "number", "exclusiveMinimum": 0, "description": "Declared U-value of the whole assembly, W/m²K (e.g. a tested or rated value). Replaces the calculated one, which is still shown." },
         "u_value_reference": { "type": "string" },
         "reference": { "type": "string" },

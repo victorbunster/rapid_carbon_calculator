@@ -566,6 +566,7 @@
       "id": "library/window/aluminium-single-6",
       "name": "Aluminium frame, single glazed 6 mm",
       "type": "window",
+      "glazing_g": 0.85,
       "description": "Aluminium frame without a thermal break, 6 mm clear float glass.",
       "layers": [
         {
@@ -589,6 +590,7 @@
       "id": "library/window/aluminium-double-6-12-6-air",
       "name": "Aluminium frame, double glazed 6-12-6 air",
       "type": "window",
+      "glazing_g": 0.76,
       "description": "Aluminium frame without a thermal break, clear double glazing with a 12 mm air gap.",
       "layers": [
         {
@@ -623,6 +625,7 @@
       "id": "library/window/aluminium-tb-double-low-e-argon",
       "name": "Thermally broken aluminium, low-E double glazed 6-12-6 argon",
       "type": "window",
+      "glazing_g": 0.63,
       "description": "Thermally broken aluminium frame, double glazing with a soft-coat low-E coating on surface 3 and a 12 mm argon gap.",
       "layers": [
         {
@@ -661,6 +664,7 @@
       "id": "library/window/timber-double-6-12-6-air",
       "name": "Timber frame, double glazed 6-12-6 air",
       "type": "window",
+      "glazing_g": 0.76,
       "description": "Softwood frame, clear double glazing with a 12 mm air gap.",
       "layers": [
         {
@@ -941,6 +945,7 @@
       "id": "library/existing/window-timber-single-4",
       "name": "Existing: timber frame, single glazed 4 mm",
       "type": "window",
+      "glazing_g": 0.85,
       "description": "Softwood frame with 4 mm clear single glazing. Typical construction, not a measured one: replace it with what the survey finds.",
       "layers": [
         {
@@ -1064,6 +1069,7 @@
       "id": "library/upgrade/window-secondary-glazing-4",
       "name": "Upgrade: secondary glazing, 4 mm in an aluminium frame",
       "type": "window",
+      "glazing_g": 0.85,
       "role": "upgrade",
       "description": "A second 4 mm pane in a slim aluminium frame fixed inside the existing window, with about a 50 mm air space between.",
       "layers": [

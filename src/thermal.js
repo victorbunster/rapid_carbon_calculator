@@ -5,10 +5,14 @@
 //   H = Σ U·A·f  +  0.33 Wh/m³K × n (1/h) × V (m³)
 //
 // Areas come from the massing (the same slots as the embodied carbon), U-values from each
-// slot's assembly, degree days from the site's climate summary. No internal or solar gains,
-// no HVAC efficiency: this is the envelope's demand, not delivered energy.
+// slot's assembly, degree days from the site's climate summary. No HVAC efficiency: this is the
+// building's demand, not delivered energy.
+//
+// The degree-day method has no gains. buildingDemand() uses instead the monthly method with solar
+// gains through the windows and internal gains (gains.js), unless the project chooses degree days.
 
 import { SLOTS, slotAssembly } from "./carbon.js";
+import { internalGains, monthlyDemand, normaliseGains, solarGains } from "./gains.js";
 
 /** Volumetric heat capacity of air, Wh/m³K (ρ·c = 1.2 kg/m³ × 1005 J/kgK / 3600). */
 export const AIR_HEAT_CAPACITY = 0.33;
@@ -73,9 +77,32 @@ export const degreeDayEnergy = (H, dd) => (24 * H * dd) / 1000;
 export function demand(H, climate) {
     if (!climate?.hdd || !climate?.cdd) return null;
     return {
+        method: "degreeDays",
         heating: degreeDayEnergy(H, climate.hdd.annual),
         cooling: degreeDayEnergy(H, climate.cdd.annual),
         heatingMonthly: climate.hdd.monthly.map((dd) => degreeDayEnergy(H, dd)),
         coolingMonthly: climate.cdd.monthly.map((dd) => degreeDayEnergy(H, dd)),
     };
+}
+
+/**
+ * Heating and cooling demand of one building, kWh/yr and by month: the monthly method with gains
+ * (gains.js), or degree days when the settings choose them or the climate has no monthly
+ * temperatures. Null without a climate or heat loss.
+ * `h`: buildingHeatLoss(); `metrics`: the building's (windowElements from windows.js applyWindows);
+ * `settings`: project.thermal; `solarOf(slot)`: { g, frame } of a window slot's glazing, or null.
+ */
+export function buildingDemand(h, metrics, climate, settings, { solarOf = () => null, latitude = 0, north = 0 } = {}) {
+    if (!h || !climate) return null;
+    const s = normaliseGains(settings);
+    const temps = climate.temperature?.monthlyMean;
+    if (s.method === "degreeDays" || !Array.isArray(temps) || temps.length !== 12 || temps.some((t) => !Number.isFinite(t))) {
+        const d = demand(h.H, climate);
+        return d && s.method !== "degreeDays" ? { ...d, fallback: "no monthly temperatures in the climate data" } : d;
+    }
+    const radiation = climate.radiation?.monthly;
+    const windows = metrics.windowElements ?? (metrics.facadeElements ?? []).map(([area, bearing]) => ({ area: area * (metrics.wwr ?? 0), bearing, slot: "window" }));
+    const solar = Array.isArray(radiation) && radiation.length === 12 ? solarGains(windows, solarOf, radiation, latitude, north, { overshading: s.overshading }) : null;
+    const internal = internalGains(metrics.gfaByUse, s.internalGains);
+    return { ...monthlyDemand(h.H, h.gfa, temps, internal, solar, s), solar, internalW: internal, noRadiation: !solar };
 }

@@ -174,12 +174,15 @@ export function windowLayout(b, m, north = 0) {
 
     let windowArea = 0;
     let podiumWindow = 0;
+    // Each façade's windows with their outward bearing (model degrees) and slot, for solar gains (gains.js).
+    const elements = [];
     pieces.forEach((p, i) => {
         const o = orientationOf(p.bearing, north);
         byOrientation[o].facade += p.area;
         byOrientation[o].window += windowOf[i];
         windowArea += windowOf[i];
         if (p.role === "podium") podiumWindow += windowOf[i];
+        if (windowOf[i] > 0) elements.push({ area: windowOf[i], bearing: p.bearing, slot: p.role === "podium" ? "podiumWindow" : "window" });
     });
     // Gable walls (pitched roofs): the single ratio only, as before this step; not drawn.
     for (const [area, bearing] of m.gableElements ?? []) {
@@ -188,8 +191,9 @@ export function windowLayout(b, m, north = 0) {
         byOrientation[o].facade += area;
         byOrientation[o].window += w;
         windowArea += w;
+        if (w > 0) elements.push({ area: w, bearing, slot: "window" });
     }
-    return { mode, windowArea, podiumWindow, byOrientation, pieces: windowOf, rects, warnings };
+    return { mode, windowArea, podiumWindow, byOrientation, elements, pieces: windowOf, rects, warnings };
 }
 
 /**
@@ -201,6 +205,7 @@ export function applyWindows(b, m, north = 0) {
     m.windowArea = L.windowArea;
     if (m.podium) m.podium.window = L.podiumWindow;
     m.windowByOrientation = Object.fromEntries(ORIENTATION_KEYS.map((k) => [k, L.byOrientation[k].window]));
+    m.windowElements = L.elements;
     m.wwr = m.facadeArea > 0 ? L.windowArea / m.facadeArea : 0;
     m.windowLayout = L;
     return L;

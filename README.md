@@ -49,9 +49,10 @@ else works offline.
   windows, roof, ground floor and upper floors. The app multiplies each
   assembly's kgCO2e/m² by the matching area from the model and reports tCO2e and
   kgCO2e/m² GFA per building and for the site.
-- **Thermal demand.** Heating and cooling demand by the degree-day method, from the
-  site's degree days and each building's heat loss (U-values of its assemblies plus
-  ventilation).
+- **Thermal demand.** Heating and cooling demand by a monthly method with solar gains through
+  the windows (by orientation, g-value, frame share and overshading) and internal gains, from
+  the site's monthly temperatures and solar radiation and each building's heat loss (U-values
+  of its assemblies plus ventilation). Degree days, without gains, remain an option.
 - **Heating and cooling systems.** Each building gets a heating and a cooling system (heat
   pumps, boilers, chillers, district heating and more). The app divides its demand by the
   system's seasonal efficiency (SCOP, SEER, boiler efficiency) and reports delivered energy by
@@ -494,22 +495,57 @@ carbon, the heat loss, the life cycle and the CSV follow it.
 
 ## Thermal demand
 
-The right panel's **Thermal** tab estimates each building's heating and cooling demand
-by the degree-day method:
+The right panel's **Thermal** tab estimates each building's heating and cooling demand. The
+**monthly method** (the default) counts the gains, so window size, orientation and glazing
+change the demand, not only the heat loss:
 
-- **Q = 24 × DD × H / 1000** kWh/yr, with the site's heating degree days (HDD) for
-  heating and cooling degree days (CDD) for cooling, from the Climate group on the Site
-  tab.
-- **H = Σ U·A·f + 0.33 × n × V** W/K: fabric plus ventilation. A and U come from the
-  same elements and assemblies as the embodied carbon. The ground floor counts with
-  f = 0.5; upper and podium floors are internal. V is 0.8 × the built volume.
-- **n**, the air change rate (infiltration plus ventilation), is set at the top of the
-  tab, from a preset or as a number.
+- **Heat loss, H = Σ U·A·f + 0.33 × n × V** W/K: fabric plus ventilation. A and U come from the
+  same elements and assemblies as the embodied carbon. The ground floor counts with f = 0.5;
+  upper and podium floors are internal. V is 0.8 × the built volume. **n**, the air change rate
+  (infiltration plus ventilation), is set at the top of the tab.
+- **Each month**, with its mean outdoor temperature T<sub>e</sub> and n days (a quasi-steady-state
+  method as in SAP 10.2, sections 6 and 8 and Tables 9a and 10a, and the monthly method of
+  EN ISO 13790):
+  - heating = 0.024 × n × (L − η·G), with L = H × (heating set point − T<sub>e</sub>);
+  - cooling = 0.024 × n × (G − η·L), with L = H × (cooling set point − T<sub>e</sub>);
+  - η, the utilisation factor, from γ = G/L and a = 1 + τ/15, where τ = C<sub>m</sub> / (3.6 × H)
+    hours and C<sub>m</sub> is the thermal mass parameter × GFA. Heating
+    η = (1 − γ<sup>a</sup>) / (1 − γ<sup>a+1</sup>); cooling η = (1 − γ<sup>−a</sup>) / (1 − γ<sup>−(a+1)</sup>).
+- **Solar gains** through the windows = Σ 0.9 × A<sub>w</sub> × g⊥ × (1 − frame share) × Z × I
+  (SAP 10.2 equation 5):
+  - each façade's windows count at their true bearing (the site's north applies), whether set
+    by one ratio, by orientation or by façade (see [Windows](#windows));
+  - I is the month's irradiation on the vertical plane, from the site's horizontal radiation by
+    the same method as the roof PV (see [Roof PV](#roof-pv));
+  - g⊥, the glazing's total solar energy transmittance at normal incidence, and the frame share
+    come from the window assembly. The library's windows declare g⊥ (`glazing_g`); otherwise it
+    is estimated from the panes by SAP 10.2 Table 6b: single 0.85, double 0.76, low-E double
+    0.63, triple 0.68, low-E triple 0.57;
+  - 0.9 turns g⊥ into a typical average over the day's angles of incidence;
+  - Z is the overshading factor of SAP 10.2 Table 6d (heavy, more than average, average or
+    unknown, very little): 0.77 for heating and 0.9 for cooling at the default "average".
+- **Internal gains**: W/m² by use × GFA by use, averaged over all hours of the year. The
+  defaults are **estimates** (residential 4, office 7, retail 9, hotel 5, education 6, car park
+  1 W/m²; see [`src/gains.js`](src/gains.js) for their basis) and can be changed on the tab.
+- **Settings**, at the top of the tab: the method, the air change rate, the heating and cooling
+  set points (default 20 °C and 24 °C), the thermal mass (light 100, medium 250 or heavy
+  450 kJ/m²K: medium is SAP's indicative value, light and heavy are estimates), the overshading
+  and the internal gains by use.
 
-The tab shows the site's demand (kWh or MWh/yr and kWh/m² GFA), the heat loss of each
-element of the selected building (or of each building), and the demand per month. Internal
-and solar gains, thermal bridges and HVAC efficiency are not included, so heating is
-overstated and cooling understated. A **+** marks an element with no U-value.
+The tab shows the site's demand and gains (kWh or MWh/yr and kWh/m² GFA), the heat loss of each
+element of the selected building, its windows by orientation with their solar gains, the share of
+its heat need the gains cover, and the demand per month. For an existing building (see
+[Adaptive reuse](#adaptive-reuse)) the kept windows use their own glazing; an upgrade's glazing
+multiplies its g⊥.
+
+The **degree-day method** remains a choice: Q = 24 × DD × H / 1000 kWh/yr, with the site's heating
+and cooling degree days. It has no gains, so heating is overstated and cooling understated. It is
+also used when the climate data has no monthly temperatures.
+
+Not included in either: thermal bridges, shading devices (blinds, overhangs, fins) beyond the
+overshading factor, set-back periods and intermittent cooling (the set points hold all day), and
+gains from pumps and fans. Cooling is for the whole building, cooled all day. A **+** marks an
+element with no U-value, or windows with no glazing.
 
 ## Delivered energy
 
@@ -883,7 +919,9 @@ and a temperature profile that rises from outside to inside and matches the U-va
 and adaptive reuse: each action against a hand calculation, the share kept, the combined U-value,
 demolition, the new-build baseline, an existing podium, and retained parts in the life cycle;
 and design options: snapshot and apply, what is shared and owned, a project with options
-through `normaliseProject()`, the comparison with a reference and out-of-date detection.
+through `normaliseProject()`, the comparison with a reference and out-of-date detection;
+and the monthly method: the utilisation factors of SAP 10.2, the demand against hand sums,
+solar gains by orientation, north and overshading, the glazing g-value and the window elements.
 They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
@@ -905,7 +943,8 @@ src/main.js         app state, panel tabs, auto-generated parameter UI, reset/sa
 src/windows.js      windows: one ratio, by orientation or by façade; window areas, fitting, the 3D window panels
 src/partitions.js   internal partitions: default densities by use, overrides, partition area
 src/carbon.js       construction slots of a building and its embodied carbon (area × assembly kgCO2e/m²)
-src/thermal.js      heat loss coefficient and heating / cooling demand by the degree-day method
+src/thermal.js      heat loss coefficient and heating / cooling demand, by the monthly method or degree days
+src/gains.js        the monthly method: solar gains through the windows, internal gains, utilisation factors
 src/hvac.js         heating and cooling systems: system database, delivered energy by carrier and end use
 src/operational.js  emission factors for the site and operational carbon by carrier, end use and scope
 src/solar.js        solar geometry and monthly irradiation on tilted planes from horizontal irradiation
@@ -990,12 +1029,9 @@ Planned next, roughly in order. Each item has an implementation prompt in
    compared with demolition and new build (see [Adaptive reuse](#adaptive-reuse)).
 10. **Comparative analysis.** Done: design options saved with the project and compared side
     by side (see [Design options](#design-options)).
-11. **Windows in the energy demand.** Window U-values already count in the heat loss. This step
-    would add the windows' solar gains by orientation, with the glazing's g-value, the frame
-    share and shading, plus internal gains. It would use a monthly method with gain
-    utilisation (ISO 52016-1 / ISO 13790) instead of degree days alone. Window size and
-    orientation would then change the heating and cooling demand, not only the heat loss.
-    No prompt yet.
+11. **Windows in the energy demand.** Done: a monthly method with solar gains through the
+    windows by orientation (g-value, frame share, overshading) and internal gains by use, with
+    gain utilisation (see [Thermal demand](#thermal-demand)).
 12. **A simpler version of the tool.** A new version with a cleaner and simpler user interface,
     showing only the minimum needed, for clarity and ease of use. The full tool stays for
     detailed work. No prompt yet.

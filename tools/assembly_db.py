@@ -327,8 +327,11 @@ def validate_doc(doc, cdb: CarbonDb | None = None, schema_path: Path = DATA / "s
                 errors.append(f"{where} layer {j + 1}: {l['kind']} layers don't take a material")
         if a.get("type") == "window" and "frame" not in a:
             errors.append(f"{where}: windows need a frame")
-        if a.get("type") != "window" and ("frame" in a or "glazing_u" in a):
-            errors.append(f"{where}: frame and glazing_u are for windows only")
+        if a.get("type") != "window" and ("frame" in a or "glazing_u" in a or "glazing_g" in a):
+            errors.append(f"{where}: frame, glazing_u and glazing_g are for windows only")
+        g = a.get("glazing_g")
+        if g is not None and not (isinstance(g, (int, float)) and 0 < g <= 1):
+            errors.append(f"{where}: glazing_g must be a number above 0 and at most 1")
         if cdb is not None:
             refs = [l.get("material") for l in a.get("layers", [])]
             refs += [l.get("bridge", {}).get("material") for l in a.get("layers", [])]

@@ -72,6 +72,7 @@ Assembly fields:
 | `u_value` | A declared value, e.g. a tested or rated U, which replaces the calculated one; the calculated value is still shown. Cite it in `u_value_reference`. |
 | `frame` | Windows only (see below). |
 | `glazing_u` | Windows only: a declared Ug. |
+| `glazing_g` | Windows only: the glazing's total solar energy transmittance at normal incidence, g⊥ (EN 410), 0–1, for solar gains. Left out, it is estimated from the panes (SAP 10.2 Table 6b). For an upgrade, the added glazing's g, which multiplies the kept window's. |
 | `reference`, `notes`, `added`, `added_by` | Provenance. |
 
 ## How the numbers are worked out

@@ -429,6 +429,14 @@ button.link:hover { text-decoration: underline; background: none; }
 .thermal-inputs .ach-line { display: flex; gap: 6px; }
 .thermal-inputs select { flex: 1; min-width: 0; }
 .thermal-inputs input[type="number"] { width: 64px; }
+.thermal-inputs .ach-line { margin-bottom: 6px; }
+.th-gains .th-pair { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-bottom: 6px; }
+.th-gains .th-pair label, .th-ig-grid label { display: flex; flex-direction: column; gap: 2px; }
+.th-gains .th-pair input { width: 100%; }
+.th-ig summary { cursor: pointer; color: var(--muted); font-size: 11px; margin: 2px 0 4px; }
+.th-ig-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 4px 6px; }
+.th-ig-grid input[type="number"] { width: 100%; }
+h3.th-sub { font-size: 12px; margin: 12px 0 4px; }
 .th-climate { color: var(--muted); font-size: 11px; margin: 0 0 8px; }
 .th-climate b { color: var(--text); font-weight: 600; }
 .kpi .v .u { font-size: 11px; font-weight: 500; color: var(--muted); }
