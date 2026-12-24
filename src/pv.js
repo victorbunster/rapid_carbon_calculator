@@ -18,6 +18,7 @@
 
 import { DAYS_IN_MONTH, equatorBearing, planeIrradiation, sunsetHourAngle, declination, AVERAGE_DAYS } from "./solar.js";
 import { FLAT_TILT } from "./roofs.js";
+import { emptyPvFactors, normalisePvFactors } from "./pvCarbon.js";
 
 /** Which roof planes carry panels. */
 export const PV_PLANES = {
@@ -51,6 +52,8 @@ export const emptyPv = () => ({
     efficiency: 0.2,
     losses: 0.14,
     tempCoefficient: -0.0037,
+    // Carbon factor id per PV item for its embodied carbon (pvCarbon.js); null uses the default.
+    factors: emptyPvFactors(),
 });
 
 const num = (v, lo, hi) => typeof v === "number" && Number.isFinite(v) && v >= lo && v <= hi;
@@ -68,6 +71,7 @@ export function normalisePv(pv) {
         efficiency: num(pv.efficiency, 0.05, 0.5) ? pv.efficiency : d.efficiency,
         losses: num(pv.losses, 0, 0.5) ? pv.losses : d.losses,
         tempCoefficient: num(pv.tempCoefficient, -0.01, 0) ? pv.tempCoefficient : d.tempCoefficient,
+        factors: normalisePvFactors(pv.factors),
     };
 }
 

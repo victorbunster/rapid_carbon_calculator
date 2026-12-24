@@ -16,8 +16,8 @@ const DATA_URL = new URL("../data/carbon/", import.meta.url);
 /** kg in one of each mass unit; quantities in these units can use gwp.per_kg. */
 export const MASS_UNITS = { kg: 1, t: 1000 };
 
-export const UNITS = ["kg", "t", "m", "m2", "m3", "unit"];
-export const UNIT_LABELS = { kg: "kg", t: "t", m: "m", m2: "m²", m3: "m³", unit: "unit" };
+export const UNITS = ["kg", "t", "m", "m2", "m3", "kW", "unit"];
+export const UNIT_LABELS = { kg: "kg", t: "t", m: "m", m2: "m²", m3: "m³", kW: "kW", unit: "unit" };
 export const ID_PATTERN = /^[a-z0-9][a-z0-9._/-]*$/;
 
 /** Lower-case, dash-separated id segment, e.g. ">25 MPa to ≤32 MPa" -> "over-25-mpa-to-max-32-mpa". */

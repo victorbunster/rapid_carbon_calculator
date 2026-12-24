@@ -418,10 +418,13 @@ button.link:hover { text-decoration: underline; background: none; }
    (categorical slots 1 and 2), fans and pumps in slot 3. */
 .for-thermal, .for-energy { --th-heat: #257de0; --th-cool: #f47230; --en-aux: #00b894; }
 /* Roof PV chart: palette slots 7 and 4, validated as a pair; yellow is below 3:1 on white, so the chart has a table view. */
-.for-energy { --pv-use: #6a4ce2; --pv-gen: #f2a600; }
+.for-energy, .for-embodied { --pv-use: #6a4ce2; --pv-gen: #f2a600; }
 .pv-on { display: flex; align-items: center; gap: 6px; font-size: 12px; margin-top: 4px; }
-.pv-planes { grid-template-columns: 1fr 1.6fr; }
+.sys-eff.pv-planes { grid-template-columns: 1fr 1.6fr; }
 .pv-planes select { width: 100%; min-width: 0; }
+.pv-info { white-space: pre-line; }
+/* A PV carbon factor: its label above a full-width list of factors. */
+.sys-eff.pv-factor { grid-template-columns: 1fr; gap: 2px; }
 .thermal-inputs { margin-bottom: 10px; }
 .thermal-inputs label { display: block; color: var(--muted); font-size: 11px; margin-bottom: 3px; }
 .thermal-inputs .ach-line { display: flex; gap: 6px; }
@@ -502,6 +505,14 @@ table.carbon-table { margin-top: 10px; }
 table.carbon-table th:first-child { max-width: 90px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--text); }
 table.carbon-table tr.unset td { color: var(--warn); }
 table.carbon-table tr.total td { font-weight: 650; color: var(--text); border-bottom: 0; }
+table.carbon-table td + td, table.carbon-table th + th { padding-left: 10px; }
+table.carbon-table tr.subtotal td { font-weight: 600; color: var(--text); }
+table.carbon-table tr.group td { padding-top: 10px; font-weight: 600; color: var(--muted); }
+/* Building elements and roof PV side by side, a 2px gap between them. */
+.bar.bar-split { display: flex; gap: 2px; background: none; }
+.bar.bar-split > div:first-child { background-clip: padding-box; }
+.bar.bar-split::after { content: ""; flex: 1; background: #f0f2f4; border-radius: 3px; }
+.pv-factors-head { margin: 8px 0 2px; font-size: 12px; font-weight: 600; color: var(--muted); }
 
 /* ---------- location picker (src/location/locationPicker.js) ---------- */
 

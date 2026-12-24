@@ -9,7 +9,7 @@ static host serves them as they are: GitHub Pages, Netlify, or the local
 index.json                manifest: the source files in load order, then the properties files
 schema.json               JSON Schema for every source file (VS Code uses it to check edits and autocomplete)
 nabers-2026.3.json        generated from the NABERS workbook; do not edit by hand
-estimates.json            estimated factors for materials NABERS doesn't cover (insulation, membrane, mortar)
+estimates.json            estimated factors for what NABERS doesn't cover (insulation, membrane, mortar, roof PV)
 custom.json               your own factors: edit this one
 properties-ncc2025.json   density and thermal conductivity for NABERS factors, from NCC 2025
 properties.schema.json    JSON Schema for properties files
@@ -28,11 +28,11 @@ with the same shape and list it in `index.json`.
 ## Estimated factors
 
 NABERS 2026.3 has no factors for insulation, waterproofing membranes or mortar,
-which the assemblies need. `estimates.json` fills those gaps. It loads after NABERS
+which the assemblies need, nor for PV modules, PV mounting or inverters. `estimates.json` fills those gaps. It loads after NABERS
 and before `custom.json`. Each factor has `data_quality.rating` set to `"Estimate"`,
 and the app marks it with an **estimate** badge wherever it is used. These are not
-NABERS values: each is derived from one published EPD, cited in the factor's
-`reference`, and carries no uncertainty uplift.
+NABERS values: each is derived from one published EPD or life cycle inventory, cited
+in the factor's `reference`, and carries no uncertainty uplift.
 
 | Id | kgCO2e | Basis |
 | --- | --- | --- |
@@ -43,9 +43,14 @@ NABERS values: each is derived from one published EPD, cited in the factor's
 | `estimate/insulation/pir-board` | 291 /m³ | MetecnoTherm 100 mm, EPD-IES-0008465 (AU) |
 | `estimate/membranes/bituminous-membrane` | 2.86 /m² | IZOBUD bituminous membranes, EPD-IES-0026169 (Poland) |
 | `estimate/mortar/masonry-mortar` | 133 /t | Marshalls M12 Mortars, EPD HUB-0550 (UK) |
+| `estimate/pv/module-mono-topcon-double-glass` | 89.7 /m² | JA Solar mono-Si TOPCon double-glass modules, EPD NEPD-4908-4258-EN (China) |
+| `estimate/pv/mounting-pitched-roof` | 91.8 /m² | 2.84 kg aluminium + 1.50 kg steel per m² of panel (IEA PVPS T12-19:2020, Table 35) × NABERS extruded aluminium and cold-rolled steel |
+| `estimate/pv/mounting-flat-roof` | 77.2 /m² | 2.52 kg aluminium + 0.267 kg steel per m² of panel (same table) × the same NABERS factors; its recycled HDPE is left out |
+| `estimate/pv/inverter-string` | 91.9 /kW | 358 kgCO2e for a 2.5 kW inverter (Tschümperlin et al. 2016, IEA PVPS Task 12), scaled by mass (P^0.68) to 10 kW |
 
-The EPS, membrane and mortar values come from overseas EPDs, because no Australian
-one was found. Some densities and λ values are assumptions, and each factor's
+The EPS, membrane, mortar and PV values come from overseas sources, because no Australian
+one was found. The PV mounting factors multiply European inventory masses by Australian
+NABERS factors. Some densities and λ values are assumptions, and each factor's
 `properties_reference` says which. To replace an estimate, override its id in
 `custom.json` with a product EPD value.
 
@@ -73,7 +78,7 @@ Only `id`, `name`, `declared_unit` and `gwp.per_unit.default` are required.
 
 | Field | Meaning |
 |---|---|
-| `declared_unit` | `kg`, `t`, `m`, `m2`, `m3` or `unit`. `gwp.per_unit` is per one of these. |
+| `declared_unit` | `kg`, `t`, `m`, `m2`, `m3`, `kW` or `unit`. `gwp.per_unit` is per one of these. `kW` is rated power: kW AC for inverters, kWp for PV modules. |
 | `gwp.per_unit` / `gwp.per_kg` | kgCO2e. `default` is the value calculations use. `average`, `min` and `max` are optional context. |
 | `carbon_storage` | Biogenic carbon stored in the product, in kgCO2e, as a positive number. It is reported separately and is **not** subtracted from `gwp`. |
 | `mass_per_unit` | kg per declared unit (density, or mass per m²). It lets a quantity in kg or t use a per-m³ or per-m² factor. |

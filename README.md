@@ -61,7 +61,8 @@ else works offline.
 - **Roof PV.** Turn PV on per building: the app finds the roof's planes, their tilt and
   orientation, and estimates the panels' monthly output from the site's solar radiation. PV used
   in the building comes off its grid electricity; exported PV and the grid carbon it may avoid
-  are shown apart.
+  are shown apart. The panels, mounting and inverters add their embodied carbon to the
+  building's, with an indicative carbon payback.
 - **Exports.** Project JSON, a STEP file of every solid, and a metrics CSV.
 - **Reset.** One click starts the project again from scratch.
 
@@ -136,7 +137,7 @@ The right panel has four tabs for the results:
 | Tab          | Shows                                                                                   |
 |--------------|-----------------------------------------------------------------------------------------|
 | **Area**     | site summary (GFA, plot ratio, coverage, height, volume, façade and window area), GFA by use, the selected building's metrics, façade by orientation |
-| **Embodied** | embodied carbon (A1–A3) of the site, a bar per building, and the selected building's carbon per element |
+| **Embodied** | embodied carbon (A1–A3) of the site, a bar per building, and the selected building's carbon per element, with roof PV (see [Embodied carbon of roof PV](#embodied-carbon-of-roof-pv)) |
 | **Thermal**  | heating and cooling demand, the heat loss coefficient and monthly demand (see [Thermal demand](#thermal-demand)) |
 | **Energy**   | delivered energy by end use and energy carrier, roof PV generation, self-use and export, operational carbon and the emission factors used, the selected building's systems, and delivered energy, PV and carbon per month (see [Delivered energy](#delivered-energy), [Roof PV](#roof-pv) and [Operational carbon](#operational-carbon)) |
 
@@ -314,7 +315,8 @@ your browser's `localStorage`.
 - Metrics CSV with one row per building, including the assembly ids and carbon
   per element, façade and window area per orientation, the heating and cooling
   systems, delivered energy by end use and by carrier, roof PV (kWp, generation, self-use,
-  export and its credit), and operational carbon by carrier and by scope with the emission
+  export and its credit, embodied carbon per item with the factor used, and its payback), the
+  embodied carbon with PV, and operational carbon by carrier and by scope with the emission
   factors used.
 
 ## Carbon factors
@@ -330,7 +332,8 @@ which explains the sources and how values are matched. In the library you can:
   thermal conductivity λ are shown too, each with where it comes from (NABERS, NCC 2025
   Specification 36, or your own reference).
 - **＋ New factor:** add your own, for example from an EPD. Only the name, the
-  declared unit and the default kgCO2e per unit are required. The id is generated
+  declared unit and the default kgCO2e per unit are required. Declared units are kg, t,
+  m, m², m³, kW (rated power: kW AC for inverters, kWp for PV modules) and unit. The id is generated
   from the type and name. Density, λ and their reference are optional.
 - **Override…** a factor from the files. Your value replaces it under the same id,
   and the factor shows an *override* badge and the value it replaced. **Copy as
@@ -536,8 +539,38 @@ effect.
   Like EN 15978 module D, it lies beyond the building's life cycle, so it is shown apart and
   never subtracted.
 
-Not included: shading by other buildings and the site, snow, panel degradation, batteries, and
-the panels' embodied carbon.
+Not included: shading by other buildings and the site, snow, panel degradation and batteries.
+The PV's embodied carbon is in the next section.
+
+## Embodied carbon of roof PV
+
+For each building with PV, the **Embodied** tab counts three items, with quantities from the
+PV above:
+
+| Item | Quantity | Default factor (estimate, A1–A3) | Service life |
+|------|----------|----------------------------------|--------------|
+| PV modules | panel area, m² (or kWp for a factor per kW) | 89.7 kgCO2e/m²: JA Solar mono-Si TOPCon double-glass modules, EPD NEPD-4908-4258-EN | 30 years (the EPD) |
+| PV mounting, pitched roof | panel area on pitched planes, m² | 91.8 kgCO2e/m²: 2.84 kg aluminium + 1.50 kg steel per m² (IEA PVPS T12-19:2020, Table 35) × NABERS factors | 30 years (IEA PVPS) |
+| PV mounting, flat roof | panel area on flat planes, m² | 77.2 kgCO2e/m²: 2.52 kg aluminium + 0.267 kg steel per m² (same table) × NABERS factors | 30 years (IEA PVPS) |
+| Inverters | inverter size, kW AC | 91.9 kgCO2e/kW: 358 kgCO2e for a 2.5 kW inverter (Tschümperlin et al. 2016, IEA PVPS), scaled by mass to 10 kW | 15 years (the same study) |
+
+The factors are in `data/carbon/estimates.json` with their full references, and the library
+marks them **estimate**. Module footprints vary a lot by maker and year: add the EPD of the
+actual product as a factor of type *Solar PV*, then choose it in the **Embodied carbon
+factors** list of the PV group on the **Systems** tab. A module factor can be per m² or per kW
+(kWp). The choice is saved with the project.
+
+- **Include PV in the totals** (Embodied tab, on by default) adds the PV to the site and
+  building totals and bars. The tab shows tCO2e and kgCO2e/m² GFA with and without PV; with the
+  box off, the totals are exactly those of the building elements alone.
+- The element table has a **Roof PV** group with a subtotal. Each building's bar shows the PV
+  as its own segment.
+- **Carbon payback ≈ embodied carbon ÷ (yearly generation × the site's grid factor)**, shown
+  on the Systems tab. It is indicative: the grid gets cleaner over time, and replacements are not
+  counted. For a 38 kWp flat roof in Melbourne it is under a year.
+- The service lives are stored with the items for replacements (stage B4) in a later step.
+  The flat-roof mounting leaves out its 1.92 kg/m² of recycled HDPE, which NABERS has no factor
+  for, and ballast.
 
 ## Metrics
 
@@ -577,6 +610,9 @@ examples, and checks that the app's default systems exist. `test_energy_db.py` d
 the emission factors in `data/energy/`: every Australian state and territory has its own
 electricity factor, matching falls back from region to country to world, and the Ember import
 works.
+`test_carbon_db.py` checks the embodied carbon factor files: each validates, every estimate is
+rated and cited, the kW unit is accepted, and the PV estimates match the arithmetic their
+references state.
 
 `test_static.py` checks the static index: every key can be found where the browser looks for
 it, and the committed fixture index and fold test vectors in `tests/fixtures/static/` are up to
@@ -589,8 +625,8 @@ Open-Meteo connector (with a fake fetch: no network), the map style, the picker 
 delivered energy from the heating and cooling systems and operational carbon (against hand
 calculations) with the committed system and emission factor data, and roof PV: solar geometry
 against Duffie and Beckman's tables, irradiation on tilted planes against PVWatts for three
-cities, roof planes from a hand-built mesh, and the PV balance and its effect on operational
-carbon. They also load the
+cities, roof planes from a hand-built mesh, the PV balance and its effect on operational
+carbon, and the PV's embodied carbon: quantities, factor units, missing factors and the payback. They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
 
@@ -614,6 +650,7 @@ src/hvac.js         heating and cooling systems: system database, delivered ener
 src/operational.js  emission factors for the site and operational carbon by carrier, end use and scope
 src/solar.js        solar geometry and monthly irradiation on tilted planes from horizontal irradiation
 src/pv.js           roof PV: panels per roof plane, monthly generation, self-use and export
+src/pvCarbon.js     embodied carbon of roof PV: modules, mounting and inverters, and the carbon payback
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
 src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)
@@ -623,7 +660,7 @@ src/location/       site location: Location model and coordinates, API client, s
                     choice between the two (autoService.js), MapLibre map, map style, picker UI
 src/climate/        site climate: interface and ClimateSummary (climate.js), Open-Meteo provider (openMeteo.js),
                     degree days and statistics (climateStats.js), the Site tab's Climate group (climatePanel.js)
-data/carbon/        factor database as JSON: NABERS 2026.3 (generated), estimates.json (EPD-based estimates), custom.json (hand-edited),
+data/carbon/        factor database as JSON: NABERS 2026.3 (generated), estimates.json (EPD-based estimates, PV included), custom.json (hand-edited),
                     NCC 2025 density / conductivity; see its README
 data/assemblies/    assemblies as JSON: example library + custom.json, linked to the factors; see its README
 data/hvac/          heating and cooling systems with seasonal efficiencies (EU ecodesign minimums) + custom.json; see its README
@@ -673,8 +710,8 @@ Planned next, roughly in order. Each item has an implementation prompt in
    [Operational carbon](#operational-carbon).
 3. **On-site PV generation from the site's solar conditions.** Done: see
    [Roof PV](#roof-pv).
-4. **Embodied carbon of PV panels.** Count the panels, mounting and inverters in the
-   embodied carbon, alongside the building elements.
+4. **Embodied carbon of PV panels.** Done: see
+   [Embodied carbon of roof PV](#embodied-carbon-of-roof-pv).
 5. **Life cycle carbon visualisations.** Embodied and operational carbon over the
    building's life, by stage (A1–A3 and beyond) and over time.
 6. **Global embodied carbon data.** Carbon factors beyond the Australian NABERS

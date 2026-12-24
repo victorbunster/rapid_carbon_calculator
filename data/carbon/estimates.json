@@ -6,7 +6,7 @@
     "version": "2026-12",
     "region": "AU",
     "stages": "A1-A3",
-    "notes": "ESTIMATES. NABERS 2026.3 has no factors for insulation, waterproofing membranes or mortar, which the assemblies need. Each value here is derived from one published EPD (cited in 'reference'), converted to the declared unit shown. They are not NABERS values and carry no NABERS uncertainty uplift: 'default' is the EPD's GWP-total for A1-A3. Several EPDs are from outside Australia. Replace them with product EPDs or a future NABERS release when you can. Every factor here has data_quality.rating 'Estimate'."
+    "notes": "ESTIMATES. NABERS 2026.3 has no factors for insulation, waterproofing membranes or mortar, which the assemblies need, nor for PV modules, PV mounting or inverters. Each value here is derived from one published EPD or life cycle inventory (cited in 'reference'), converted to the declared unit shown; the PV mounting factors multiply cited masses by NABERS factors. They are not NABERS values and carry no NABERS uncertainty uplift: 'default' is the EPD's GWP-total for A1-A3. Several EPDs are from outside Australia. Replace them with product EPDs or a future NABERS release when you can. Every factor here has data_quality.rating 'Estimate'."
   },
   "factors": [
     {
@@ -121,6 +121,58 @@
       "reference": "Marshalls plc, M12 Mortars, EPD HUB-0550 (EPD Hub, 2023-06-30): GWP-total A1-A3 133 kgCO2e per tonne (GWP-fossil 131), average of three UK factories.",
       "notes": "Estimate from a UK product EPD; no Australian mortar EPD was found. Site-mixed mortar with more cement will be higher.",
       "added": "2026-12-09"
+    },
+    {
+      "id": "estimate/pv/module-mono-topcon-double-glass",
+      "name": "PV module, mono-Si TOPCon, double glass, made in China (estimate)",
+      "type": "Solar PV",
+      "category": "PV modules",
+      "description": "Framed double-glass monocrystalline silicon modules, N-type TOPCon cells, made in China: per m² of module.",
+      "declared_unit": "m2",
+      "gwp": { "per_unit": { "default": 89.7 } },
+      "data_quality": { "rating": "Estimate" },
+      "reference": "JA Solar, Mono-crystalline Double glass, N-Type, solar photovoltaic modules, EPD NEPD-4908-4258-EN (EPD-Norge, issued 2023-09-12, valid to 2028-09-12, PCR NPCR 029:2022 Part B 1.2), results per declared unit (1 m² of module): GWP-total A1-A3 8.97E+01 kgCO2e; per Wp 3.76E-01 kgCO2e. Production in Hefei and Xingtai, China.",
+      "notes": "Estimate from one manufacturer's average EPD (the results use the module with the largest inventory; modules vary by under 10 %). The footprint of PV modules depends mostly on the grid that made the silicon and falls quickly over time: older and multi-crystalline modules, and other makers, can be twice this. Enter the EPD of the actual product when known; a factor per kW (kWp) also works.",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "estimate/pv/mounting-pitched-roof",
+      "name": "PV mounting on a pitched roof, aluminium rails (estimate)",
+      "type": "Solar PV",
+      "category": "PV mounting",
+      "description": "Rails, clamps and hooks of a PV array mounted on a slanted roof: per m² of PV panel.",
+      "declared_unit": "m2",
+      "gwp": { "per_unit": { "default": 91.8 } },
+      "data_quality": { "rating": "Estimate" },
+      "reference": "Frischknecht R. et al., Life Cycle Inventories and Life Cycle Assessments of Photovoltaic Systems, IEA PVPS Task 12, Report T12-19:2020 (December 2020), Table 35 'Unit process LCI data of different rooftop PV mounting systems' (p. 53), per m² of PV panel, after Jungbluth et al. 2012, 'slanted-roof construction, mounted, on roof': aluminium 2.84 kg and low-alloyed steel 1.50 kg per m². × NABERS 2026.3 'Aluminium extruded uncoated' 30,200 kgCO2e/t and NABERS 2026.3 'Structural framing steel (cold rolled - lightweight)' 4,050 kgCO2e/t: 2.84 × 30.2 + 1.50 × 4.05 = 91.8 kgCO2e/m².",
+      "notes": "Bottom-up estimate: materials of a European mounting system inventory times Australian NABERS factors. Packaging, transport and small plastic parts (under 0.2 kg/m²) are left out. Aluminium is 93 % of the result.",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "estimate/pv/mounting-flat-roof",
+      "name": "PV mounting on a flat roof, tilted frames (estimate)",
+      "type": "Solar PV",
+      "category": "PV mounting",
+      "description": "Tilted aluminium frames of a PV array on a flat roof: per m² of PV panel.",
+      "declared_unit": "m2",
+      "gwp": { "per_unit": { "default": 77.2 } },
+      "data_quality": { "rating": "Estimate" },
+      "reference": "Frischknecht R. et al., Life Cycle Inventories and Life Cycle Assessments of Photovoltaic Systems, IEA PVPS Task 12, Report T12-19:2020 (December 2020), Table 35 'Unit process LCI data of different rooftop PV mounting systems' (p. 53), per m² of PV panel, after Jungbluth et al. 2012, 'flat roof construction, on roof': aluminium 2.52 kg, low-alloyed steel 0.267 kg and recycled HDPE 1.92 kg per m². × NABERS 2026.3 'Aluminium extruded uncoated' 30,200 kgCO2e/t and NABERS 2026.3 'Structural framing steel (cold rolled - lightweight)' 4,050 kgCO2e/t: 2.52 × 30.2 + 0.267 × 4.05 = 77.2 kgCO2e/m².",
+      "notes": "Bottom-up estimate: materials of a European mounting system inventory times Australian NABERS factors. The 1.92 kg/m² of recycled HDPE (ballast trays) is left out, as NABERS has no polyethylene factor; ballast itself is not in the inventory. Packaging and transport are left out.",
+      "added": "2026-12-24"
+    },
+    {
+      "id": "estimate/pv/inverter-string",
+      "name": "PV inverter, string, about 10 kW (estimate)",
+      "type": "Solar PV",
+      "category": "Inverters",
+      "description": "Grid-connected string inverter for rooftop PV: per kW of rated AC power, for a 10 kW inverter.",
+      "declared_unit": "kW",
+      "gwp": { "per_unit": { "default": 91.9 } },
+      "data_quality": { "rating": "Estimate" },
+      "reference": "Tschümperlin L., Stolz P., Wyss F., Frischknecht R., Life cycle assessment of low power solar inverters (2.5 to 20 kW), treeze Ltd. for IEA PVPS Task 12 (2016-10-03), section 4.2.1: 358 kgCO2e for manufacture and disposal of the average 2.5 kW inverter. Its inventory (also IEA PVPS T12-19:2020 Table 39) scales every input with mass, M = 6.03 × P^0.68 (section 2.3), so 10 kW: 358 × (10/2.5)^0.68 = 919 kgCO2e = 91.9 kgCO2e/kW.",
+      "notes": "Per kW falls with size: 143 kgCO2e/kW at 2.5 kW, 115 at 5 kW, 74 at 20 kW (same scaling). Inventory from three European manufacturers, 2016, ecoinvent 2.2 background: an estimate. Includes disposal of the inverter, so slightly more than A1-A3.",
+      "added": "2026-12-24"
     }
   ]
 }

@@ -56,8 +56,8 @@
         "category": { "type": "string", "description": "Category within the type, e.g. '>25 MPa to ≤32 MPa'." },
         "description": { "type": "string" },
         "declared_unit": {
-          "enum": ["kg", "t", "m", "m2", "m3", "unit"],
-          "description": "Unit that gwp.per_unit refers to."
+          "enum": ["kg", "t", "m", "m2", "m3", "kW", "unit"],
+          "description": "Unit that gwp.per_unit refers to. kW is rated power: kW AC for inverters, kWp for PV modules."
         },
         "stages": { "type": "string", "description": "Overrides source.stages for this factor." },
         "gwp": {
