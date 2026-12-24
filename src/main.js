@@ -35,6 +35,8 @@ import { applyWindows, EDGE_MARGIN, facadeEdges, normaliseWindowRow, ORIENTATION
 import { assemblyParts, lifeCycle, loadLifecycleDb, MODULE_D, normaliseLifecycle, OPTIONAL, perKg, STAGES, stageTotal, transportFactor, wasteRule } from "./lifecycle.js";
 import { equatorBearing, optimalTilt } from "./solar.js";
 import { ACTIONS, defaultElement, EXTENTS, existingKeys, isExisting, removedRoofArea, reuseCarbon } from "./reuse.js";
+import { apply as applyDesign, basisOf, compare, METRICS, nextName, normaliseOption, sameDesign, snapshot, staleReasons } from "./options.js";
+import { normaliseProject } from "./project.js";
 
 const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
@@ -91,27 +93,24 @@ function loadProject() {
     return normalise(defaultProject());
 }
 
+/** Every field of a project with its default (project.js); hoisted, since the project loads above. */
 function normalise(p) {
-    return {
-        version: 1,
-        site: { ...DEFAULT_SITE, ...p.site },
-        thermal: { ...DEFAULT_THERMAL, ...p.thermal },
-        // Headline and emission factor overrides (operational.js); a factor not overridden follows the site's location.
-        energy: normaliseEnergy(p.energy),
-        // Whole-life carbon: study period, modules counted, site activities (lifecycle.js).
-        lifecycle: normaliseLifecycle(p.lifecycle),
-        buildings: p.buildings.map((b) => newBuilding(b)),
-    };
+    return normaliseProject(p);
 }
 
 function persist() {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(state.project));
+    try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state.project));
+    } catch (e) {
+        // About 5 MB per origin, shared with the climate cache and other GitHub Pages projects.
+        setStatus("The browser's storage is full, so this project is no longer kept in the browser: use Save to keep it as a .json file (or delete some options).", true);
+    }
 }
 
 // ---------- panel layout: left tabs, folding groups ----------
 
 const UI_KEY = "rcc.ui.v1";
-const RIGHT_TABS = ["area", "embodied", "thermal", "energy", "lifecycle", "reuse"];
+const RIGHT_TABS = ["area", "embodied", "thermal", "energy", "lifecycle", "reuse", "compare"];
 // includePv: the Embodied tab's totals count roof PV (modules, mounting, inverters).
 const defaultUi = () => ({ tab: "massing", rightTab: "area", folds: {}, includePv: true });
 const ui = (() => {
@@ -139,6 +138,7 @@ function setRightTab(tab) {
     $("right-panel").dataset.tab = tab;
     for (const btn of document.querySelectorAll("#right-panel .tabs button")) btn.setAttribute("aria-selected", btn.dataset.tab === tab);
     saveUi();
+    if (tab === "compare") renderCompare(); // drawn only while it is open
 }
 
 /** A collapsible group; whether it is open is remembered across sessions. */
@@ -1268,6 +1268,7 @@ function renderMetrics() {
     renderCarbon();
     renderThermal();
     updateReuseNumbers();
+    renderOptionBar(); // whether the working design still matches the open option
 }
 
 /** Embodied tab: the site total, carbon per building, and the selected building's carbon per element, with roof PV. */
@@ -1542,6 +1543,7 @@ function renderLifecycle() {
     $("lc-method").innerHTML = lifecycleMethod();
     bindTabLinks(".for-lifecycle");
     renderReuseResults(); // the reuse comparison needs the same life cycle results
+    renderCompare(); // and so does the comparison of options
 }
 
 /** Horizontal stacked bars by stage: all buildings, then each building; module D hatched, left of zero. */
@@ -1654,6 +1656,448 @@ function lifecycleMethod() {
         <li>The PV counts when it does on the Embodied tab (Include PV). Parts with no mass (a factor without density or mass per unit) leave A4, A5, B4 and C incomplete (+).</li>
         <li>Not included: B1–B3, B5, B7, the carbon of HVAC equipment, and future grid decarbonisation. UK default scenarios are used for every site until local ones are added in data/lifecycle/.</li>
     </ul>`;
+}
+
+// ---------- design options (left panel option bar; right panel Compare tab) ----------
+
+/** True once every database the results need has loaded. */
+const resultsReady = () => !!(carbon.calc && lifecycleData.db && hvac.db && energyData.db);
+
+const activeOption = () => state.project.options.find((o) => o.id === state.project.activeOption) ?? null;
+
+/** The working design has changes not saved in an option (the active one, or any when none is active). */
+function workingDirty() {
+    const p = state.project;
+    const a = activeOption();
+    return a ? !sameDesign(p, a.design) : !p.options.some((o) => sameDesign(p, o.design));
+}
+
+/** What a design's summary depends on now, or null before the libraries load (see options.js). */
+function currentBasis(design) {
+    if (!carbon.adb || !carbon.fdb) return null;
+    return basisOf(design, state.project.site, { assembly: (id) => carbon.adb.get(id), factor: (id) => carbon.fdb.get(id) }, { includePv: ui.includePv });
+}
+
+/** Why an option's summary is out of date: an empty list when it is current (or can't be judged yet). */
+function staleOf(o) {
+    const basis = currentBasis(o.design);
+    return basis ? staleReasons(o.summary, basis) : o.summary ? [] : ["not calculated"];
+}
+
+/** The comparison numbers of the working design, from the results on the other tabs. */
+function summariseWorking() {
+    const p = state.project;
+    const s = siteMetrics(p, results());
+    const climate = siteClimate();
+    const factors = siteFactors();
+    const withPv = ui.includePv;
+    const rows = p.buildings.map((b) => {
+        const h = heatLossOf(b);
+        const d = h ? deliveredOf(b, h) : null;
+        const pv = pvOf(b);
+        return { c: carbonOf(b), pc: pvCarbonOf(b), h, d, pv, net: pv && d ? netOfPv(d, pv.monthly) : d };
+    });
+    const sum = (f) => rows.reduce((t, x) => t + (f(x) ?? 0), 0);
+    const H = sum((x) => x.h?.H);
+    const thermalComplete = rows.every((x) => x.h?.complete);
+    const dem = rows.some((x) => x.h) ? demand(H, climate) : null;
+    const site = sumDelivered(rows.map((x) => x.d));
+    let operational = 0;
+    let opComplete = !!factors && rows.every((x) => x.net);
+    for (const x of rows) {
+        const oc = x.net && factors ? operationalCarbon(x.net, factors, { headline: p.energy.headline }) : null;
+        if (oc) {
+            operational += oc.kg;
+            if (!oc.complete) opComplete = false;
+        }
+    }
+    const lc = siteLifeCycle();
+    const kgElements = sum((x) => x.c?.kg);
+    const kgPv = sum((x) => x.pc?.kg);
+    return {
+        basis: currentBasis(snapshot(p)),
+        calculated: new Date().toISOString(),
+        buildings: p.buildings.length,
+        area: { gfa: s.gfa, far: s.far, coverage: s.coverage, height: s.height, footprint: s.footprintArea },
+        embodied: { kg: kgElements + (withPv ? kgPv : 0), elements: kgElements, pv: kgPv, includesPv: withPv, complete: rows.every((x) => x.c?.complete && (!withPv || !x.pc || x.pc.complete)) },
+        thermal: dem ? { H, heating: dem.heating, cooling: dem.cooling, complete: thermalComplete } : null,
+        energy: site
+            ? { delivered: site.annual, pv: sum((x) => x.pv?.annual), operational: factors ? operational : null, complete: site.complete && thermalComplete, operationalComplete: opComplete && site.complete && thermalComplete }
+            : null,
+        lifecycle: lc ? { period: lc.period, stages: { ...lc.stages }, total: lc.total, complete: lc.complete } : null,
+    };
+}
+
+/** Geometry of a project's buildings without drawing them: id → { result, arena }. Dispose the arenas after. */
+function buildHeadless(project) {
+    const built = new Map();
+    for (const b of project.buildings) {
+        const arena = new Arena();
+        try {
+            const result = generateBuilding(b, arena);
+            applyWindows(b, result.metrics, project.site.north ?? 0);
+            built.set(b.id, { result, arena });
+        } catch {
+            arena.dispose();
+        }
+    }
+    return built;
+}
+
+/** The summary of a design other than the working one: its geometry built, summarised, and freed. */
+function summariseDesign(design) {
+    const working = state.project;
+    const built = state.built;
+    const temp = applyDesign(working, design);
+    const tempBuilt = buildHeadless(temp);
+    state.project = temp;
+    state.built = tempBuilt;
+    try {
+        return summariseWorking();
+    } finally {
+        state.project = working;
+        state.built = built;
+        for (const { arena } of tempBuilt.values()) arena.dispose();
+    }
+}
+
+function optionsChanged(message) {
+    persist();
+    renderOptionBar();
+    renderCompare();
+    if (message) setStatus(message);
+}
+
+function saveAsOption() {
+    const p = state.project;
+    const name = prompt("Save the working design as a new option. Name:", nextName(p.options));
+    if (name == null) return;
+    const note = prompt("Note (optional): what makes this option different?", "");
+    if (note == null) return;
+    const o = normaliseOption({ name, note, design: snapshot(p) }, (d) => d, p.options.length);
+    o.summary = resultsReady() ? summariseWorking() : null;
+    p.options.push(o);
+    p.activeOption = o.id;
+    p.referenceOption ??= o.id;
+    optionsChanged(`Saved ${o.name}`);
+}
+
+function updateOption() {
+    const o = activeOption();
+    if (!o) return saveAsOption();
+    o.design = snapshot(state.project);
+    o.summary = resultsReady() ? summariseWorking() : null;
+    o.updated = new Date().toISOString();
+    optionsChanged(`Updated ${o.name}`);
+}
+
+function switchOption(id) {
+    const p = state.project;
+    const o = p.options.find((x) => x.id === id);
+    if (!o || (id === p.activeOption && !workingDirty())) return renderOptionBar();
+    const a = activeOption();
+    if (workingDirty() && !confirm(`Open ${o.name}?\n\nThe working design has changes not saved in ${a ? a.name : "an option"}; they will be lost. Cancel, then ${a ? `Update ${a.name} or ` : ""}Save as option, to keep them.`)) return renderOptionBar();
+    state.project = { ...applyDesign(p, o.design), activeOption: o.id };
+    persist();
+    renderThermalInputs();
+    rebuildAll();
+    select(state.project.buildings.find((b) => b.id === state.selectedId)?.id ?? state.project.buildings[0]?.id ?? null);
+    renderOptionBar();
+    renderCompare();
+    setStatus(`Opened ${o.name}`);
+}
+
+function duplicateOption(id) {
+    const p = state.project;
+    const i = p.options.findIndex((x) => x.id === id);
+    if (i < 0) return;
+    const now = new Date().toISOString();
+    const copy = { ...JSON.parse(JSON.stringify(p.options[i])), id: normaliseOption({}, (d) => d).id, name: `${p.options[i].name} copy`, created: now, updated: now };
+    p.options.splice(i + 1, 0, copy);
+    optionsChanged(`Duplicated ${p.options[i].name}`);
+}
+
+function renameOption(id) {
+    const o = state.project.options.find((x) => x.id === id);
+    if (!o) return;
+    const name = prompt("Name:", o.name);
+    if (name == null || !name.trim()) return;
+    const note = prompt("Note:", o.note);
+    o.name = name.trim();
+    if (note != null) o.note = note;
+    optionsChanged();
+}
+
+function deleteOption(id) {
+    const p = state.project;
+    const o = p.options.find((x) => x.id === id);
+    if (!o || !confirm(`Delete ${o.name}?\n\nIts design and results are removed from the project. The working design stays as it is. This cannot be undone.`)) return;
+    p.options = p.options.filter((x) => x !== o);
+    if (p.activeOption === id) p.activeOption = null;
+    if (p.referenceOption === id) p.referenceOption = p.options[0]?.id ?? null;
+    optionsChanged(`Deleted ${o.name}`);
+}
+
+function setReference(id) {
+    state.project.referenceOption = id;
+    optionsChanged();
+}
+
+let recalculating = false;
+/** Recalculate every out-of-date option, one at a time, freeing each option's geometry before the next. */
+async function recalculateAll() {
+    if (recalculating) return;
+    if (!resultsReady()) return setStatus("Still loading the data: try again in a moment", true);
+    const list = state.project.options.filter((o) => staleOf(o).length);
+    recalculating = true;
+    try {
+        for (const [i, o] of list.entries()) {
+            setStatus(`Recalculating ${o.name} (${i + 1} of ${list.length})…`);
+            await new Promise((r) => setTimeout(r));
+            o.summary = sameDesign(state.project, o.design) ? summariseWorking() : summariseDesign(o.design);
+        }
+    } finally {
+        recalculating = false;
+    }
+    optionsChanged(list.length ? `Recalculated ${list.length} option${list.length > 1 ? "s" : ""}` : "Every option is up to date");
+}
+
+/** Left panel: which option is open, a switcher, and Save. */
+function renderOptionBar() {
+    const bar = $("option-bar");
+    if (!bar) return;
+    const p = state.project;
+    const dirty = workingDirty();
+    const a = activeOption();
+    bar.replaceChildren();
+    const label = document.createElement("span");
+    label.className = "ob-label";
+    label.textContent = "Option";
+    bar.append(label);
+    if (p.options.length) {
+        const sel = document.createElement("select");
+        sel.title = "Open a saved design option";
+        if (!a) sel.add(new Option("Working design (not saved)", "", true, true));
+        for (const o of p.options) sel.add(new Option(`${o.name}${o.id === p.activeOption && dirty ? " · changed" : ""}`, o.id, false, o.id === p.activeOption));
+        sel.onchange = () => sel.value && switchOption(sel.value);
+        bar.append(sel);
+    } else {
+        const none = document.createElement("span");
+        none.className = "ob-none";
+        none.textContent = "Working design";
+        none.title = "No options saved yet: save the design as an option to compare it with others on the Compare tab";
+        bar.append(none);
+    }
+    const save = document.createElement("button");
+    if (a && dirty) {
+        save.textContent = "Update";
+        save.title = `Save the working design over ${a.name}`;
+        save.onclick = updateOption;
+        const asNew = document.createElement("button");
+        asNew.textContent = "Save as…";
+        asNew.title = "Save the working design as a new option";
+        asNew.onclick = saveAsOption;
+        bar.append(save, asNew);
+    } else {
+        save.textContent = "Save as option…";
+        save.title = "Save the working design as a new option, to compare it on the right panel's Compare tab";
+        save.onclick = saveAsOption;
+        save.disabled = !!a && !dirty;
+        if (!save.disabled) bar.append(save);
+    }
+}
+
+/** Right panel Compare tab: the options, the comparison table and charts. */
+function renderCompare() {
+    const box = $("compare");
+    if (!box) return;
+    $("compare-method").innerHTML = compareMethod();
+    if (ui.rightTab !== "compare") return; // drawn when the tab is opened
+    const p = state.project;
+    const dirty = workingDirty();
+    const a = activeOption();
+    // The open option's summary follows its results while the working design matches it.
+    if (a && !dirty && resultsReady() && !recalculating && staleOf(a).length && p.buildings.every((b) => state.built.has(b.id))) {
+        a.summary = summariseWorking();
+        persist();
+    }
+    const stale = new Map(p.options.map((o) => [o.id, staleOf(o)]));
+    const anyStale = [...stale.values()].some((r) => r.length);
+    let html = `<div class="cmp-actions">
+        <button id="cmp-save" title="Save the working design as a new option">Save as option…</button>
+        ${a && dirty ? `<button id="cmp-update" title="Save the working design over ${esc(a.name)}">Update ${esc(a.name)}</button>` : ""}
+        ${anyStale ? `<button id="cmp-recalc" title="Rebuild and recalculate every out-of-date option, one at a time">Recalculate all</button>` : ""}
+        ${p.options.length ? `<button id="cmp-csv" title="One row per option, the table's metrics">Export CSV</button>` : ""}
+    </div>`;
+    if (!p.options.length) {
+        html += `<p class="empty">No options saved yet.</p><p class="note">Save the working design as an option, change the design, save it again as another, and compare them here. Each option keeps its own buildings and settings; the site and the libraries are shared.</p>`;
+        box.innerHTML = html;
+        $("compare-table").replaceChildren();
+        $("compare-charts").replaceChildren();
+        bindCompareActions();
+        return;
+    }
+    html += `<ul class="cmp-list">${p.options
+        .map((o) => {
+            const why = stale.get(o.id);
+            const isRef = o.id === p.referenceOption;
+            const isActive = o.id === p.activeOption;
+            return `<li class="${isActive ? "active" : ""}" data-opt="${esc(o.id)}">
+                <div class="cmp-head"><b>${esc(o.name)}</b>${isActive ? `<span class="cmp-tag" title="The working design was opened from or saved to this option">${dirty ? "open · changed" : "open"}</span>` : ""}${isRef ? `<span class="cmp-tag ref" title="The other options are compared with this one">reference</span>` : ""}${why.length ? `<span class="cmp-tag stale" title="Out of date: ${esc(why.join("; "))}">⟳ out of date</span>` : ""}</div>
+                ${o.note ? `<div class="cmp-note">${esc(o.note)}</div>` : ""}
+                <div class="cmp-meta">${o.design.buildings.length} building${o.design.buildings.length === 1 ? "" : "s"} · saved ${esc(new Date(o.updated).toLocaleString(undefined, { dateStyle: "medium", timeStyle: "short" }))}</div>
+                <div class="cmp-btns">
+                    <button data-act="open"${isActive && !dirty ? " disabled" : ""} title="Load this option into the working design">Open</button>
+                    <button data-act="ref"${isRef ? " disabled" : ""} title="Compare the other options with this one">Reference</button>
+                    <button data-act="dup" title="Copy this option">Duplicate</button>
+                    <button data-act="rename" title="Rename it or change its note">Rename</button>
+                    <button data-act="del" title="Delete this option">Delete</button>
+                </div>
+            </li>`;
+        })
+        .join("")}</ul>`;
+    box.innerHTML = html;
+    bindCompareActions();
+
+    // The table: every option, plus the working design while it has unsaved changes.
+    const columns = p.options.map((o) => ({ id: o.id, name: o.name, summary: o.summary, stale: stale.get(o.id).length > 0 }));
+    if (dirty && resultsReady()) columns.push({ id: "working", name: "Working design", summary: summariseWorking(), stale: false, working: true });
+    const cmp = compare(columns, p.referenceOption);
+    $("compare-table").innerHTML = compareTable(cmp) ;
+    $("compare-charts").innerHTML = compareCharts(columns);
+}
+
+function bindCompareActions() {
+    const on = (id, f) => {
+        const el = $(id);
+        if (el) el.onclick = f;
+    };
+    on("cmp-save", saveAsOption);
+    on("cmp-update", updateOption);
+    on("cmp-recalc", recalculateAll);
+    on("cmp-csv", () => download("rapid-carbon-options.csv", compareCsv(), "text/csv"));
+    const acts = { open: switchOption, ref: setReference, dup: duplicateOption, rename: renameOption, del: deleteOption };
+    for (const btn of document.querySelectorAll("#compare [data-act]")) btn.onclick = () => acts[btn.dataset.act](btn.closest("[data-opt]").dataset.opt);
+}
+
+/** A metric's value as shown: scaled, rounded, "–" when missing. */
+function metricText(m, v) {
+    if (v == null) return "–";
+    const x = v * (m.scale ?? 1);
+    return fmt(x, m.digits ?? (Math.abs(x) < 10 && m.scale ? 1 : 0));
+}
+
+function compareTable(cmp) {
+    const head = cmp.columns
+        .map((c) => `<th class="${c.id === cmp.reference ? "ref" : ""}${c.working ? " working" : ""}" title="${esc(c.id === cmp.reference ? "Reference: the others are compared with it" : c.working ? "The working design, with changes not saved in an option" : "")}">${esc(c.name)}${c.id === cmp.reference ? "<small>reference</small>" : ""}${c.stale ? `<small class="stale">⟳ out of date</small>` : ""}</th>`)
+        .join("");
+    const body = cmp.rows
+        .map((r) => {
+            const cells = r.cells
+                .map((x, i) => {
+                    const c = cmp.columns[i];
+                    const val = metricText(r, x.v) + (x.v != null && !x.complete ? `<span class="as-plus">+</span>` : "");
+                    let diff = "";
+                    if (x.diff != null) {
+                        const pct = x.pct != null && Math.abs(x.pct) < 100 ? `${x.pct >= 0 ? "+" : "−"}${fmt(Math.abs(x.pct) * 100)} %` : `${x.diff >= 0 ? "+" : "−"}${metricText(r, Math.abs(x.diff))}`;
+                        diff = `<div class="cmp-diff ${x.verdict ?? ""}" title="${esc(`${x.diff >= 0 ? "+" : "−"}${metricText(r, Math.abs(x.diff))} ${r.unit} against the reference${x.verdict ? `: ${x.verdict}` : ""}`)}">${pct}</div>`;
+                    }
+                    return `<td class="${c.id === cmp.reference ? "ref" : ""}${x.stale ? " stale" : ""}${x.best ? " best" : ""}"${x.best ? ` title="Best of the options"` : ""}>${val}${diff}</td>`;
+                })
+                .join("");
+            return `<tr><td title="${esc(r.better ? `${r.better === "lower" ? "Lower" : "Higher"} is better` : "A size, neither better nor worse")}">${esc(r.label)}<small>${esc(r.unit)}</small></td>${cells}</tr>`;
+        })
+        .join("");
+    return `<div class="cmp-scroll"><table class="metrics cmp-table"><thead><tr><th></th>${head}</tr></thead><tbody>${body}</tbody></table></div>
+        <p class="note">Differences from the reference, green where better and red where worse; bold is the best of the up-to-date options. <span class="as-plus">+</span> incomplete; ⟳ out of date: recalculate. Per m² values are per m² GFA.</p>`;
+}
+
+/** Whole-life carbon by stage per option, and kgCO2e/m² GFA per option: hand-drawn horizontal bars. */
+function compareCharts(columns) {
+    const withLc = columns.filter((c) => c.summary?.lifecycle);
+    if (!withLc.length) return `<p class="empty">No whole-life results yet.</p>`;
+    const W = 288, rowH = 32, top = 4;
+    const label = (c) => c.name + (c.stale ? " ⟳" : "");
+    // Stacked by stage, on one scale.
+    const max = Math.max(1, ...withLc.map((c) => c.summary.lifecycle.total));
+    const scale = (W - 2) / max;
+    let svg = `<svg class="lc-chart" viewBox="0 0 ${W} ${top + withLc.length * rowH}" role="img" aria-label="Whole-life carbon by stage for each option">`;
+    withLc.forEach((c, i) => {
+        const y = top + i * rowH;
+        const lc = c.summary.lifecycle;
+        svg += `<text x="0" y="${y + 10}" class="lc-name">${esc(label(c))}</text><text x="${W}" y="${y + 10}" text-anchor="end" class="lc-val">${tonnes(lc.total)} t${lc.complete ? "" : "+"}</text>`;
+        let at = 1;
+        const segs = STAGES.filter((s) => lc.stages[s.key] > 1e-6);
+        segs.forEach((s, j) => {
+            const w = lc.stages[s.key] * scale;
+            const gap = j < segs.length - 1 && w > 3 ? 1.5 : 0;
+            svg += `<rect x="${at}" y="${y + 14}" width="${Math.max(0.5, w - gap)}" height="10" fill="${s.color}"><title>${esc(`${c.name}, ${s.label} ${s.name}: ${carbonText(lc.stages[s.key])}`)}</title></rect>`;
+            at += w;
+        });
+    });
+    svg += `</svg>`;
+    const used = STAGES.filter((s) => withLc.some((c) => c.summary.lifecycle.stages[s.key] > 1e-6));
+    const legend = `<div class="th-legend lc-legend">${used.map((s) => `<span title="${esc(s.name)}"><i style="background:${s.color}"></i>${s.label}</span>`).join("")}</div>`;
+    // Per m² GFA: upfront (A1–A5) and the rest of the whole life, one bar per option.
+    const per = withLc.map((c) => {
+        const lc = c.summary.lifecycle;
+        const gfa = c.summary.area?.gfa || 0;
+        const up = lc.stages.A1A3 + lc.stages.A4 + lc.stages.A5;
+        return { c, up: gfa ? up / gfa : 0, rest: gfa ? (lc.total - up) / gfa : 0 };
+    });
+    const pmax = Math.max(1, ...per.map((x) => x.up + x.rest));
+    const ps = (W - 2) / pmax;
+    let svg2 = `<svg class="lc-chart" viewBox="0 0 ${W} ${top + per.length * rowH}" role="img" aria-label="Whole-life carbon per m² GFA for each option">`;
+    per.forEach((x, i) => {
+        const y = top + i * rowH;
+        svg2 += `<text x="0" y="${y + 10}" class="lc-name">${esc(label(x.c))}</text><text x="${W}" y="${y + 10}" text-anchor="end" class="lc-val">${fmt(x.up + x.rest)} kg/m²</text>`;
+        const wu = x.up * ps;
+        svg2 += `<rect x="1" y="${y + 14}" width="${Math.max(0.5, wu - (x.rest > 0 && wu > 3 ? 1.5 : 0))}" height="10" fill="#3b4a5c"><title>${esc(`${x.c.name}: upfront A1–A5 ${fmt(x.up)} kgCO2e/m² GFA`)}</title></rect>`;
+        if (x.rest > 0) svg2 += `<rect x="${1 + wu}" y="${y + 14}" width="${Math.max(0.5, x.rest * ps)}" height="10" fill="#a9b4c2"><title>${esc(`${x.c.name}: in use and end of life (B4, B6, C) ${fmt(x.rest)} kgCO2e/m² GFA`)}</title></rect>`;
+    });
+    svg2 += `</svg>`;
+    const legend2 = `<div class="th-legend lc-legend"><span><i style="background:#3b4a5c"></i>Upfront A1–A5</span><span><i style="background:#a9b4c2"></i>B4, B6, C</span></div>`;
+    const period = withLc[0].summary.lifecycle.period;
+    const mixed = withLc.some((c) => c.summary.lifecycle.period !== period);
+    return `<h3 class="cmp-h">Whole-life carbon by stage, tCO2e</h3>${svg}${legend}<h3 class="cmp-h">Whole-life carbon per m² GFA</h3>${svg2}${legend2}
+        <p class="note">${mixed ? "The options have different study periods: compare them with care." : `Over ${period} years, each option with its own Life cycle settings.`} Module D is left out. Hover a bar for its value.</p>`;
+}
+
+function compareMethod() {
+    return `<ul class="method">
+        <li>An <b>option</b> keeps its own buildings (massing, windows, assemblies, systems, PV, partitions, reuse) and settings (air change rate, emission factor overrides and headline, life cycle settings). The site, its climate and the carbon factor and assembly libraries are shared by all options.</li>
+        <li>Each option's results are saved with it, so options are compared without rebuilding them. They go <b>out of date</b> when the site or its climate, an assembly or carbon factor the option uses, the PV setting of the Embodied tab, or the app's calculations change: <b>Recalculate all</b> rebuilds each out-of-date option in turn.</li>
+        <li>The numbers are those of the other tabs, for all buildings: Embodied (A1–A3${ui.includePv ? ", with roof PV" : ", without roof PV"}), Thermal (demand by degree days), Energy (delivered energy, PV, operational carbon per year) and Life cycle (A1–C, D apart).</li>
+        <li>Options travel in the saved project .json; the browser keeps them too while there is room.</li>
+    </ul>`;
+}
+
+function compareCsv() {
+    const p = state.project;
+    const cols = METRICS.map((m) => `${snake(m.key)}_${m.unit.replace(/[^a-zA-Z0-9]+/g, "_").replace(/_+$/, "").toLowerCase() || "ratio"}`);
+    const head = ["option", "note", "reference", "open", "out_of_date", "calculated", ...cols, ...STAGES.map((s) => `lc_${s.key.toLowerCase()}_kgco2e`), "lc_period_yr", "embodied_includes_pv", "embodied_complete", "thermal_complete", "energy_complete", "lifecycle_complete"];
+    const r = (v) => (v == null ? "" : Math.round(v * 1000) / 1000);
+    const rows = p.options.map((o) => {
+        const s = o.summary ?? {};
+        return [
+            o.name,
+            o.note,
+            o.id === p.referenceOption,
+            o.id === p.activeOption,
+            staleOf(o).length > 0,
+            s.calculated ?? "",
+            ...METRICS.map((m) => (o.summary ? r(m.get(s) != null ? m.get(s) * (m.scale ?? 1) : null) : "")),
+            ...STAGES.map((st) => r(s.lifecycle?.stages[st.key])),
+            s.lifecycle?.period ?? "",
+            s.embodied?.includesPv ?? "",
+            s.embodied?.complete ?? "",
+            s.thermal?.complete ?? "",
+            s.energy?.complete ?? "",
+            s.lifecycle?.complete ?? "",
+        ];
+    });
+    const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
+    return [head, ...rows].map((x) => x.map(esc).join(",")).join("\n");
 }
 
 // ---------- UI: adaptive reuse (left panel Reuse tab: inputs; right panel Reuse tab: results) ----------
@@ -2955,6 +3399,7 @@ async function main() {
     renderBuildingForm();
     renderConstructions();
     renderSystems();
+    renderOptionBar();
     loadCarbon(); // in the background, next to the kernel
     loadHvac();
     loadEnergyFactors();

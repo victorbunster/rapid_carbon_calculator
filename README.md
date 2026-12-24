@@ -137,9 +137,10 @@ then location and climate), **Massing** (the selected building's shape),
 [Embodied carbon of the model](#embodied-carbon-of-the-model)), **Systems** (its heating
 and cooling systems, see [Delivered energy](#delivered-energy)) and **Reuse** (optional: an
 existing building kept and adapted, see [Adaptive reuse](#adaptive-reuse)). The building list
-stays at the top of every tab but Site.
+stays at the top of every tab but Site. Above the tabs, the **Option** bar shows which design
+option is open and saves the working design as an option (see [Design options](#design-options)).
 
-The right panel has six tabs for the results:
+The right panel has seven tabs for the results:
 
 | Tab          | Shows                                                                                   |
 |--------------|-----------------------------------------------------------------------------------------|
@@ -149,12 +150,13 @@ The right panel has six tabs for the results:
 | **Energy**   | delivered energy by end use and energy carrier, roof PV generation, self-use and export, operational carbon and the emission factors used, the selected building's systems, and delivered energy, PV and carbon per month (see [Delivered energy](#delivered-energy), [Roof PV](#roof-pv) and [Operational carbon](#operational-carbon)) |
 | **Life cycle** | whole-life carbon over the study period by stage, cumulative over time, and the selected building by element and stage (see [Whole-life carbon](#whole-life-carbon)) |
 | **Reuse**    | for existing buildings: the carbon avoided against demolishing and building new, upfront and over the study period, by stage and by element (see [Adaptive reuse](#adaptive-reuse)) |
+| **Compare**  | the saved design options side by side: areas, embodied, thermal, energy and whole-life results, differences from a reference option, and charts (see [Design options](#design-options)) |
 
 Parameter groups and the right panel's sections fold away: click their heading. The
 app remembers the tabs and which groups are open.
 
 **Reset.** **Reset** in the top bar starts again from scratch: after you confirm, the
-buildings, site, climate, thermal settings and emission factor overrides return to the defaults (one 15 × 30 m
+buildings, site, climate, thermal settings, emission factor overrides and design options return to the defaults (one 15 × 30 m
 building with a reverse-cycle split system on a 60 × 40 m site) and both panels return to their first tabs. It cannot be
 undone, so **Save** first to keep the project. Your own carbon factors and assemblies
 are kept.
@@ -763,6 +765,50 @@ over the study period, and the two schemes by stage and by element.
 - The settings are saved with each building; Reset returns every building to new build. The
   metrics CSV adds the reuse settings, demolition, new build's carbon and the carbon avoided.
 
+## Design options
+
+Save the working design as a named **option**, keep changing it, save more options, and compare
+them on the right panel's **Compare** tab. Older projects open with no options: the design you
+edit is the working design.
+
+- **Save as option…** (on the Option bar or the Compare tab) asks for a name and a note.
+  **Update** saves the working design over the open option; the Option bar says "changed" when
+  the working design no longer matches it.
+- **Open** (or pick it on the Option bar) loads an option into the working design and rebuilds
+  it. If the working design has unsaved changes, the app asks first.
+- **Duplicate**, **Rename**, **Delete** (after a confirmation) and **Reference**: the other
+  options are compared with the reference.
+
+**What an option owns and what is shared.** Each option has its own buildings (massing, windows,
+assemblies, systems, PV, partitions, reuse) and its own result settings: the air change rate, the
+emission factor overrides and headline, and the life cycle settings. The site (location,
+climate, north, size) and the carbon factor and assembly libraries are shared by all options.
+The list is in [`src/options.js`](src/options.js).
+
+**The comparison.** Each option's results are saved with it, so the Compare tab shows every
+option without rebuilding its geometry. The table has one column per option, plus the working
+design while it has unsaved changes. Its rows are GFA, plot ratio and height; embodied carbon
+(A1–A3, total and per m² GFA); heating, cooling and delivered energy per m² GFA; PV generation;
+operational carbon per year; upfront (A1–A5) and whole-life carbon, total and per m². Under each
+value is its difference from the reference: green where better, red where worse, with the
+absolute difference in the tooltip. GFA, plot ratio and height are sizes, so they are neither.
+Bold marks the best of the up-to-date, complete values. The charts give whole-life carbon by
+EN 15978 stage, and per m² GFA split into upfront and the rest, for each option.
+
+**Out of date.** An option's saved results go out of date when the site or its climate, an
+assembly or carbon factor it uses, the Embodied tab's PV setting, or the app's calculations
+change. Its tooltip says why. **Recalculate all** rebuilds each out-of-date option in turn,
+freeing each option's geometry before the next. The open option's results update themselves
+while the working design matches it.
+
+**Storage.** Options travel in the saved project `.json`. Ten options of ten buildings come to
+about 200 KB in the browser (400 KB as formatted JSON), well within the browser's storage, but
+that storage (about 5 MB) is shared with the climate cache and other GitHub Pages projects. If it
+fills up, the app says so: use **Save** to keep the project as a file.
+
+**Export.** **Export CSV** on the Compare tab writes one row per option, with the table's
+metrics, whole-life carbon by stage and the completeness of each result.
+
 ## Metrics
 
 | Metric        | Definition                                                     |
@@ -804,7 +850,8 @@ electricity factor, matching falls back from region to country to world, and the
 works. `test_lifecycle_db.py` checks the whole-life carbon defaults in `data/lifecycle/` against
 IStructE's tables, the replacement rule at its edges, and broken examples.
 `test_assembly_db.py` checks the assembly library: every type has examples, the partitions are
-complete with internal surfaces on both faces and come close to NABERS's partition systems, and
+complete with internal surfaces on both faces and come close to NABERS's partition systems, the
+existing and upgrade assemblies of the Reuse tab are complete and marked with their role, and
 an unknown type fails. `test_carbon_db.py` checks the embodied carbon factor files: each validates, every estimate is
 rated and cited, the kW unit is accepted, and the PV estimates match the arithmetic their
 references state.
@@ -830,7 +877,11 @@ the area for each use, the overrides, the optional slot that leaves the total co
 surfaces of a partition and the service lives of its linings; and the section diagrams of every
 library assembly: each layer, framing member, window frame and the scale bar at the drawing's
 scale, the overall dimension equal to the thickness, no text outside the drawing or overlapping,
-and a temperature profile that rises from outside to inside and matches the U-value's heat flow.
+and a temperature profile that rises from outside to inside and matches the U-value's heat flow;
+and adaptive reuse: each action against a hand calculation, the share kept, the combined U-value,
+demolition, the new-build baseline, an existing podium, and retained parts in the life cycle;
+and design options: snapshot and apply, what is shared and owned, a project with options
+through `normaliseProject()`, the comparison with a reference and out-of-date detection.
 They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
@@ -860,6 +911,8 @@ src/pv.js           roof PV: panels per roof plane, monthly generation, self-use
 src/pvCarbon.js     embodied carbon of roof PV: modules, mounting and inverters, and the carbon payback
 src/lifecycle.js    whole-life carbon: EN 15978 modules A–C (and D apart), service lives, waste, the timeline
 src/reuse.js        adaptive reuse: existing elements kept, upgraded or replaced, demolition, the new-build baseline
+src/options.js      design options: what an option owns, snapshot and apply, out-of-date results, the comparison
+src/project.js      a project with every field's default filled in (older projects, Reset)
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
 src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)
@@ -933,8 +986,8 @@ Planned next, roughly in order. Each item has an implementation prompt in
    [Internal partitions](#internal-partitions)).
 9. **Adaptive reuse features.** Done: existing buildings kept, upgraded or partly replaced,
    compared with demolition and new build (see [Adaptive reuse](#adaptive-reuse)).
-10. **Comparative analysis.** Save design options and compare their areas, embodied
-    carbon, thermal demand and life cycle carbon side by side.
+10. **Comparative analysis.** Done: design options saved with the project and compared side
+    by side (see [Design options](#design-options)).
 11. **Windows in the energy demand.** Window U-values already count in the heat loss. This step
     would add the windows' solar gains by orientation, with the glazing's g-value, the frame
     share and shading, plus internal gains. It would use a monthly method with gain

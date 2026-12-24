@@ -18,7 +18,7 @@ html, body { margin: 0; height: 100%; }
 
 body {
     display: grid;
-    grid-template-columns: 290px 1fr 280px;
+    grid-template-columns: 290px 1fr 320px;
     grid-template-rows: 46px 1fr;
     grid-template-areas: "top top top" "left view right";
     background: var(--bg);
@@ -415,7 +415,8 @@ button.link:hover { text-decoration: underline; background: none; }
 .panel.right:not([data-tab="thermal"]) .for-thermal,
 .panel.right:not([data-tab="energy"]) .for-energy,
 .panel.right:not([data-tab="lifecycle"]) .for-lifecycle,
-.panel.right:not([data-tab="reuse"]) .for-reuse { display: none; }
+.panel.right:not([data-tab="reuse"]) .for-reuse,
+.panel.right:not([data-tab="compare"]) .for-compare { display: none; }
 
 /* Right panel, Thermal and Energy tabs: heating and cooling in the climate chart's colours
    (categorical slots 1 and 2), fans and pumps in slot 3. */
@@ -714,3 +715,36 @@ table.metrics.reuse-table th, table.metrics.reuse-table td { padding-left: 6px; 
 table.metrics.reuse-table th:first-child, table.metrics.reuse-table td:first-child { padding-left: 0; text-align: left; }
 table.metrics.reuse-el td:nth-child(2) { color: var(--muted); text-align: left; }
 table.metrics.reuse-table tr.subtotal td { font-weight: 600; border-top: 1px solid var(--line); }
+
+/* Design options: the left panel's option bar and the Compare tab */
+.option-bar { display: flex; align-items: center; gap: 6px; padding: 6px 14px 4px; font-size: 12px; }
+.option-bar .ob-label { color: var(--muted); font-weight: 600; }
+.option-bar .ob-none { color: var(--muted); flex: 1; }
+.option-bar select { flex: 1; min-width: 0; font: inherit; padding: 2px 4px; border: 1px solid var(--line); border-radius: 5px; background: #fff; }
+.option-bar button { font-size: 12px; padding: 2px 8px; white-space: nowrap; }
+.cmp-actions { display: flex; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
+.cmp-list { list-style: none; margin: 0; padding: 0; }
+.cmp-list li { border: 1px solid var(--line); border-radius: 6px; padding: 6px 8px; margin-bottom: 6px; }
+.cmp-list li.active { border-color: var(--accent); }
+.cmp-head { display: flex; flex-wrap: wrap; align-items: center; gap: 4px; }
+.cmp-tag { font-size: 10px; border-radius: 3px; padding: 0 4px; background: #e8f0fb; color: var(--accent); white-space: nowrap; }
+.cmp-tag.ref { background: #ecebe7; color: #5c564b; }
+.cmp-tag.stale { background: #fff3d6; color: #8a5a00; }
+.cmp-note { font-size: 12px; margin-top: 2px; }
+.cmp-meta { color: var(--muted); font-size: 11px; margin-top: 2px; }
+.cmp-btns { display: flex; flex-wrap: wrap; gap: 4px; margin-top: 5px; }
+.cmp-btns button { font-size: 11px; padding: 1px 6px; }
+.cmp-scroll { overflow-x: auto; }
+table.metrics.cmp-table { font-size: 12px; }
+table.metrics.cmp-table th, table.metrics.cmp-table td { text-align: right; padding: 4px 0 4px 8px; vertical-align: top; }
+table.metrics.cmp-table th:first-child, table.metrics.cmp-table td:first-child { text-align: left; padding-left: 0; }
+table.metrics.cmp-table th { color: var(--text); font-size: 11px; max-width: 80px; overflow-wrap: anywhere; }
+table.metrics.cmp-table th small, table.metrics.cmp-table td:first-child small { display: block; font-weight: 400; color: var(--muted); font-size: 10px; }
+table.metrics.cmp-table th small.stale, table.metrics.cmp-table td.stale { color: #8a5a00; }
+table.metrics.cmp-table .ref { background: #f6f7f8; }
+table.metrics.cmp-table th.working { font-style: italic; }
+table.metrics.cmp-table td.best { font-weight: 700; }
+.cmp-diff { font-size: 10px; color: var(--muted); font-weight: 400; }
+.cmp-diff.better { color: #1b7f3b; }
+.cmp-diff.worse { color: #c0392b; }
+.cmp-h { font-size: 12px; margin: 6px 0 4px; color: var(--muted); font-weight: 600; }

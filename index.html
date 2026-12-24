@@ -35,6 +35,7 @@
     </header>
 
     <aside id="left-panel" class="panel left" data-tab="massing">
+        <div id="option-bar" class="option-bar" aria-label="Design option"></div>
         <nav class="tabs" role="tablist" aria-label="Left panel">
             <button role="tab" data-tab="site" title="North, site size, location and climate">Site</button>
             <button role="tab" data-tab="massing" title="Footprint, storeys, roof and podium of the selected building">Massing</button>
@@ -90,6 +91,7 @@
             <button role="tab" data-tab="energy" title="Delivered energy, roof PV and operational carbon, after the heating and cooling systems">Energy</button>
             <button role="tab" data-tab="lifecycle" title="Whole-life carbon over the study period, by EN 15978 stage and over time">Life cycle</button>
             <button role="tab" data-tab="reuse" title="Adaptive reuse: the carbon avoided by keeping existing buildings, against demolishing and building new">Reuse</button>
+            <button role="tab" data-tab="compare" title="Design options side by side: areas, embodied, operational and whole-life carbon">Compare</button>
         </nav>
         <div class="for-area">
             <section data-fold="summary">
@@ -222,6 +224,24 @@
             <section data-fold="reuse-method">
                 <h2>Rules</h2>
                 <div id="reuse-method"></div>
+            </section>
+        </div>
+        <div class="for-compare">
+            <section data-fold="compare">
+                <h2>Design options</h2>
+                <div id="compare"></div>
+            </section>
+            <section data-fold="compare-table">
+                <h2>Side by side</h2>
+                <div id="compare-table"></div>
+            </section>
+            <section data-fold="compare-charts">
+                <h2>Charts</h2>
+                <div id="compare-charts"></div>
+            </section>
+            <section data-fold="compare-method">
+                <h2>Method</h2>
+                <div id="compare-method"></div>
             </section>
         </div>
     </aside>
