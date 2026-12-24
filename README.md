@@ -18,7 +18,8 @@ else works offline.
 [`docs/example-project.json`](docs/example-project.json); to load it, click **Open…** in the app.*
 
 - **Parametric massing.** Six footprint types, five roof types, podiums with
-  setbacks, and a window-to-wall ratio. Six uses, each with its own colour.
+  setbacks, and windows: one window-to-wall ratio, a ratio per orientation, or windows sized
+  and placed per façade, drawn in the 3D view. Six uses, each with its own colour.
   The model regenerates live on the
   [Chili3D](https://github.com/xiangechen/chili3d) geometry kernel (OpenCascade
   compiled to WebAssembly), shown with three.js.
@@ -131,7 +132,7 @@ Then open http://localhost:8180. A typical search downloads one name file (under
 
 **Layout.** The left panel has four tabs: **Site** (north and site size at the top,
 then location and climate), **Massing** (the selected building's shape),
-**Constructions** (its window-to-wall ratio and assemblies, see
+**Constructions** (its windows and assemblies, see [Windows](#windows) and
 [Embodied carbon of the model](#embodied-carbon-of-the-model)) and **Systems** (its heating
 and cooling systems, see [Delivered energy](#delivered-energy)). The building list stays
 at the top of the Massing, Constructions and Systems tabs.
@@ -165,7 +166,7 @@ keeping 2 m from other buildings. Then select it and change any parameter:
 | Footprint         | rectangle, L, U, T, courtyard or round; width, depth, wing depth  |
 | Storeys           | number of storeys, floor-to-floor height, use                     |
 | Roof              | flat, gabled, hipped, skillion, vaulted; angle, height, overhang, direction (ridge or slope, where relevant) |
-| Envelope          | window-to-wall ratio (%), on the Constructions tab                 |
+| Envelope          | windows: one ratio, by orientation or by façade, on the Constructions tab (see [Windows](#windows)) |
 | Podium (optional) | podium storeys, floor-to-floor height, use, setback of the storeys above |
 
 **Site.** The Site tab holds, from the top:
@@ -318,7 +319,8 @@ your browser's `localStorage`.
 - STEP export of every floor and roof solid, built by the OCCT STEP writer. It opens in
   Rhino, Revit, FreeCAD, or Chili3D itself.
 - Metrics CSV with one row per building, including the assembly ids and carbon
-  per element, façade and window area per orientation, the heating and cooling
+  per element, façade and window area per orientation, the window mode (`ratio`,
+  `orientation` or `facade`) and the effective window-to-wall ratio, the heating and cooling
   systems, delivered energy by end use and by carrier, roof PV (kWp, generation, self-use,
   export and its credit, embodied carbon per item with the factor used, and its payback), the
   embodied carbon with PV, whole-life carbon by stage (`lc_*`: the study period, each stage,
@@ -395,7 +397,7 @@ dropdown the app shows the area, the carbon and the U-value.
 | Element      | Assembly type | Area                                                     |
 |--------------|---------------|----------------------------------------------------------|
 | External walls | wall        | façade area − window area (gable walls included)          |
-| Windows      | window        | façade area × window-to-wall ratio                        |
+| Windows      | window        | window area (see [Windows](#windows))                     |
 | Roof         | roof          | roof over the top storey                                  |
 | Ground floor | floor         | footprint area (on-ground floors are listed first)        |
 | Upper floors | floor         | GFA − footprint area (on-ground floors are not offered)   |
@@ -416,8 +418,31 @@ carbon factor.
 - **Apply to all buildings** gives every building the selected building's assemblies.
 - **＋ Add building** and **Duplicate** copy the selected building's assemblies.
 - Totals update when you edit assemblies or factors in their windows.
-- The window-to-wall ratio is the same for the podium and the storeys above.
 - Structure, services and stages beyond A1–A3 are not counted.
+
+## Windows
+
+The **Envelope** group of the Constructions tab sets the selected building's windows at one of
+three levels of detail. The window area feeds the window and wall elements, so the embodied
+carbon, the heat loss, the life cycle and the CSV follow it.
+
+| Level | Settings | Window area |
+|-------|----------|-------------|
+| **One ratio** (default) | window-to-wall ratio, %; a podium can have its own | façade × ratio, gable walls included: as before this feature |
+| **By orientation** | a ratio for the façades facing N, E, S and W (true bearings 315–45°, 45–135°, 135–225°, 225–315°, from the site's north); a podium can have its own, per orientation | Σ wall × the ratio of the way it faces; gable walls get none |
+| **By façade** | rows of windows on a footprint edge: width × height × count per storey, sill height, storeys from–to | Σ count × width × height; gable walls get none |
+
+- Edges are numbered round the footprint in outline order (holes after the outer edge) and
+  labelled by the way they face, e.g. "Edge 3 · faces N · 15.0 m". A round footprint has no
+  edges: it takes windows by orientation instead.
+- Windows that don't fit are clamped, with a warning in the Envelope group: rows on one edge
+  and storey share its length less 0.2 m at each end (an assumption, for the wall's return), so
+  they are narrowed; a window taller than the storey above its sill is lowered.
+- Switching to **By façade** fills in a row per edge of 1.2 × 1.5 m windows that comes close to
+  the current ratio.
+- The 3D view draws the windows as panels on the walls: a band per storey for the ratios, the
+  actual windows by façade. They are not in the STEP export, and gable windows (one ratio) are
+  counted but not drawn.
 
 ## Thermal demand
 
@@ -623,7 +648,7 @@ The defaults, their sources and their checker are in [`data/lifecycle/`](data/li
 | Roof volume   | Volume enclosed by a pitched roof above the wall top           |
 | Façade area   | Σ footprint perimeter × storey height (courtyard walls included) + gable / shed end walls |
 | Roof area     | Flat: exposed horizontal area (top roof + podium terrace). Pitched: sloped roof surface + podium terrace |
-| Window area   | Façade area × window-to-wall ratio (applied to the whole façade, gable walls included) |
+| Window area   | From the building's windows: façade area × window-to-wall ratio (gable walls included), a ratio per orientation, or windows by façade (see [Windows](#windows)) |
 | Façade / windows by orientation | Each wall's area binned by the true bearing it faces: N 315–45°, E 45–135°, S 135–225°, W 225–315° |
 | Wall-to-floor | Façade area ÷ GFA                                              |
 | Plot ratio    | Total GFA ÷ site area                                          |
@@ -669,7 +694,9 @@ against Duffie and Beckman's tables, irradiation on tilted planes against PVWatt
 cities, roof planes from a hand-built mesh, the PV balance and its effect on operational
 carbon, and the PV's embodied carbon: quantities, factor units, missing factors and the payback;
 and whole-life carbon: each module against a hand calculation, replacements, the timeline, module
-D kept apart, and the service lives and waste rates of the library assemblies. They also load the
+D kept apart, and the service lives and waste rates of the library assemblies; and windows at each
+level of detail on a rectangle and an L footprint (with the geometry kernel), fitting and
+clamping, orientation with north turned, the podium and gable walls. They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
 
@@ -687,6 +714,7 @@ src/massing.js      parametric definition: footprints, storeys and podium, site,
 src/roofs.js        roof generation (gabled, hipped, skillion, vaulted, cone, dome), roof quantities and planes
 src/viewer.js       three.js viewport (Z-up), shared per-storey meshes, picking
 src/main.js         app state, panel tabs, auto-generated parameter UI, reset/save/open, STEP/CSV export
+src/windows.js      windows: one ratio, by orientation or by façade; window areas, fitting, the 3D window panels
 src/carbon.js       construction slots of a building and its embodied carbon (area × assembly kgCO2e/m²)
 src/thermal.js      heat loss coefficient and heating / cooling demand by the degree-day method
 src/hvac.js         heating and cooling systems: system database, delivered energy by carrier and end use

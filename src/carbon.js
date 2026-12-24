@@ -7,19 +7,22 @@
 import { calcAssembly } from "./assemblies.js";
 
 const pod = (m) => m.podium ?? { facade: 0, roof: 0, floors: 0 };
+/** Window areas from the building's windows (windows.js), or the façade × one ratio. */
+const windows = (m) => m.windowArea ?? m.facadeArea * m.wwr;
+const podWindows = (m) => pod(m).window ?? pod(m).facade * m.wwr;
 
 /**
  * The construction slots of a building, the assembly type each takes, and its area.
  * Podium slots (`part: "podium"`) fall back to the slot named by `inherit`.
  */
 export const SLOTS = [
-    { key: "wall", label: "External walls", type: "wall", area: (m) => (m.facadeArea - pod(m).facade) * (1 - m.wwr), note: "Façade area less windows, gable walls included" },
-    { key: "window", label: "Windows", type: "window", area: (m) => (m.facadeArea - pod(m).facade) * m.wwr, note: "Façade area × window-to-wall ratio" },
+    { key: "wall", label: "External walls", type: "wall", area: (m) => m.facadeArea - pod(m).facade - (windows(m) - podWindows(m)), note: "Façade area less windows, gable walls included" },
+    { key: "window", label: "Windows", type: "window", area: (m) => windows(m) - podWindows(m), note: "Window area of the façade (Constructions tab: one ratio, by orientation or by façade)" },
     { key: "roof", label: "Roof", type: "roof", area: (m) => m.roofArea - pod(m).roof, note: "Roof over the top storey" },
     { key: "groundFloor", label: "Ground floor", type: "floor", area: (m) => m.footprintArea, note: "Footprint area" },
     { key: "upperFloor", label: "Upper floors", type: "floor", area: (m) => Math.max(0, m.gfa - m.footprintArea - pod(m).floors), note: "GFA less the ground floor" },
-    { key: "podiumWall", part: "podium", inherit: "wall", label: "Podium walls", type: "wall", area: (m) => pod(m).facade * (1 - m.wwr), note: "Podium façade area less windows" },
-    { key: "podiumWindow", part: "podium", inherit: "window", label: "Podium windows", type: "window", area: (m) => pod(m).facade * m.wwr, note: "Podium façade area × window-to-wall ratio" },
+    { key: "podiumWall", part: "podium", inherit: "wall", label: "Podium walls", type: "wall", area: (m) => pod(m).facade - podWindows(m), note: "Podium façade area less windows" },
+    { key: "podiumWindow", part: "podium", inherit: "window", label: "Podium windows", type: "window", area: (m) => podWindows(m), note: "Window area of the podium façade" },
     { key: "podiumRoof", part: "podium", inherit: "roof", label: "Podium terrace", type: "roof", area: (m) => pod(m).roof, note: "Podium roof outside the storeys above" },
     { key: "podiumFloor", part: "podium", inherit: "upperFloor", label: "Podium floors", type: "floor", area: (m) => pod(m).floors, note: "Podium floors above the ground floor" },
 ];

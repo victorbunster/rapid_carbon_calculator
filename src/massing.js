@@ -8,6 +8,7 @@ import { emptyAssemblies } from "./carbon.js";
 import { DEFAULT_SYSTEMS, emptySystems } from "./hvac.js";
 import { normalisePv } from "./pv.js";
 import { buildRoof, RIDGE_AXES, ROOFS, roofSurfaces, SKILLION_FALLS } from "./roofs.js";
+import { normaliseWindows } from "./windows.js";
 
 export const USES = {
     residential: { label: "Residential", color: "#e9c46a" },
@@ -120,6 +121,8 @@ export function newBuilding(overrides = {}) {
         pv: normalisePv(overrides.pv),
         id,
     };
+    // Windows by orientation or by façade (see windows.js); one ratio unless set.
+    Object.assign(b, normaliseWindows(b));
     b.roofType = ROOF_ALIASES[b.roofType] ?? (b.roofType in ROOFS ? b.roofType : "flat");
     delete b.roofBreak;
     return b;
@@ -328,9 +331,14 @@ export function generateBuilding(b, arena) {
         facade += s.perimeter * s.f2f * s.floors;
     }
 
-    // Façade pieces as [area, outward bearing in model degrees], for orientation breakdowns.
-    const facadeElements = segments.flatMap((s) => wallElements(s.geom, s.f2f * s.floors));
-    if (roofStats) facadeElements.push(...roofStats.verticalElements);
+    // Façade pieces: one per footprint edge (or 72 around a circle) per segment, with its storeys,
+    // for windows (windows.js); and as [area, outward bearing in model degrees], gable walls
+    // included, for orientation breakdowns.
+    const facadePieces = segments.flatMap((s) =>
+        wallPieces(s.geom).map((w) => ({ ...w, role: s.role, z0: s.z0, f2f: s.f2f, floors: s.floors, area: w.length * s.f2f * s.floors })),
+    );
+    const gableElements = roofStats?.verticalElements ?? [];
+    const facadeElements = [...facadePieces.map((p) => [p.area, p.bearing]), ...gableElements];
     const facadeArea = facade + (roofStats?.vertical ?? 0);
     const wwr = Math.min(95, Math.max(0, b.wwr ?? 0)) / 100;
 
@@ -350,6 +358,8 @@ export function generateBuilding(b, arena) {
     const podium = pod
         ? { facade: pod.perimeter * pod.f2f * pod.floors, roof: pod.floorArea - top.floorArea, floors: pod.floorArea * (pod.floors - 1) }
         : { facade: 0, roof: 0, floors: 0 };
+    // Windows at one ratio until applyWindows (windows.js) works out the building's own.
+    podium.window = podium.facade * wwr;
 
     return {
         id: b.id,
@@ -367,6 +377,8 @@ export function generateBuilding(b, arena) {
             floors: segments.reduce((n, s) => n + s.floors, 0),
             facadeArea,
             facadeElements,
+            facadePieces,
+            gableElements,
             wwr,
             windowArea: facadeArea * wwr,
             roofArea,
@@ -399,14 +411,19 @@ export function siteMetrics(project, results) {
 
 const bearingOf = (nx, ny) => ((Math.atan2(nx, ny) * 180) / Math.PI + 360) % 360;
 
-/** Wall pieces of a footprint extruded to `height`: [area, outward bearing (model, clockwise from +Y)]. */
-function wallElements(geom, height) {
+/**
+ * Wall pieces of a footprint: { edge, a, b, length, bearing } with the outward bearing in model
+ * degrees (clockwise from +Y). Edges are numbered from 1 in outline order, holes after the outer
+ * loop. A circle gives 72 chords with no edge number, each as long as its arc.
+ */
+function wallPieces(geom) {
     if (geom.circle) {
         const n = 72;
-        const piece = ((2 * Math.PI * geom.circle.r) / n) * height;
+        const { cx, cy, r } = geom.circle;
+        const at = (k) => [cx + r * Math.cos((k / n) * 2 * Math.PI), cy + r * Math.sin((k / n) * 2 * Math.PI)];
         return Array.from({ length: n }, (_, i) => {
             const a = ((i + 0.5) / n) * 2 * Math.PI;
-            return [piece, bearingOf(Math.cos(a), Math.sin(a))];
+            return { edge: null, a: at(i), b: at(i + 1), length: (2 * Math.PI * r) / n, bearing: bearingOf(Math.cos(a), Math.sin(a)) };
         });
     }
     const out = [];
@@ -417,7 +434,7 @@ function wallElements(geom, height) {
             const q = loop[(i + 1) % loop.length];
             const ux = q[0] - p[0];
             const uy = q[1] - p[1];
-            out.push([Math.hypot(ux, uy) * height, bearingOf(uy * sign, -ux * sign)]);
+            out.push({ edge: out.length + 1, a: p, b: q, length: Math.hypot(ux, uy), bearing: bearingOf(uy * sign, -ux * sign) });
         });
     });
     return out;

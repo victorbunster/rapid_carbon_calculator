@@ -30,6 +30,7 @@ import { CARRIERS, DEFAULT_SYSTEMS, deliveredEnergy, END_USES, loadSystemDb, sea
 import { factorsForSite, HEADLINES, headlineRate, loadEnergyDb, normaliseEnergy, operationalCarbon, siteArea, sumOperational } from "./operational.js";
 import { netOfPv, PV_PLANES, pvGeneration, USABLE_FRACTION } from "./pv.js";
 import { itemUnits, PV_ITEMS, pvCarbon, pvPayback } from "./pvCarbon.js";
+import { applyWindows, EDGE_MARGIN, facadeEdges, normaliseWindowRow, ORIENTATION_KEYS, seedWindows, WINDOW_MODES } from "./windows.js";
 import { assemblyParts, lifeCycle, loadLifecycleDb, MODULE_D, normaliseLifecycle, OPTIONAL, perKg, STAGES, stageTotal, transportFactor, wasteRule } from "./lifecycle.js";
 import { equatorBearing, optimalTilt } from "./solar.js";
 
@@ -195,6 +196,8 @@ function rebuild(b) {
         const result = generateBuilding(b, arena);
         state.built.set(b.id, { result, arena });
         viewer.setBuilding(result);
+        // Window areas at the building's level of detail (windows.js), and the 3D windows.
+        viewer.setWindows(b.id, applyWindows(b, result.metrics, state.project.site.north ?? 0).rects);
         syncDerivedRoof(b, result);
     } catch (err) {
         arena.dispose();
@@ -389,6 +392,11 @@ function renderSiteForm() {
             field(def, state.project.site[def.key], (v) => {
                 state.project.site[def.key] = v;
                 viewer.setSite(state.project.site);
+                if (def.key === "north") {
+                    applyAllWindows(); // windows by orientation follow true north
+                    renderWarnings();
+                    updateConstructionNumbers();
+                }
                 renderMetrics();
                 persist();
             }),
@@ -448,6 +456,149 @@ function paramField(b, def) {
     });
 }
 
+// ---------- UI: windows (Constructions tab, Envelope group) ----------
+
+/** Window settings at the chosen level, the resulting areas, and the warnings (windows.js). */
+function renderEnvelope(b, env) {
+    const m = state.built.get(b.id)?.result.metrics;
+    const round = b.footprint === "round";
+    const changed = (rerender = false) => {
+        scheduleRebuild(b);
+        if (rerender) queueMicrotask(renderConstructions);
+    };
+    const modeRow = field({ key: "windowMode", label: "Windows", options: WINDOW_MODES }, b.windowMode, (v) => {
+        b.windowMode = v;
+        if (v === "orientation" && !b.wwrByOrientation) b.wwrByOrientation = Object.fromEntries(ORIENTATION_KEYS.map((k) => [k, b.wwr]));
+        if (v === "facade" && !b.windows.length && m) b.windows = seedWindows(m, b.wwr);
+        changed(true);
+    });
+    modeRow.title = "One window-to-wall ratio for the whole façade; a ratio per orientation; or windows sized and placed per footprint edge";
+    if (round) modeRow.querySelector('option[value="facade"]').disabled = true;
+    env.append(modeRow);
+    const podium = hasPodium(b);
+    const pct = (value, placeholder, onChange, title) => {
+        const inp = Object.assign(document.createElement("input"), { type: "number", min: 0, max: 95, step: 1, value: value ?? "", placeholder, title });
+        inp.addEventListener("change", () => onChange(inp.value === "" ? null : Math.min(95, Math.max(0, Number(inp.value)))));
+        return inp;
+    };
+
+    if (b.windowMode === "ratio") {
+        env.append(paramField(b, BUILDING_PARAMS.find((d) => d.key === "wwr")));
+        if (podium) {
+            const row = document.createElement("div");
+            row.className = "field win-podium";
+            row.innerHTML = `<label>Podium window-to-wall</label>`;
+            row.append(pct(b.podiumWwr, `${b.wwr} (same)`, (v) => ((b.podiumWwr = v), changed()), "Leave empty for the same ratio as the storeys above"), Object.assign(document.createElement("span"), { className: "unit", textContent: "%" }));
+            env.append(row);
+        }
+    } else if (b.windowMode === "orientation") {
+        const grid = document.createElement("div");
+        grid.className = "win-orient";
+        grid.innerHTML = `<span></span>${ORIENTATION_KEYS.map((k) => `<b>${k}</b>`).join("")}<span></span>`;
+        grid.append(Object.assign(document.createElement("label"), { textContent: podium ? "Storeys" : "Window %" }));
+        for (const k of ORIENTATION_KEYS) grid.append(pct(b.wwrByOrientation[k], "0", (v) => ((b.wwrByOrientation[k] = v ?? 0), changed()), `Window-to-wall ratio of the façades facing ${k} (true bearing ${{ N: "315–45", E: "45–135", S: "135–225", W: "225–315" }[k]}°)`));
+        grid.append(Object.assign(document.createElement("span"), { className: "unit", textContent: "%" }));
+        if (podium) {
+            grid.append(Object.assign(document.createElement("label"), { textContent: "Podium" }));
+            for (const k of ORIENTATION_KEYS)
+                grid.append(
+                    pct(b.podiumWwrByOrientation?.[k], "same", (v) => {
+                        b.podiumWwrByOrientation = { ...Object.fromEntries(ORIENTATION_KEYS.map((o) => [o, null])), ...b.podiumWwrByOrientation, [k]: v };
+                        changed();
+                    }, "Leave empty for the same ratio as the storeys above"),
+                );
+            grid.append(Object.assign(document.createElement("span"), { className: "unit", textContent: "%" }));
+        }
+        env.append(grid);
+        env.insertAdjacentHTML("beforeend", `<p class="note">Orientation from the site's true north. Gable walls get no windows at this level.</p>`);
+    } else {
+        const edges = m ? facadeEdges(m, state.project.site.north ?? 0) : [];
+        const storeys = (b.podiumFloors || 0) + b.towerFloors;
+        const list = document.createElement("div");
+        list.className = "win-rows";
+        b.windows.forEach((r, i) => {
+            const row = document.createElement("div");
+            row.className = "win-row";
+            const sel = document.createElement("select");
+            sel.title = "The footprint edge these windows are on";
+            for (const e of edges) sel.add(new Option(e.label, e.edge, false, e.edge === r.edge));
+            if (!edges.some((e) => e.edge === r.edge)) sel.add(new Option(`Edge ${r.edge} (not on this footprint)`, r.edge, false, true));
+            sel.onchange = () => ((r.edge = Number(sel.value)), changed());
+            const del = Object.assign(document.createElement("button"), { textContent: "×", title: "Remove this row", className: "icon" });
+            del.onclick = () => {
+                b.windows.splice(i, 1);
+                changed(true);
+            };
+            const head = document.createElement("div");
+            head.className = "win-row-head";
+            head.append(sel, del);
+            const n = (key, label, step, min, title, value = r[key]) => {
+                const box = document.createElement("label");
+                box.title = title;
+                const inp = Object.assign(document.createElement("input"), { type: "number", step, min, value });
+                inp.onchange = () => {
+                    Object.assign(r, normaliseWindowRow({ ...r, [key]: Number(inp.value) }));
+                    changed();
+                };
+                box.append(Object.assign(document.createElement("span"), { textContent: label }), inp);
+                return box;
+            };
+            const fields = document.createElement("div");
+            fields.className = "win-row-fields";
+            fields.append(
+                n("width", "W m", 0.1, 0, "Window width, m"),
+                n("height", "H m", 0.1, 0, "Window height, m"),
+                n("count", "No.", 1, 0, "Windows per storey on this edge"),
+                n("sill", "Sill m", 0.05, 0, "Sill height above the floor, m"),
+                n("from", "From", 1, 1, "First storey (1 = ground; podium storeys first)"),
+                n("to", "To", 1, 1, `Last storey (the building has ${storeys})`, Math.min(r.to, storeys)),
+            );
+            row.append(head, fields);
+            list.append(row);
+        });
+        env.append(list);
+        const add = Object.assign(document.createElement("button"), { textContent: "+ Add windows" });
+        add.onclick = () => {
+            b.windows.push(normaliseWindowRow({ edge: edges[0]?.edge ?? 1 }));
+            changed(true);
+        };
+        const actions = document.createElement("div");
+        actions.className = "slot-actions";
+        actions.append(add);
+        env.append(actions);
+        env.insertAdjacentHTML("beforeend", `<p class="note">Edges are numbered round the footprint; the 3D view shows the windows. Windows that don't fit an edge (less ${EDGE_MARGIN} m at each end) or a storey are narrowed or lowered, with a warning. Gable walls get no windows.</p>`);
+    }
+    const sum = document.createElement("div");
+    sum.className = "win-summary";
+    slotInfo.windows = sum;
+    env.append(sum);
+}
+
+/** Window area per orientation and in all, under the window settings. */
+function updateWindowSummary() {
+    const b = selected();
+    const m = b && state.built.get(b.id)?.result.metrics;
+    if (!m || !slotInfo.windows) return;
+    const L = m.windowLayout;
+    const parts = ORIENTATION_KEYS.map((k) => {
+        const o = L?.byOrientation[k];
+        return o?.facade > 0.01 ? `${k} ${fmt(o.window)} m² (${fmt((o.window / o.facade) * 100)} %)` : null;
+    }).filter(Boolean);
+    slotInfo.windows.innerHTML =
+        `Windows ${fmt(m.windowArea)} m² · ${fmt(m.wwr * 100)} % of the façade<br><span>${parts.join(" · ")}</span>` +
+        (L?.warnings ?? []).map((w) => `<div class="warning">${esc(w)}</div>`).join("");
+}
+
+/** Window areas and 3D windows of every building, e.g. after the site's north turns. */
+function applyAllWindows() {
+    const north = state.project.site.north ?? 0;
+    for (const b of state.project.buildings) {
+        const r = state.built.get(b.id)?.result;
+        if (!r) continue;
+        viewer.setWindows(b.id, applyWindows(b, r.metrics, north).rects);
+    }
+}
+
 // ---------- UI: constructions ----------
 
 /** Per-slot info lines of the constructions form, by slot key. */
@@ -475,7 +626,7 @@ function renderConstructions() {
         return;
     }
     const env = foldGroup("Envelope");
-    for (const def of BUILDING_PARAMS.filter((d) => CONSTRUCTION_GROUPS.includes(d.group))) env.append(paramField(b, def));
+    renderEnvelope(b, env);
     form.append(env);
 
     const group = foldGroup("Assemblies");
@@ -559,6 +710,7 @@ function slotRow(b, slot) {
 
 /** Areas and carbon under each dropdown; updated in place so a dragged slider keeps working. */
 function updateConstructionNumbers() {
+    updateWindowSummary();
     const b = selected();
     const c = b && carbonOf(b);
     if (!c || !slotInfo.total) return;
@@ -926,7 +1078,8 @@ function renderWarnings() {
     const box = $("building-warnings");
     box.replaceChildren();
     const b = selected();
-    for (const w of (b && state.built.get(b.id)?.result.warnings) || []) {
+    const r = b && state.built.get(b.id)?.result;
+    for (const w of r ? [...r.warnings, ...(r.metrics.windowLayout?.warnings ?? [])] : []) {
         const p = document.createElement("div");
         p.className = "warning";
         p.textContent = w;
@@ -2119,7 +2272,7 @@ function renderOrientation(m) {
         const o = byOrientation(x.facadeElements, north);
         for (const k of ORIENTATIONS) {
             wall[k] += o[k];
-            win[k] += o[k] * x.wwr;
+            win[k] += x.windowByOrientation?.[k] ?? o[k] * x.wwr;
         }
     }
     const row = (label, v) => `<tr><td>${label}</td>${ORIENTATIONS.map((k) => `<td>${fmt(v[k])}</td>`).join("")}</tr>`;
@@ -2244,7 +2397,7 @@ function freeSpot(b) {
 function metricsCsv() {
     const uses = Object.keys(USES);
     const north = state.project.site.north ?? 0;
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...PV_ITEMS.map((i) => `pv_carbon_${snake(i.key)}_kgco2e`), ...PV_ITEMS.map((i) => `pv_factor_${snake(i.key)}`), "pv_carbon_kgco2e", "pv_carbon_complete", "pv_carbon_payback_yr", "carbon_with_pv_kgco2e", "carbon_with_pv_kgco2e_per_m2_gfa", "lc_period_yr", ...STAGES.map((s) => `lc_${s.key.toLowerCase()}_kgco2e`), "lc_total_kgco2e", "lc_total_kgco2e_per_m2_gfa", "lc_d_kgco2e", "lc_crossover_yr", "lc_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`)];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_mode", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...PV_ITEMS.map((i) => `pv_carbon_${snake(i.key)}_kgco2e`), ...PV_ITEMS.map((i) => `pv_factor_${snake(i.key)}`), "pv_carbon_kgco2e", "pv_carbon_complete", "pv_carbon_payback_yr", "carbon_with_pv_kgco2e", "carbon_with_pv_kgco2e_per_m2_gfa", "lc_period_yr", ...STAGES.map((s) => `lc_${s.key.toLowerCase()}_kgco2e`), "lc_total_kgco2e", "lc_total_kgco2e_per_m2_gfa", "lc_d_kgco2e", "lc_crossover_yr", "lc_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`)];
     const factors = siteFactors();
     const headline = state.project.energy.headline;
     const factorCols = Object.keys(CARRIERS).map((c) => factors?.[c]?.value ?? "").concat(
@@ -2311,7 +2464,7 @@ function metricsCsv() {
         const opCols = oc
             ? [...Object.keys(CARRIERS).map((c) => r(oc.byCarrier[c]?.kg ?? 0)), r(oc.scope1_2), r(oc.scope3), r(oc.unsplit), r(oc.kg), r(h.gfa ? oc.kg / h.gfa : 0), headline, oc.complete && h.complete]
             : [...Object.keys(CARRIERS).map(() => ""), "", "", "", "", "", headline, ""];
-        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...pvCols, ...pvCarbonCols, ...lcCols, ...opCols, ...factorCols];
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), b.windowMode, r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(m.windowByOrientation?.[k] ?? o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...pvCols, ...pvCarbonCols, ...lcCols, ...opCols, ...factorCols];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");

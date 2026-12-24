@@ -202,6 +202,42 @@ export class Viewer {
         this.scene.add(group);
     }
 
+    /**
+     * Windows of one building as thin panels just outside its walls (display only; not in the
+     * STEP export). `rects` from windowLayout (windows.js): { a, b, bearing, u0, u1, z0, z1 }.
+     */
+    setWindows(id, rects) {
+        const group = this.groups.get(id);
+        if (!group) return;
+        const old = group.children.find((o) => o.userData.windows);
+        if (old) {
+            old.geometry.dispose();
+            group.remove(old);
+        }
+        if (!rects?.length) return;
+        this.windowMaterial ??= new THREE.MeshStandardMaterial({ color: "#3d5a73", roughness: 0.25, metalness: 0.1, side: THREE.DoubleSide, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+        const pos = new Float32Array(rects.length * 18);
+        const nrm = new Float32Array(rects.length * 18);
+        const OUT = 0.02; // m outside the wall face
+        rects.forEach((r, i) => {
+            const t = (r.bearing * Math.PI) / 180;
+            const nx = Math.sin(t);
+            const ny = Math.cos(t);
+            const p = (u) => [r.a[0] + (r.b[0] - r.a[0]) * u + nx * OUT, r.a[1] + (r.b[1] - r.a[1]) * u + ny * OUT];
+            const [x0, y0] = p(r.u0);
+            const [x1, y1] = p(r.u1);
+            const v = [x0, y0, r.z0, x1, y1, r.z0, x1, y1, r.z1, x0, y0, r.z0, x1, y1, r.z1, x0, y0, r.z1];
+            pos.set(v, i * 18);
+            for (let k = 0; k < 6; k++) nrm.set([nx, ny, 0], i * 18 + k * 3);
+        });
+        const geom = new THREE.BufferGeometry();
+        geom.setAttribute("position", new THREE.BufferAttribute(pos, 3));
+        geom.setAttribute("normal", new THREE.BufferAttribute(nrm, 3));
+        const mesh = new THREE.Mesh(geom, this.windowMaterial);
+        mesh.userData = { id, use: "window", windows: true };
+        group.add(mesh);
+    }
+
     removeBuilding(id) {
         const g = this.groups.get(id);
         if (!g) return;
