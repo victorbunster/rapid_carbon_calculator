@@ -1017,36 +1017,43 @@ panel builds itself from that list. Then use the new value in `generateBuilding`
 
 ## Roadmap
 
-Planned next, roughly in order. Each item has an implementation prompt in
-[`docs/prompts/`](docs/prompts/README.md).
+The steps in the order they were planned. Most have an implementation prompt in
+[`docs/prompts/`](docs/prompts/README.md). The step numbers match the prompts.
 
-1. **HVAC calculations linked to thermal demand.** Done: see
-   [Delivered energy](#delivered-energy).
-2. **Carbon from energy use and the local energy mix.** Done: see
-   [Operational carbon](#operational-carbon).
-3. **On-site PV generation from the site's solar conditions.** Done: see
-   [Roof PV](#roof-pv).
-4. **Embodied carbon of PV panels.** Done: see
-   [Embodied carbon of roof PV](#embodied-carbon-of-roof-pv).
-5. **Life cycle carbon visualisations.** Done: see
-   [Whole-life carbon](#whole-life-carbon).
-6. **Global embodied carbon data.** Carbon factors beyond the Australian NABERS
-   database, for sites in other countries.
-7. **Better assembly diagrams.** Done: true-scale sections with labels, dimensions, framing,
-   window frames, a temperature profile and export (see [Section diagrams](#section-diagrams)).
-8. **Custom windows and internal partitions.** Done: windows by orientation or by
-   façade, and internal partitions by use (see [Windows](#windows) and
-   [Internal partitions](#internal-partitions)).
-9. **Adaptive reuse features.** Done: existing buildings kept, upgraded or partly replaced,
-   compared with demolition and new build (see [Adaptive reuse](#adaptive-reuse)).
-10. **Comparative analysis.** Done: design options saved with the project and compared side
-    by side (see [Design options](#design-options)).
-11. **Windows in the energy demand.** Done: a monthly method with solar gains through the
-    windows by orientation (g-value, frame share, overshading) and internal gains by use, with
-    gain utilisation (see [Thermal demand](#thermal-demand)).
-12. **A simpler version of the tool.** A new version with a cleaner and simpler user interface,
-    showing only the minimum needed, for clarity and ease of use. The full tool stays for
-    detailed work. No prompt yet.
+**Done**
+
+- **1. HVAC calculations linked to thermal demand.** See [Delivered energy](#delivered-energy).
+- **2. Carbon from energy use and the local energy mix.** See
+  [Operational carbon](#operational-carbon).
+- **3. On-site PV generation from the site's solar conditions.** See [Roof PV](#roof-pv).
+- **4. Embodied carbon of PV panels.** See
+  [Embodied carbon of roof PV](#embodied-carbon-of-roof-pv).
+- **5. Life cycle carbon visualisations.** See [Whole-life carbon](#whole-life-carbon).
+- **7. Better assembly diagrams.** True-scale sections with labels, dimensions, framing, window
+  frames, a temperature profile and export (see [Section diagrams](#section-diagrams)).
+- **8. Custom windows and internal partitions.** Windows by orientation or by façade, and
+  internal partitions by use (see [Windows](#windows) and
+  [Internal partitions](#internal-partitions)).
+- **9. Adaptive reuse features.** Existing buildings kept, upgraded or partly replaced, compared
+  with demolition and new build (see [Adaptive reuse](#adaptive-reuse)).
+- **10. Comparative analysis.** Design options saved with the project and compared side by side
+  (see [Design options](#design-options)).
+- **11. Windows in the energy demand.** A monthly method with solar gains through the windows by
+  orientation (g-value, frame share, overshading) and internal gains by use, with gain
+  utilisation (see [Thermal demand](#thermal-demand)).
+
+**Still to do**
+
+- **6. Global carbon data.** Carbon factors for sites beyond Australia, both **embodied**
+  (materials, beyond the Australian NABERS database) and **operational** (the emission factors of
+  each country's or region's electricity, gas and other energy carriers). They may need to load
+  in real time from an external API, or a tool may need to be built to fetch and update them.
+  Until then sites are limited to Australia (see [Site location](#site-location)). The prompt,
+  [`06-global-carbon-data.md`](docs/prompts/06-global-carbon-data.md), covers the embodied
+  factors only so far.
+- **12. A simpler version of the tool.** Another version that runs alongside the full tool, not a
+  replacement for it. It gives access to the basic functionality only, for fast analysis, with a
+  cleaner and simpler interface. The full tool stays for detailed work. No prompt yet.
 
 ## Licence
 
