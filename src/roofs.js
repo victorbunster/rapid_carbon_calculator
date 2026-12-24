@@ -214,9 +214,9 @@ export function buildRoof(b, f, toWorld, zTop, overhang, arena) {
 }
 
 /**
- * Classifies a roof mesh's triangles using OCCT's outward normals: roof surface
- * (facing up), vertical faces (gable / end walls) and the downward base.
- * Exact for planar roofs, a close approximation for curved ones.
+ * Quantities of a roof mesh: upward-facing (sloped) area, vertical area (gables) with its
+ * outward bearings, the upward faces grouped into planes, and the highest point.
+ * Bearings are model degrees, clockwise from +Y.
  */
 export function roofSurfaces(mesh) {
     const p = mesh.position;
@@ -225,6 +225,7 @@ export function roofSurfaces(mesh) {
     let sloped = 0;
     let vertical = 0;
     const byBearing = new Map(); // vertical area per whole-degree outward bearing (model, clockwise from +Y)
+    const faces = []; // upward faces: [area, nx, ny, nz] with a unit normal
     let maxZ = Number.NEGATIVE_INFINITY;
     for (let i = 2; i < p.length; i += 3) maxZ = Math.max(maxZ, p[i]);
     for (let i = 0; i < idx.length; i += 3) {
@@ -237,7 +238,11 @@ export function roofSurfaces(mesh) {
         const vx = p[c] - p[a];
         const vy = p[c + 1] - p[a + 1];
         const vz = p[c + 2] - p[a + 2];
-        const area = Math.hypot(uy * vz - uz * vy, uz * vx - ux * vz, ux * vy - uy * vx) / 2;
+        let cx = uy * vz - uz * vy;
+        let cy = uz * vx - ux * vz;
+        let cz = ux * vy - uy * vx;
+        const len = Math.hypot(cx, cy, cz);
+        const area = len / 2;
         const nz = (n[a + 2] + n[b + 2] + n[c + 2]) / 3;
         if (Math.abs(nz) < 0.01) {
             vertical += area;
@@ -245,7 +250,50 @@ export function roofSurfaces(mesh) {
             const ny = n[a + 1] + n[b + 1] + n[c + 1];
             const bearing = Math.round(((Math.atan2(nx, ny) * 180) / Math.PI + 360) % 360) % 360;
             byBearing.set(bearing, (byBearing.get(bearing) ?? 0) + area);
-        } else if (nz > 0) sloped += area;
+        } else if (nz > 0) {
+            sloped += area;
+            if (len > 0) {
+                // The face's own normal, turned to agree with the mesh's (outward) vertex normals.
+                const sign = cx * (n[a] + n[b] + n[c]) + cy * (n[a + 1] + n[b + 1] + n[c + 1]) + cz * nz * 3 < 0 ? -1 : 1;
+                faces.push([area, (sign * cx) / len, (sign * cy) / len, (sign * cz) / len]);
+            }
+        }
     }
-    return { sloped, vertical, verticalElements: [...byBearing].map(([bearing, area]) => [area, bearing]), maxZ };
+    return { sloped, vertical, verticalElements: [...byBearing].map(([bearing, area]) => [area, bearing]), planes: roofPlanes(faces), maxZ };
+}
+
+/** A plane counts as flat below this tilt, degrees. */
+export const FLAT_TILT = 5;
+
+/**
+ * Groups upward faces ([area, nx, ny, nz], unit normals) into planes: [{ area, tilt, bearing }],
+ * largest first. Faces with the same tilt and bearing (whole degrees) make one plane. A curved
+ * roof gives many; past `maxPlanes` they are grouped into flat parts and eight 45° sectors of
+ * bearing, each with its area-weighted mean direction. Bearing is model degrees, 0 for flat.
+ */
+export function roofPlanes(faces, maxPlanes = 8) {
+    const toPlane = (area, sx, sy, sz) => {
+        const h = Math.hypot(sx, sy);
+        const tilt = (Math.atan2(h, sz) * 180) / Math.PI;
+        const bearing = tilt < 0.5 ? 0 : (((Math.atan2(sx, sy) * 180) / Math.PI) % 360 + 360) % 360;
+        return { area, tilt, bearing };
+    };
+    const group = (keyOf) => {
+        const bins = new Map();
+        for (const [area, nx, ny, nz] of faces) {
+            const k = keyOf(nx, ny, nz);
+            const g = bins.get(k) ?? [0, 0, 0, 0];
+            bins.set(k, [g[0] + area, g[1] + area * nx, g[2] + area * ny, g[3] + area * nz]);
+        }
+        return [...bins.values()].map(([area, sx, sy, sz]) => toPlane(area, sx, sy, sz)).sort((a, b) => b.area - a.area);
+    };
+    const exact = group((nx, ny, nz) => {
+        const pl = toPlane(1, nx, ny, nz);
+        return pl.tilt < 0.5 ? "flat" : `${Math.round(pl.tilt)}/${Math.round(pl.bearing) % 360}`;
+    });
+    if (exact.length <= maxPlanes) return exact;
+    return group((nx, ny, nz) => {
+        const pl = toPlane(1, nx, ny, nz);
+        return pl.tilt < FLAT_TILT ? "flat" : String(Math.floor(((pl.bearing + 22.5) % 360) / 45));
+    });
 }

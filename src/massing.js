@@ -6,6 +6,7 @@
 import * as K from "./kernel.js";
 import { emptyAssemblies } from "./carbon.js";
 import { DEFAULT_SYSTEMS, emptySystems } from "./hvac.js";
+import { normalisePv } from "./pv.js";
 import { buildRoof, RIDGE_AXES, ROOFS, roofSurfaces, SKILLION_FALLS } from "./roofs.js";
 
 export const USES = {
@@ -115,6 +116,8 @@ export function newBuilding(overrides = {}) {
         assemblies: { ...emptyAssemblies(), ...overrides.assemblies },
         // Heating and cooling system ids and efficiency overrides (see hvac.js); unset in projects saved before systems existed.
         systems: { ...emptySystems(), ...overrides.systems },
+        // Roof PV settings (see pv.js): off unless turned on, so projects saved before PV are unchanged.
+        pv: normalisePv(overrides.pv),
         id,
     };
     b.roofType = ROOF_ALIASES[b.roofType] ?? (b.roofType in ROOFS ? b.roofType : "flat");
@@ -335,6 +338,10 @@ export function generateBuilding(b, arena) {
     // roof replaces the top plate's share with its sloped surface; gables count as façade.
     const flatRoofArea = segments.length ? segments[0].floorArea : 0;
     const roofArea = roofStats ? flatRoofArea - top.floorArea + roofStats.sloped : flatRoofArea;
+    // The same area as planes for PV: { area, tilt, bearing (model degrees) }. A flat roof, and the
+    // podium terrace around a pitched one, are one plane with tilt 0.
+    const terrace = roofStats ? flatRoofArea - top.floorArea : flatRoofArea;
+    const roofPlanes = [...(roofStats?.planes ?? []), ...(terrace > 0.01 ? [{ area: terrace, tilt: 0, bearing: 0 }] : [])];
 
     // The podium's own share, so it can take different assemblies: its walls, its
     // terrace (the part of its roof outside the storeys above), and its floors above
@@ -363,6 +370,7 @@ export function generateBuilding(b, arena) {
             wwr,
             windowArea: facadeArea * wwr,
             roofArea,
+            roofPlanes,
             roofType: roofStats ? b.roofType : "flat",
             podium,
         },

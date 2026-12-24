@@ -39,13 +39,14 @@
             <button role="tab" data-tab="site" title="North, site size, location and climate">Site</button>
             <button role="tab" data-tab="massing" title="Footprint, storeys, roof and podium of the selected building">Massing</button>
             <button role="tab" data-tab="constructions" title="Walls, windows, roof and floors of the selected building, and their embodied carbon">Constructions</button>
-            <button role="tab" data-tab="systems" title="Heating and cooling systems of the selected building, and their efficiency">Systems</button>
+            <button role="tab" data-tab="systems" title="Heating and cooling systems of the selected building, their efficiency, and its roof PV">Systems</button>
         </nav>
         <section class="for-site">
             <div id="site-form" class="form site-form"></div>
             <div id="site-location"></div>
             <div id="site-climate"></div>
             <p id="site-grid" class="site-grid"></p>
+            <p id="site-solar" class="site-grid"></p>
         </section>
         <section class="for-buildings">
             <div class="section-head">
@@ -82,7 +83,7 @@
             <button role="tab" data-tab="area" title="Floor areas, ratios, heights and façades">Area</button>
             <button role="tab" data-tab="embodied" title="Embodied carbon (A1–A3) of the site, each building and each element">Embodied</button>
             <button role="tab" data-tab="thermal" title="Heating and cooling demand by the degree-day method">Thermal</button>
-            <button role="tab" data-tab="energy" title="Delivered energy and operational carbon, after the heating and cooling systems">Energy</button>
+            <button role="tab" data-tab="energy" title="Delivered energy, roof PV and operational carbon, after the heating and cooling systems">Energy</button>
         </nav>
         <div class="for-area">
             <section data-fold="summary">
@@ -140,6 +141,10 @@
                 <h2>Delivered energy</h2>
                 <div id="energy"></div>
             </section>
+            <section data-fold="pv-energy">
+                <h2>Roof PV</h2>
+                <div id="pv-energy"></div>
+            </section>
             <section data-fold="op-carbon">
                 <h2>Operational carbon</h2>
                 <div id="op-carbon"></div>
@@ -159,6 +164,10 @@
             <section data-fold="energy-monthly">
                 <h2>Monthly delivered energy</h2>
                 <div id="energy-monthly"></div>
+            </section>
+            <section data-fold="pv-monthly">
+                <h2>Monthly PV and electricity</h2>
+                <div id="pv-monthly"></div>
             </section>
             <section data-fold="op-monthly">
                 <h2>Monthly operational carbon</h2>

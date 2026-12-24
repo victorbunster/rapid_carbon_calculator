@@ -58,6 +58,10 @@ else works offline.
 - **Operational carbon.** Delivered energy × the emission factor of each energy carrier at the
   site, chosen from its location: Australian states from the NGA Factors, other countries'
   grids from Ember. Scope 1 and 2 and scope 3 are reported apart; any factor can be overridden.
+- **Roof PV.** Turn PV on per building: the app finds the roof's planes, their tilt and
+  orientation, and estimates the panels' monthly output from the site's solar radiation. PV used
+  in the building comes off its grid electricity; exported PV and the grid carbon it may avoid
+  are shown apart.
 - **Exports.** Project JSON, a STEP file of every solid, and a metrics CSV.
 - **Reset.** One click starts the project again from scratch.
 
@@ -134,7 +138,7 @@ The right panel has four tabs for the results:
 | **Area**     | site summary (GFA, plot ratio, coverage, height, volume, façade and window area), GFA by use, the selected building's metrics, façade by orientation |
 | **Embodied** | embodied carbon (A1–A3) of the site, a bar per building, and the selected building's carbon per element |
 | **Thermal**  | heating and cooling demand, the heat loss coefficient and monthly demand (see [Thermal demand](#thermal-demand)) |
-| **Energy**   | delivered energy by end use and energy carrier, operational carbon and the emission factors used, the selected building's systems, and delivered energy and carbon per month (see [Delivered energy](#delivered-energy) and [Operational carbon](#operational-carbon)) |
+| **Energy**   | delivered energy by end use and energy carrier, roof PV generation, self-use and export, operational carbon and the emission factors used, the selected building's systems, and delivered energy, PV and carbon per month (see [Delivered energy](#delivered-energy), [Roof PV](#roof-pv) and [Operational carbon](#operational-carbon)) |
 
 Parameter groups and the right panel's sections fold away: click their heading. The
 app remembers the tabs and which groups are open.
@@ -309,8 +313,9 @@ your browser's `localStorage`.
   Rhino, Revit, FreeCAD, or Chili3D itself.
 - Metrics CSV with one row per building, including the assembly ids and carbon
   per element, façade and window area per orientation, the heating and cooling
-  systems, delivered energy by end use and by carrier, and operational carbon by carrier and
-  by scope with the emission factors used.
+  systems, delivered energy by end use and by carrier, roof PV (kWp, generation, self-use,
+  export and its credit), and operational carbon by carrier and by scope with the emission
+  factors used.
 
 ## Carbon factors
 
@@ -499,6 +504,41 @@ published (Tasmania's and the Northern Territory's gas), or delivered energy is 
 included: market-based factors (green power, certificates), hourly or marginal factors, future
 changes to the grid, and refrigerant leakage (stage B1).
 
+## Roof PV
+
+PV is off for each building until it is turned on in the **Roof PV** group of the **Systems**
+tab, so projects saved before PV open unchanged. The **Energy** tab shows the PV and its
+effect.
+
+- **Roof planes.** The app groups the roof's faces into planes by tilt and orientation: two
+  for a gable, four for a hip, up to eight sectors and a flat part for a vault or dome. A flat
+  roof, and the podium terrace around a pitched one, are one flat plane.
+- **Panels.** On a pitched plane they lie on the roof over its usable share (80 % by default).
+  On a flat plane they stand in rows facing the equator at the panel tilt (10°), covering the
+  row coverage (70 %) of the usable share (60 %). Planes facing away from the equator (south in
+  the southern hemisphere, north in the northern) are left out unless **All roof planes** is
+  chosen; east and west planes count. The usable shares are assumptions: enter the building's
+  own.
+- **kWp = panel area × module efficiency** (20 % by default). The inverter is sized at
+  kWp ÷ 1.2.
+- **kWh = irradiation on the panels × kWp × (1 − system losses) × inverter efficiency ×
+  temperature factor**, month by month. Losses are PVWatts' default of 14 %, the inverter
+  96 %, and the temperature factor −0.37 %/K of cell temperature above 25 °C.
+- **Irradiation on each plane** from the site's monthly horizontal irradiation (the climate on
+  the Site tab): the diffuse share from Erbs et al. (1982), the beam turned onto the plane over
+  the month's average day, an isotropic sky and a ground albedo of 0.2 (Duffie and Beckman).
+  For Melbourne, Madrid and Oslo it is within 4 % a year of PVWatts, which models every hour.
+  The Site tab shows the site's horizontal irradiation and the best tilt facing the equator.
+- **Self-use = the smaller of PV and the building's electricity each month**, and the rest is
+  exported. Balancing by month overstates self-use, since PV made at noon can't run a heat pump
+  at night. Operational carbon counts only the electricity imported.
+- **Export credit = exported kWh × the grid factor**: the grid carbon the export may avoid.
+  Like EN 15978 module D, it lies beyond the building's life cycle, so it is shown apart and
+  never subtracted.
+
+Not included: shading by other buildings and the site, snow, panel degradation, batteries, and
+the panels' embodied carbon.
+
 ## Metrics
 
 | Metric        | Definition                                                     |
@@ -547,7 +587,10 @@ http://localhost:8173/tests/browser/. They cover coordinate parsing and the `Loc
 the API and climate clients, degree days, the climate statistics and Köppen classes, the
 Open-Meteo connector (with a fake fetch: no network), the map style, the picker component, and
 delivered energy from the heating and cooling systems and operational carbon (against hand
-calculations) with the committed system and emission factor data. They also load the
+calculations) with the committed system and emission factor data, and roof PV: solar geometry
+against Duffie and Beckman's tables, irradiation on tilted planes against PVWatts for three
+cities, roof planes from a hand-built mesh, and the PV balance and its effect on operational
+carbon. They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
 
@@ -562,13 +605,15 @@ about 70 queries and 15 map points.
 index.html          page shell + import map
 src/kernel.js       thin wrapper over the Chili3D WASM kernel (memory handling, typed casts)
 src/massing.js      parametric definition: footprints, storeys and podium, site, window and orientation metrics
-src/roofs.js        roof generation (gabled, hipped, skillion, vaulted, cone, dome) and roof quantities
+src/roofs.js        roof generation (gabled, hipped, skillion, vaulted, cone, dome), roof quantities and planes
 src/viewer.js       three.js viewport (Z-up), shared per-storey meshes, picking
 src/main.js         app state, panel tabs, auto-generated parameter UI, reset/save/open, STEP/CSV export
 src/carbon.js       construction slots of a building and its embodied carbon (area × assembly kgCO2e/m²)
 src/thermal.js      heat loss coefficient and heating / cooling demand by the degree-day method
 src/hvac.js         heating and cooling systems: system database, delivered energy by carrier and end use
 src/operational.js  emission factors for the site and operational carbon by carrier, end use and scope
+src/solar.js        solar geometry and monthly irradiation on tilted planes from horizontal irradiation
+src/pv.js           roof PV: panels per roof plane, monthly generation, self-use and export
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
 src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)
@@ -626,8 +671,8 @@ Planned next, roughly in order. Each item has an implementation prompt in
    [Delivered energy](#delivered-energy).
 2. **Carbon from energy use and the local energy mix.** Done: see
    [Operational carbon](#operational-carbon).
-3. **On-site PV generation from the site's solar conditions.** PV output from the
-   roof area, orientation and tilt, and the solar radiation of the site's climate.
+3. **On-site PV generation from the site's solar conditions.** Done: see
+   [Roof PV](#roof-pv).
 4. **Embodied carbon of PV panels.** Count the panels, mounting and inverters in the
    embodied carbon, alongside the building elements.
 5. **Life cycle carbon visualisations.** Embodied and operational carbon over the

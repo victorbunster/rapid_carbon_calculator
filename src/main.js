@@ -26,7 +26,9 @@ import { createClimatePanel } from "./climate/climatePanel.js";
 import { createOpenMeteoClimateService } from "./climate/openMeteo.js";
 import { ACH_PRESETS, buildingHeatLoss, DEFAULT_THERMAL, demand, GROUND_FACTOR, NET_VOLUME_FACTOR } from "./thermal.js";
 import { CARRIERS, DEFAULT_SYSTEMS, deliveredEnergy, END_USES, loadSystemDb, seasonalEfficiency, SERVICES, sumDelivered } from "./hvac.js";
-import { factorsForSite, HEADLINES, loadEnergyDb, normaliseEnergy, operationalCarbon, siteArea, sumOperational } from "./operational.js";
+import { factorsForSite, HEADLINES, headlineRate, loadEnergyDb, normaliseEnergy, operationalCarbon, siteArea, sumOperational } from "./operational.js";
+import { netOfPv, PV_PLANES, pvGeneration, USABLE_FRACTION } from "./pv.js";
+import { equatorBearing, optimalTilt } from "./solar.js";
 
 const STORAGE_KEY = "rcc.project.v1";
 const $ = (id) => document.getElementById(id);
@@ -621,14 +623,18 @@ function renderSystems() {
         return;
     }
     for (const service of SERVICES) form.append(systemGroup(b, service));
+    form.append(pvGroup(b));
     const total = document.createElement("div");
     total.className = "slot-total";
     systemInfo.total = total;
     const apply = document.createElement("button");
     apply.textContent = "Apply to all buildings";
-    apply.title = "Give every building this building's heating and cooling systems and efficiencies";
+    apply.title = "Give every building this building's heating and cooling systems, efficiencies and roof PV settings";
     apply.onclick = () => {
-        for (const o of state.project.buildings) o.systems = { ...b.systems };
+        for (const o of state.project.buildings) {
+            o.systems = { ...b.systems };
+            o.pv = { ...b.pv };
+        }
         persist();
         renderMetrics();
         setStatus(`Applied ${b.name}'s systems to all ${state.project.buildings.length} buildings`);
@@ -711,6 +717,83 @@ function systemGroup(b, service) {
     return group;
 }
 
+/** Roof PV of a building, or null when it's off or there are no metrics or climate yet (see pv.js). */
+function pvOf(b) {
+    const m = state.built.get(b.id)?.result.metrics;
+    const c = siteClimate();
+    const site = state.project.site;
+    return m && c && b.pv?.enabled ? pvGeneration(b.pv, m.roofPlanes, c, site.latitude, site.north ?? 0) : null;
+}
+
+/** PV inputs, as % in the form and fractions in b.pv: [key, label, min, max, step, scale, title]. */
+const PV_INPUTS = [
+    ["usableFraction", "Usable roof (%)", 5, 100, 5, 100, `Share of each roof plane free for panels (setbacks, plant, access). Empty: ${USABLE_FRACTION.flat * 100} % of a flat roof, ${USABLE_FRACTION.pitched * 100} % of a pitched one, an assumption`],
+    ["flatTilt", "Panel tilt on a flat roof (°)", 0, 60, 1, 1, "Racked panels on a flat roof face the equator at this tilt; 0 lays them flat"],
+    ["gcr", "Row coverage on a flat roof (%)", 10, 100, 5, 100, "Panel area ÷ usable area for tilted rows, which need gaps so they don't shade each other"],
+    ["efficiency", "Module efficiency (%)", 5, 50, 0.5, 100, "kWp per m² of panel ÷ 1 kW/m²: about 20 % for current crystalline silicon"],
+    ["losses", "System losses (%)", 0, 50, 1, 100, "Soiling, shading, mismatch, wiring, connections, degradation, nameplate and availability: PVWatts' default is 14 %. The inverter (96 %) and temperature are counted apart"],
+];
+
+/** The roof PV group of the Systems tab: on or off, which planes, and the main assumptions. */
+function pvGroup(b) {
+    const group = foldGroup("Roof PV");
+    const on = document.createElement("label");
+    on.className = "pv-on";
+    const box = Object.assign(document.createElement("input"), { type: "checkbox", checked: b.pv.enabled });
+    box.onchange = () => {
+        b.pv.enabled = box.checked;
+        persist();
+        renderSystems();
+        renderMetrics();
+    };
+    on.append(box, " PV panels on this building's roof");
+    group.append(on);
+    if (b.pv.enabled) {
+        const planes = document.createElement("div");
+        planes.className = "sys-eff";
+        const sel = document.createElement("select");
+        sel.id = "pv-planes";
+        for (const [k, label] of Object.entries(PV_PLANES)) sel.add(new Option(label, k, false, k === b.pv.planes));
+        sel.title = "Planes facing away from the equator (north in the northern hemisphere, south in the southern) get little sun";
+        sel.onchange = () => {
+            b.pv.planes = sel.value;
+            persist();
+            renderMetrics();
+        };
+        planes.innerHTML = `<label for="pv-planes">Roof planes</label>`;
+        planes.append(sel);
+        planes.classList.add("pv-planes");
+        group.append(planes);
+        for (const [key, label, min, max, step, k, title] of PV_INPUTS) {
+            const row = document.createElement("div");
+            row.className = "sys-eff";
+            const id = `pv-${key}`;
+            row.innerHTML = `<label for="${id}">${label}</label>`;
+            const inp = Object.assign(document.createElement("input"), { type: "number", id, min, max, step, title });
+            if (key === "usableFraction") {
+                inp.placeholder = `${USABLE_FRACTION.flat * 100}/${USABLE_FRACTION.pitched * 100}`;
+                if (b.pv.usableFraction != null) inp.value = Math.round(b.pv.usableFraction * 1000) / 10;
+            } else inp.value = Math.round(b.pv[key] * k * 100) / 100;
+            inp.onchange = () => {
+                const v = Number(inp.value);
+                if (inp.value === "" || !Number.isFinite(v)) {
+                    if (key === "usableFraction") b.pv.usableFraction = null;
+                    else inp.value = Math.round(b.pv[key] * k * 100) / 100;
+                } else b.pv[key] = Math.min(max, Math.max(min, v)) / k;
+                persist();
+                renderMetrics();
+            };
+            row.append(inp);
+            group.append(row);
+        }
+    }
+    const sub = document.createElement("div");
+    sub.className = "slot-info";
+    group.append(sub);
+    systemInfo.pv = sub;
+    return group;
+}
+
 /** Demand ÷ efficiency = delivered energy under each system; updated in place so dragged sliders keep working. */
 function updateSystemNumbers() {
     const b = selected();
@@ -728,6 +811,16 @@ function updateSystemNumbers() {
         else if (!u.system) sub.textContent = u.demand > 0 ? `${energyText(u.demand)}/yr of ${service} demand not counted yet: choose a system.` : `No ${service} demand.`;
         else if (u.system.carrier === "none") sub.textContent = `Not ${service === "heating" ? "heated" : "cooled"}: ${energyText(u.demand)}/yr of demand left unmet.`;
         else sub.textContent = `${energyText(u.demand)}/yr demand ÷ ${fmt(u.overall, 2)} = ${energyText(u.annual)}/yr ${CARRIERS[u.carrier].label.toLowerCase()}`;
+    }
+    if (systemInfo.pv) {
+        const pv = pvOf(b);
+        if (!b.pv.enabled) systemInfo.pv.textContent = "Off. Turn it on to count the electricity the roof can make.";
+        else if (!h || !siteClimate()) systemInfo.pv.textContent = "Needs the site's climate (Site tab) for the sunshine.";
+        else if (!pv?.kWp) systemInfo.pv.textContent = "No roof plane takes panels: try all roof planes.";
+        else {
+            const skipped = pv.planes.filter((p) => !p.used).length;
+            systemInfo.pv.textContent = `${fmt(pv.panelArea)} m² of panels · ${fmt(pv.kWp, 1)} kWp · ${energyText(pv.annual)}/yr · ${fmt(pv.specificYield)} kWh/kWp${skipped ? ` · ${skipped} plane${skipped > 1 ? "s" : ""} facing away left out` : ""}`;
+        }
     }
     if (!d) {
         systemInfo.total.innerHTML = h ? `<span class="empty">Delivered energy needs the site's climate.</span>` : "";
@@ -1099,7 +1192,9 @@ function renderEnergy() {
     const all = state.project.buildings
         .map((b) => ({ b, h: heatLossOf(b) }))
         .filter((x) => x.h)
-        .map((x) => ({ ...x, d: deliveredOf(x.b) }));
+        .map((x) => ({ ...x, d: deliveredOf(x.b), pv: pvOf(x.b) }))
+        // net: delivered energy with self-used PV taken off the electricity, for operational carbon.
+        .map((x) => ({ ...x, net: x.pv && x.d ? netOfPv(x.d, x.pv.monthly) : x.d }));
     const gfa = all.reduce((s, x) => s + x.h.gfa, 0);
     const site = sumDelivered(all.map((x) => x.d));
     const thermalComplete = all.every((x) => x.h.complete);
@@ -1205,11 +1300,121 @@ function renderEnergy() {
         <li>Other countries' electricity: Ember's emissions intensity of generation in the latest year, a life-cycle value not split by scope, without imports or grid losses. Fuels outside Australia: the UK government's 2026 conversion factors.</li>
         <li>Fuels per kWh of their gross calorific value, as the boiler efficiencies. Biomass: the biogenic CO2 of burning wood counts as zero; its methane and nitrous oxide count. District heat and cooling depend on the network: enter its factor.</li>
         <li>Not included: market-based factors (green power, certificates), hourly or marginal factors, future changes to the grid, and refrigerant leakage (stage B1).</li>
+        <li><b>Roof PV = irradiation on the panels × kWp × (1 − system losses) × inverter efficiency × temperature factor</b>, month by month, for buildings with PV turned on (Systems tab). kWp = panel area × module efficiency.</li>
+        <li>Irradiation on each roof plane from the site's monthly horizontal irradiation: diffuse share from Erbs et al. (1982), beam turned onto the plane over the average day, isotropic sky, ground albedo 0.2 (Duffie and Beckman). Within 4 % a year of PVWatts (hourly) for Melbourne, Madrid and Oslo.</li>
+        <li>Panels follow pitched planes; on flat roofs they stand in rows facing the equator at the panel tilt, covering the row coverage share of the usable area. Planes facing away from the equator are left out unless all planes are chosen. Temperature: −0.37 %/K above 25 °C, cell temperature from the month's mean daily maximum and NOCT 45 °C.</li>
+        <li><b>Self-use = the smaller of PV and the building's electricity each month</b>; the rest is exported. A monthly balance overstates self-use: PV made at noon can't run a heat pump at night. Only imported electricity counts in operational carbon.</li>
+        <li>Export credit = exported kWh × the grid factor: the grid carbon the export may avoid, beyond the building's life cycle (like EN 15978 module D). It is shown apart and never subtracted.</li>
+        <li>Not included: shading by other buildings and the site, snow, panel degradation over the years, batteries, and the panels' embodied carbon.</li>
     </ul>`;
+    renderPv(all, one);
     renderOperational(all, one);
     renderSiteGrid();
+    renderSiteSolar();
     bindTabLinks(".for-energy");
     updateSystemNumbers();
+}
+
+// ---------- UI: roof PV (right panel, Energy tab) ----------
+
+/** The grid carbon exported PV may avoid, kgCO2e: exported kWh × the electricity factor (headline rate). */
+function exportCredit(exportKWh) {
+    const rate = headlineRate(siteFactors()?.electricity, state.project.energy.headline);
+    return rate == null ? null : exportKWh * rate;
+}
+
+/** Roof PV on the Energy tab: generation, self-use, export and its credit, per building and per plane, and the monthly chart. */
+function renderPv(all, one) {
+    const systemsTab = `<a href="#" data-tab-link="systems">Systems</a>`;
+    const withPv = all.filter((x) => x.pv);
+    const anyOn = state.project.buildings.some((b) => b.pv?.enabled);
+    const sum = (f) => withPv.reduce((s, x) => s + (f(x) ?? 0), 0);
+    if (!withPv.length) {
+        $("pv-energy").innerHTML = `<p class="empty">${anyOn ? "Needs the site's climate (Site tab) for the sunshine." : `No PV. Turn it on per building on the ${systemsTab} tab.`}</p>`;
+        $("pv-monthly").innerHTML = `<p class="empty">No PV.</p>`;
+        return;
+    }
+    const gen = sum((x) => x.pv.annual);
+    const selfUse = sum((x) => x.net?.pv.selfUseAnnual);
+    const exp = sum((x) => x.net?.pv.exportAnnual ?? x.pv.annual);
+    const kWp = sum((x) => x.pv.kWp);
+    const credit = exportCredit(exp);
+    const kpi = (cls, [v, u], label, title = "") => `<div class="kpi ${cls}" title="${esc(title)}"><div class="v">${v}${u ? ` <span class="u">${u}/yr</span>` : ""}</div><div class="l">${label}</div></div>`;
+    const short = HEADLINES[state.project.energy.headline].short;
+    let html = `<div class="kpis">
+        ${kpi("pv-gen", energy(gen), `PV generation, ${fmt(kWp, kWp < 100 ? 1 : 0)} kWp`, "Electricity the roof panels make in a year")}
+        ${kpi("", energy(selfUse), `Self-used, ${fmt(gen ? (selfUse / gen) * 100 : 0)} %`, "PV used in the building, balanced month by month: an upper bound")}
+        ${kpi("", energy(exp), "Exported", "PV beyond the building's electricity use in each month")}
+        ${kpi("", credit == null ? ["–", ""] : carbonPair(credit), "Export credit, not subtracted", `Exported kWh × the grid factor (${short}): grid carbon the export may avoid, shown apart like EN 15978 module D`)}
+    </div>
+    <p class="note">Self-use is balanced month by month, so it is an upper bound: PV made at noon can't run a heat pump at night. Only imported electricity counts in operational carbon; the export credit is shown apart and never subtracted.</p>`;
+    const cell = (kWh) => (kWh ? fmt(kWh / 1000, kWh < 100000 ? 1 : 0) : "–");
+    if (one?.pv) {
+        const pv = one.pv;
+        const compass = (deg) => ["N", "NE", "E", "SE", "S", "SW", "W", "NW"][Math.round(deg / 45) % 8];
+        const rows = pv.planes
+            .map((p) => {
+                const name = p.flat ? "Flat" : `${fmt(p.tilt)}° ${compass(p.bearing)}`;
+                const panels = p.used ? (p.flat ? `rows ${fmt(p.panelTilt)}° ${compass(p.panelBearing)}` : "on the plane") : esc(p.reason);
+                return `<tr${p.used ? "" : ` class="unset"`}><td>${name}</td><td>${fmt(p.area)}</td><td>${p.used ? fmt(p.kWp, 1) : "–"}</td><td>${p.used ? cell(p.annual) : "–"}</td></tr><tr${p.used ? "" : ` class="unset"`}><td class="sys" colspan="4">${panels}${p.used ? ` · ${fmt(p.poaMonthly.reduce((a, b) => a + b, 0))} kWh/m² on the panels` : ""}</td></tr>`;
+            })
+            .join("");
+        html += `<table class="metrics grid energy-table"><tr><th>${esc(one.b.name)}</th><th>m² roof</th><th>kWp</th><th>MWh/yr</th></tr>${rows}
+            <tr class="total"><td>Total</td><td>${fmt(pv.panelArea)} m² panels</td><td>${fmt(pv.kWp, 1)}</td><td>${cell(pv.annual)}</td></tr></table>
+            <p class="note">${fmt(pv.specificYield)} kWh/kWp·yr · inverter about ${fmt(pv.inverterKw, 1)} kW AC (DC/AC 1.2). Change the panels on the ${systemsTab} tab.</p>`;
+    } else if (withPv.length > 1 || !one) {
+        html += `<table class="metrics grid energy-table"><tr><th>MWh/yr</th><th>kWp</th><th>PV</th><th>Self-used</th><th>Exported</th></tr>${withPv
+            .map((x) => `<tr><td>${esc(x.b.name)}</td><td>${fmt(x.pv.kWp, 1)}</td><td>${cell(x.pv.annual)}</td><td>${cell(x.net?.pv.selfUseAnnual)}</td><td>${cell(x.net?.pv.exportAnnual ?? x.pv.annual)}</td></tr>`)
+            .join("")}</table><p class="note">${one ? `${esc(one.b.name)} has no PV. ` : ""}Select a building with PV for its roof planes.</p>`;
+    }
+    $("pv-energy").innerHTML = html;
+
+    // Monthly: the selected building if it has PV, else all buildings with PV.
+    const subset = one?.pv ? [one] : withPv;
+    const months = (f) => MONTHS_FULL.map((_, i) => subset.reduce((s, x) => s + (f(x)?.[i] ?? 0), 0));
+    const series = {
+        use: months((x) => x.d?.byCarrier.electricity?.monthly),
+        pv: months((x) => x.pv.monthly),
+        selfUse: months((x) => x.net?.pv.selfUse),
+        export: months((x) => x.net?.pv.export ?? x.pv.monthly),
+        import: months((x) => x.net?.pv.import),
+    };
+    $("pv-monthly").innerHTML = pvMonthlyChart(series) + `<p class="note">${one?.pv ? esc(one.b.name) : withPv.length > 1 ? "All buildings with PV" : esc(withPv[0].b.name)} · the building's electricity use (heating, cooling, fans and pumps) and PV generation per month</p>`;
+}
+
+/** Paired bars per month: electricity use and PV generation, with a table of the balance. */
+function pvMonthlyChart(s) {
+    const W = 252, Hh = 120, left = 30, bottom = 16, top = 6;
+    const max = Math.max(1, ...s.use, ...s.pv);
+    const mwh = max >= 1000;
+    const k = mwh ? 1000 : 1;
+    const step = niceStep(max / k / 3);
+    const ticks = [];
+    for (let v = 0; v <= max / k + 1e-9; v += step) ticks.push(v);
+    const scaleMax = Math.max(max / k, ticks.at(-1));
+    const y = (v) => top + (Hh - top - bottom) * (1 - v / scaleMax);
+    const cw = (W - left) / 12;
+    const bw = Math.max(2, cw / 2 - 2);
+    let svg = `<svg class="th-chart" viewBox="0 0 ${W} ${Hh}" role="img" aria-label="Monthly electricity use and PV generation">`;
+    for (const t of ticks) svg += `<line class="axis" x1="${left}" x2="${W}" y1="${y(t)}" y2="${y(t)}"/><text x="${left - 4}" y="${y(t) + 3}" text-anchor="end">${fmt(t, step < 1 ? 1 : 0)}</text>`;
+    for (let i = 0; i < 12; i++) {
+        const x = left + i * cw + cw / 2;
+        const bar = (v, x0, color) => {
+            const h = y(0) - y(v / k);
+            return h > 0 ? `<path fill="${color}" d="${topRounded(x0, y(v / k), bw, h, 4)}"/>` : "";
+        };
+        svg += bar(s.use[i], x - bw - 1, "var(--pv-use)") + bar(s.pv[i], x + 1, "var(--pv-gen)");
+        svg += `<rect x="${left + i * cw}" y="${top}" width="${cw}" height="${Hh - top - bottom}" fill="transparent"><title>${MONTHS_FULL[i]}: electricity ${energyText(s.use[i])}, PV ${energyText(s.pv[i])} (self-used ${energyText(s.selfUse[i])}, exported ${energyText(s.export[i])}, imported ${energyText(s.import[i])})</title></rect>`;
+        svg += `<text x="${x}" y="${Hh - 4}" text-anchor="middle">${MONTH_LETTERS[i]}</text>`;
+    }
+    svg += `</svg>`;
+    const legend = `<div class="th-legend"><span><i style="background:var(--pv-use)"></i>Electricity use</span><span><i style="background:var(--pv-gen)"></i>PV generation</span><span>${mwh ? "MWh" : "kWh"} per month</span></div>`;
+    const cols = [["use", "Use"], ["pv", "PV"], ["selfUse", "Self-used"], ["export", "Exported"], ["import", "Imported"]];
+    const total = (a) => a.reduce((t, v) => t + v, 0);
+    const table = `<details class="en-values"><summary>Monthly values</summary><table class="metrics grid"><tr><th></th>${cols.map(([, l]) => `<th>${l}</th>`).join("")}</tr>${MONTHS_FULL.map(
+        (m, i) => `<tr><td>${m.slice(0, 3)}</td>${cols.map(([c]) => `<td>${energyText(s[c][i])}</td>`).join("")}</tr>`,
+    ).join("")}<tr class="total"><td>Year</td>${cols.map(([c]) => `<td>${energyText(total(s[c]))}</td>`).join("")}</tr></table></details>`;
+    return svg + legend + table;
 }
 
 // ---------- UI: operational carbon (right panel, Energy tab) ----------
@@ -1252,7 +1457,7 @@ function renderOperational(all, one) {
     const headline = energy.headline;
     const plus = (ok) => (ok ? "" : `<span class="as-plus">+</span>`);
     const dash = "–";
-    const ops = all.map((x) => ({ ...x, c: x.d && factors ? operationalCarbon(x.d, factors, { headline }) : null }));
+    const ops = all.map((x) => ({ ...x, c: x.net && factors ? operationalCarbon(x.net, factors, { headline }) : null }));
     const site = sumOperational(ops.map((x) => x.c));
     const gfa = all.reduce((s, x) => s + x.h.gfa, 0);
     const thermalComplete = all.every((x) => x.h.complete);
@@ -1285,6 +1490,8 @@ function renderOperational(all, one) {
         if (site.unsplit > 0) notes.push(`${carbonText(site.unsplit)}/yr is in neither scope part: ${site.combined.length ? `${list(site.combined)} has a life-cycle factor that covers scopes ${site.combined.includes("electricity") ? "2" : "1"} and 3 together` : "a factor of this project's own is not split by scope"}.`);
         if (!site.complete && site.missing.length === 0 && !(site.partial.length && headline === "all")) notes.push(`<span class="as-plus">+</span> incomplete: a building with heating or cooling demand has no system.`);
         if (!thermalComplete) notes.push(`<span class="as-plus">+</span> incomplete: an envelope element has no U-value.`);
+        const selfUse = all.reduce((s, x) => s + (x.net?.pv?.selfUseAnnual ?? 0), 0);
+        if (selfUse > 0) notes.push(`After roof PV: ${energyText(selfUse)}/yr of self-used PV is taken off the grid electricity. Exported PV isn't subtracted (see Roof PV).`);
         html += notes.map((n) => `<p class="note">${n}</p>`).join("");
     }
 
@@ -1303,7 +1510,7 @@ function renderOperational(all, one) {
                 .map(([c, v]) => `<tr><td>${CARRIERS[c].label}</td>${uses.map((u) => `<td>${cell(split[c]?.[u])}</td>`).join("")}<td>${cell(v.kg)}</td></tr>`)
                 .join("")}
             <tr class="total"><td>Total</td>${uses.map((u) => `<td>${cell(site.byEndUse[u]?.kg)}</td>`).join("")}<td>${cell(site.kg)}${plus(complete)}</td></tr></table>
-            <p class="note">Per year, ${HEADLINES[headline].short}. Delivered energy × each carrier's factor below.</p>`;
+            <p class="note">Per year, ${HEADLINES[headline].short}. Delivered energy${all.some((x) => x.pv) ? " (electricity net of self-used PV)" : ""} × each carrier's factor below.</p>`;
     } else if (energyData.db) html += `<p class="empty">${site ? "No delivered energy, so no operational carbon." : "Needs the site's climate and the systems data."}</p>`;
     $("op-carbon").innerHTML = html;
     const hsel = $("op-headline");
@@ -1349,7 +1556,7 @@ function renderOperational(all, one) {
     const series = oc && Object.fromEntries(Object.keys(END_USES).map((k) => [k, { annual: oc.byEndUse[k]?.kg ?? 0, monthly: oc.byEndUse[k]?.monthly ?? Array(12).fill(0) }]));
     $("op-monthly").innerHTML = oc && oc.kg
         ? stackedMonthlyChart(series, CARBON_CHART) + `<p class="note">${one ? esc(one.b.name) : "All buildings"} · operational carbon per month, by end use (${HEADLINES[headline].short})</p>`
-        : `<p class="empty">${oc ? "No operational carbon." : "Needs the site's climate, the systems and the emission factors."}</p>`;
+        : `<p class="empty">${oc ? ((one ? one.pv : all.some((x) => x.pv)) ? "No operational carbon: self-used PV covers the electricity in every month." : "No operational carbon.") : "Needs the site's climate, the systems and the emission factors."}</p>`;
 }
 
 /** The "change" links and the override form of the emission factors table. */
@@ -1418,6 +1625,25 @@ function renderSiteGrid() {
     p.classList.toggle("warn", !!f.fallback);
     bindTabLinks("#site-grid");
 }
+
+/** The Site tab's line on sunshine: horizontal irradiation and the best equator-facing tilt, for PV. */
+function renderSiteSolar() {
+    const p = $("site-solar");
+    const c = siteClimate();
+    const rad = c?.radiation?.monthly;
+    const lat = state.project.site.latitude;
+    if (!rad || lat == null) {
+        p.innerHTML = "";
+        return;
+    }
+    if (solarCache.key !== `${lat}|${rad.join(",")}`) solarCache = { key: `${lat}|${rad.join(",")}`, best: optimalTilt(rad, lat) };
+    const best = solarCache.best;
+    const facing = equatorBearing(lat) === 0 ? "north" : "south";
+    p.innerHTML = `Sunshine: <b>${fmt(c.radiation.annual ?? rad.reduce((a, b) => a + b, 0))}</b> kWh/m²·yr on the horizontal · <b>${fmt(best.annual)}</b> on panels tilted ${fmt(best.tilt)}° to the ${facing}, the best tilt`;
+}
+
+/** The best tilt for the site's sunshine, kept while the location stays. */
+let solarCache = { key: null, best: null };
 
 /** A rect with its top corners rounded: the free end of a bar, anchored to the baseline. */
 function topRounded(x, y, w, h, r) {
@@ -1552,8 +1778,8 @@ function bindActions() {
     $("btn-add").onclick = () => {
         // Always the same starting point (15 x 30 m, two storeys, flat roof); everything is editable after.
         const used = state.project.buildings.map((b) => Number(/^Building (\d+)$/.exec(b.name)?.[1] ?? 0));
-        // New buildings start with the selected building's assemblies and systems (with none selected, the default systems).
-        const b = newBuilding({ name: `Building ${Math.max(0, ...used) + 1}`, assemblies: selected()?.assemblies, systems: selected()?.systems ?? DEFAULT_SYSTEMS });
+        // New buildings start with the selected building's assemblies, systems and PV (with none selected, the default systems and no PV).
+        const b = newBuilding({ name: `Building ${Math.max(0, ...used) + 1}`, assemblies: selected()?.assemblies, systems: selected()?.systems ?? DEFAULT_SYSTEMS, pv: selected()?.pv });
         Object.assign(b, freeSpot(b));
         addBuilding(b);
     };
@@ -1644,7 +1870,7 @@ function freeSpot(b) {
 function metricsCsv() {
     const uses = Object.keys(USES);
     const north = state.project.site.north ?? 0;
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`)];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`)];
     const factors = siteFactors();
     const headline = state.project.energy.headline;
     const factorCols = Object.keys(CARRIERS).map((c) => factors?.[c]?.value ?? "").concat(
@@ -1679,11 +1905,27 @@ function metricsCsv() {
             dl ? r(dl.annual) : "",
             dl ? dl.complete && h.complete : "",
         ];
-        const oc = dl && factors ? operationalCarbon(dl, factors, { headline }) : null;
+        // Operational carbon counts imported electricity only: delivered minus self-used PV.
+        const pv = pvOf(b);
+        const net = pv && dl ? netOfPv(dl, pv.monthly) : dl;
+        const credit = net?.pv ? exportCredit(net.pv.exportAnnual) : null;
+        const pvCols = [
+            b.pv.enabled,
+            pv ? r(pv.panelArea) : "",
+            pv ? r(pv.kWp) : "",
+            pv ? r(pv.inverterKw) : "",
+            pv ? r(pv.annual) : "",
+            pv ? r(pv.specificYield) : "",
+            net?.pv ? r(net.pv.selfUseAnnual) : "",
+            net?.pv ? r(net.pv.exportAnnual) : "",
+            credit != null ? r(credit) : "",
+            net ? r(net.byCarrier.electricity?.annual ?? 0) : "",
+        ];
+        const oc = net && factors ? operationalCarbon(net, factors, { headline }) : null;
         const opCols = oc
             ? [...Object.keys(CARRIERS).map((c) => r(oc.byCarrier[c]?.kg ?? 0)), r(oc.scope1_2), r(oc.scope3), r(oc.unsplit), r(oc.kg), r(h.gfa ? oc.kg / h.gfa : 0), headline, oc.complete && h.complete]
             : [...Object.keys(CARRIERS).map(() => ""), "", "", "", "", "", headline, ""];
-        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...opCols, ...factorCols];
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...pvCols, ...opCols, ...factorCols];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
