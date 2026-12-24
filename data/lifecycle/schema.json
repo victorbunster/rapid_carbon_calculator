@@ -122,7 +122,7 @@
       "required": ["life", "row"],
       "additionalProperties": false,
       "properties": {
-        "assembly": { "enum": ["wall", "roof", "floor", "window"] },
+        "assembly": { "enum": ["wall", "roof", "floor", "window", "partition"] },
         "position": { "enum": ["outermost", "innermost"], "description": "The outermost or innermost material layer." },
         "family": { "type": "array", "items": { "type": "string" } },
         "exclude": { "type": "string", "description": "Regular expression (case-insensitive) on the layer and factor names; a match skips the rule." },

@@ -9,6 +9,7 @@ import { DEFAULT_SYSTEMS, emptySystems } from "./hvac.js";
 import { normalisePv } from "./pv.js";
 import { buildRoof, RIDGE_AXES, ROOFS, roofSurfaces, SKILLION_FALLS } from "./roofs.js";
 import { normaliseWindows } from "./windows.js";
+import { normalisePartitions, partitionArea } from "./partitions.js";
 
 export const USES = {
     residential: { label: "Residential", color: "#e9c46a" },
@@ -123,6 +124,8 @@ export function newBuilding(overrides = {}) {
     };
     // Windows by orientation or by façade (see windows.js); one ratio unless set.
     Object.assign(b, normaliseWindows(b));
+    // Internal partitions (see partitions.js): the density defaults by use unless set.
+    b.partitions = normalisePartitions(overrides.partitions);
     b.roofType = ROOF_ALIASES[b.roofType] ?? (b.roofType in ROOFS ? b.roofType : "flat");
     delete b.roofBreak;
     return b;
@@ -360,6 +363,7 @@ export function generateBuilding(b, arena) {
         : { facade: 0, roof: 0, floors: 0 };
     // Windows at one ratio until applyWindows (windows.js) works out the building's own.
     podium.window = podium.facade * wwr;
+    const partitions = partitionArea(b.partitions, segments.map((s) => ({ use: s.use, floorArea: s.floorArea, floors: s.floors, f2f: s.f2f })));
 
     return {
         id: b.id,
@@ -385,6 +389,9 @@ export function generateBuilding(b, arena) {
             roofPlanes,
             roofType: roofStats ? b.roofType : "flat",
             podium,
+            // Internal partitions by use and storey (partitions.js).
+            partitionArea: partitions.area,
+            partitions,
         },
     };
 }

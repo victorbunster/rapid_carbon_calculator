@@ -671,6 +671,72 @@
         "psi": 0.06,
         "reference": "Indicative values: replace with the manufacturer's or AFRC data."
       }
+    },
+    {
+      "id": "library/partition/timber-stud-plasterboard",
+      "name": "Timber stud partition, plasterboard both sides",
+      "type": "partition",
+      "description": "10 mm plasterboard each side of 90 × 35 mm timber studs at 600 mm centres with plates and noggings, unfilled. Compare NABERS 'Wall system timber frame - 2 sides plasterboard', 15.8 kgCO2e/m².",
+      "layers": [
+        { "material": "nabers/ceilings-and-walls/plasterboard", "name": "Plasterboard", "thickness": 10 },
+        {
+          "kind": "air",
+          "name": "Stud cavity",
+          "thickness": 90,
+          "bridge": { "name": "Timber studs, plates and noggings", "material": "nabers/ceilings-and-walls/timber-frame", "fraction": 0.1 }
+        },
+        { "material": "nabers/ceilings-and-walls/plasterboard", "name": "Plasterboard", "thickness": 10 }
+      ]
+    },
+    {
+      "id": "library/partition/steel-stud-plasterboard",
+      "name": "Steel stud partition 92, plasterboard both sides",
+      "type": "partition",
+      "description": "10 mm plasterboard each side of 92 mm × 0.55 mm steel studs at 600 mm centres in top and bottom tracks, unfilled. Compare NABERS 'Wall system steel frame - 2 sides plasterboard (92mm stud)', 21.2 kgCO2e/m².",
+      "layers": [
+        { "material": "nabers/ceilings-and-walls/plasterboard", "name": "Plasterboard", "thickness": 10 },
+        {
+          "kind": "air",
+          "name": "Stud cavity",
+          "thickness": 92,
+          "items": [
+            {
+              "name": "Steel studs and tracks",
+              "material": "nabers/ceilings-and-walls/steel-frame",
+              "quantity": 1.8,
+              "unit": "kg",
+              "note": "About 2.4 m of stud and track per m² of a 2.7 m high wall (studs at 600 mm, tracks top and bottom) × about 0.73 kg/m (92 × 32 mm C-section, 0.55 mm steel, 7850 kg/m³)."
+            }
+          ]
+        },
+        { "material": "nabers/ceilings-and-walls/plasterboard", "name": "Plasterboard", "thickness": 10 }
+      ]
+    },
+    {
+      "id": "library/partition/concrete-block-140",
+      "name": "Hollow concrete block partition 140",
+      "type": "partition",
+      "description": "140 mm hollow concrete block, unfilled, painted both sides.",
+      "layers": [
+        {
+          "material": "nabers/concrete-block/concrete-block-exc-core-fill-or-reinforcing",
+          "name": "Hollow concrete block",
+          "thickness": 140,
+          "note": "Density and λ are for the whole hollow block (NCC). Core fill, paint and render not included.",
+          "items": [
+            { "name": "Mortar, face-shell bedded", "material": "estimate/mortar/masonry-mortar", "quantity": 6, "unit": "kg", "note": "The 190 mm block's 8 kg/m² scaled by the face-shell width, 140/190." }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "library/partition/clt-100",
+      "name": "CLT partition 100, exposed",
+      "type": "partition",
+      "description": "100 mm cross-laminated timber panel, left exposed both sides.",
+      "layers": [
+        { "material": "nabers/timber-engineered/glt-and-clt-softwood", "name": "CLT panel", "thickness": 100 }
+      ]
     }
   ]
 }

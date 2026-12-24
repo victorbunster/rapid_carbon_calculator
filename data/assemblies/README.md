@@ -27,6 +27,7 @@ Layers are listed **from outside to inside**:
 - roofs: top → ceiling
 - floors: underside → walking surface
 - windows: outer pane → inner pane
+- partitions: one face → the other
 
 ```json
 {
@@ -99,6 +100,7 @@ Surface resistances depend on the direction of heat flow:
 | Wall | horizontal | 0.13 | 0.04 |
 | Roof | up | 0.10 | 0.04 |
 | Floor | down | 0.17 | 0.04 |
+| Partition | horizontal | 0.13 | 0.13 (inside on both faces) |
 
 Layer resistances:
 - **Solid layers:** R = thickness ÷ λ, with λ from the factor database (NCC 2025 Spec 36) unless the layer gives its own λ or R.

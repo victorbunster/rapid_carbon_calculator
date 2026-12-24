@@ -24,6 +24,8 @@ export const SLOTS = [
     { key: "podiumWall", part: "podium", inherit: "wall", label: "Podium walls", type: "wall", area: (m) => pod(m).facade - podWindows(m), note: "Podium façade area less windows" },
     { key: "podiumWindow", part: "podium", inherit: "window", label: "Podium windows", type: "window", area: (m) => podWindows(m), note: "Window area of the podium façade" },
     { key: "podiumRoof", part: "podium", inherit: "roof", label: "Podium terrace", type: "roof", area: (m) => pod(m).roof, note: "Podium roof outside the storeys above" },
+    // Internal: optional (no assembly leaves the total complete, just not counted) and off the thermal envelope.
+    { key: "partition", label: "Internal partitions", type: "partition", optional: true, area: (m) => m.partitionArea ?? 0, note: "Partition density by use × floor area × height (floor to floor less the slab zone)" },
     { key: "podiumFloor", part: "podium", inherit: "upperFloor", label: "Podium floors", type: "floor", area: (m) => pod(m).floors, note: "Podium floors above the ground floor" },
 ];
 
@@ -67,7 +69,7 @@ export function buildingCarbon(b, metrics, calc) {
         return row;
     });
     const kg = rows.reduce((s, r) => s + (r.kg ?? 0), 0);
-    // A slot with no area (e.g. no windows, no podium) doesn't need an assembly.
-    const complete = rows.every((r) => r.area < 0.01 || (r.kg != null && r.complete));
+    // A slot with no area (e.g. no windows, no podium) doesn't need an assembly; nor does an optional one (partitions).
+    const complete = rows.every((r) => r.area < 0.01 || (r.slot.optional && !r.id) || (r.kg != null && r.complete));
     return { rows, kg, complete, perGfa: metrics.gfa ? kg / metrics.gfa : 0 };
 }

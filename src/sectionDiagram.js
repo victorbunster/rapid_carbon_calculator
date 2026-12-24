@@ -233,6 +233,7 @@ export function sectionSvg(a, r, { title } = {}) {
         window: ["Outside", "Inside"],
         roof: ["Outside", "Inside"],
         floor: ["Below", "Floor surface"],
+        partition: ["Room", "Room"],
     }[a.type] ?? ["Outside", "Inside"];
     if (vertical) {
         const top = a.type === "floor" ? sides[1] : sides[0];

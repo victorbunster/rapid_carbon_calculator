@@ -82,6 +82,8 @@
       { "assembly": "roof", "position": "innermost", "family": ["board"], "life": 20, "row": "Ceiling finishes, substrate: 20 years" },
       { "assembly": "wall", "position": "outermost", "family": ["timber", "board", "metal"], "life": 30, "row": "Opaque modular cladding, e.g. rain screens, timber panels: 30 years" },
       { "assembly": "wall", "position": "innermost", "family": ["board"], "life": 30, "row": "Internal partitioning and dry lining: 30 years" },
+      { "assembly": "partition", "position": "outermost", "family": ["board"], "life": 30, "row": "Internal partitioning and dry lining: 30 years (a partition's lining)" },
+      { "assembly": "partition", "position": "innermost", "family": ["board"], "life": 30, "row": "Internal partitioning and dry lining: 30 years (a partition's lining)" },
       { "assembly": "floor", "position": "innermost", "family": ["finish", "timber"], "exclude": "\\bclt\\b|joist", "life": 10, "row": "Floor finishes, finish layers: 10 years" }
     ]
   }

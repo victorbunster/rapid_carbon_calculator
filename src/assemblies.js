@@ -14,13 +14,13 @@ import { ID_PATTERN, MASS_UNITS, UNITS } from "./factors.js";
 
 const DATA_URL = new URL("../data/assemblies/", import.meta.url);
 
-export const TYPES = ["wall", "roof", "floor", "window"];
-export const TYPE_LABELS = { wall: "Wall", roof: "Roof", floor: "Floor", window: "Window" };
+export const TYPES = ["wall", "roof", "floor", "window", "partition"];
+export const TYPE_LABELS = { wall: "Wall", roof: "Roof", floor: "Floor", window: "Window", partition: "Partition" };
 export const KINDS = ["material", "air", "gas"];
 export const GASES = ["air", "argon", "krypton"];
 
-/** Heat flow direction of each type: walls and windows horizontal, roofs up, floors down. */
-export const HEAT_FLOW = { wall: "horizontal", window: "horizontal", roof: "up", floor: "down" };
+/** Heat flow direction of each type: walls, windows and partitions horizontal, roofs up, floors down. */
+export const HEAT_FLOW = { wall: "horizontal", window: "horizontal", roof: "up", floor: "down", partition: "horizontal" };
 
 /** ISO 6946 surface resistances, m²K/W, by heat flow direction. */
 export const SURFACE_R = {
@@ -140,6 +140,8 @@ export function calcAssembly(a, fdb, { stat = "default" } = {}) {
         rse = 0;
         warnings.push("Slab on ground: the U-value covers the construction only. Heat loss through the ground (ISO 13370) is not included.");
     }
+    // A partition is inside on both faces: the internal surface resistance on each side (ISO 6946).
+    if (a.type === "partition") rse = rsi;
     if (a.surfaces?.rsi != null) rsi = a.surfaces.rsi;
     if (a.surfaces?.rse != null) rse = a.surfaces.rse;
 

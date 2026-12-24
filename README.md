@@ -320,7 +320,8 @@ your browser's `localStorage`.
   Rhino, Revit, FreeCAD, or Chili3D itself.
 - Metrics CSV with one row per building, including the assembly ids and carbon
   per element, façade and window area per orientation, the window mode (`ratio`,
-  `orientation` or `facade`) and the effective window-to-wall ratio, the heating and cooling
+  `orientation` or `facade`) and the effective window-to-wall ratio, the partition area and
+  length and where the quantity came from (`defaults`, `density` or `length`), the heating and cooling
   systems, delivered energy by end use and by carrier, roof PV (kWp, generation, self-use,
   export and its credit, embodied carbon per item with the factor used, and its payback), the
   embodied carbon with PV, whole-life carbon by stage (`lc_*`: the study period, each stage,
@@ -359,7 +360,7 @@ opened in it. To make them permanent and available to everyone, export
 ## Assemblies
 
 **Assemblies** in the top bar opens the assembly library. An assembly is a wall, roof,
-floor or window made of layers, listed from outside to inside. Each layer links to a
+floor, window or internal partition made of layers, listed from outside to inside (a partition from one face to the other). Each layer links to a
 material in the carbon factor library. The data lives in
 [`data/assemblies/`](data/assemblies/README.md), which also explains the calculations.
 
@@ -401,6 +402,7 @@ dropdown the app shows the area, the carbon and the U-value.
 | Roof         | roof          | roof over the top storey                                  |
 | Ground floor | floor         | footprint area (on-ground floors are listed first)        |
 | Upper floors | floor         | GFA − footprint area (on-ground floors are not offered)   |
+| Internal partitions | partition | density × floor area × height, by use (see [Internal partitions](#internal-partitions)) |
 
 **Podiums.** A building with a podium gets a second group, **Podium**, with its own
 walls, windows, terrace (the podium roof outside the storeys above) and floors above
@@ -413,7 +415,8 @@ panel's **Embodied** tab shows the site total and kgCO2e/m² GFA, a bar per buil
 (tCO2e and kgCO2e/m² GFA), and a table per element for the selected building. A **+**
 marks an incomplete
 total: an element with area has no assembly, or an assembly has a layer without a
-carbon factor.
+carbon factor. Internal partitions are the exception: with no assembly they are not set and
+not counted, and the total stays complete, so projects saved before partitions keep their totals.
 
 - **Apply to all buildings** gives every building the selected building's assemblies.
 - **＋ Add building** and **Duplicate** copy the selected building's assemblies.
@@ -637,6 +640,41 @@ with the project; Reset restores the defaults.
 
 The defaults, their sources and their checker are in [`data/lifecycle/`](data/lifecycle/README.md).
 
+## Internal partitions
+
+The **Internal partitions** group of the Constructions tab counts the walls inside the
+building. Choose a partition assembly to count them; until then the row reads "not set" and they
+are left out of the totals, the life cycle and the Embodied table's carbon.
+
+Area = density × floor area × partition height, storey by storey and by use, where the height is
+the floor-to-floor height less 0.3 m for the slab and ceiling zone (an assumption). The density
+is metres of partition per m² of floor:
+
+| Use | Default, m/m² | Reasoning |
+|-----|---------------|-----------|
+| Residential | 0.50 | rooms about 3.5–4 m wide: 2 ÷ 3.75 ≈ 0.53, a little less for open living areas |
+| Office | 0.20 | open plan with cores and meeting rooms; cellular offices on a 6.4 m grid reach about 0.3 |
+| Retail | 0.10 | large sales floors; back-of-house rooms and tenancy walls |
+| Hotel | 0.45 | guest rooms about 4 × 8 m with a bathroom, plus corridor walls |
+| Education | 0.30 | classrooms about 8 × 8 m (2 ÷ 8 = 0.25), plus corridors, stores and toilets |
+| Car park | 0.02 | stair, lift and plant enclosures |
+
+**These defaults are assumptions.** No published table of partition density by building use
+was found to cite. Each comes from a typical room width *a*: in a grid of rooms every wall is
+shared by two, so the length per floor area is about 2 ÷ *a*. For comparison, a
+[Carbon Leadership Forum discussion](https://community.carbonleadershipforum.org/t/team-carbon-advisor-kl-a/5754)
+of office fit-outs reports partitions equivalent to a 21 ft (6.4 m) grid, about 0.3 m/m² by the
+same rule. Replace them with the project's own:
+
+- **Density** sets one density for all the building's uses;
+- **Or length per storey** gives the total length of partitions on each storey instead.
+
+The library has four example partitions: timber and steel stud with plasterboard both sides
+(close to NABERS's 15.8 and 21.2 kgCO2e/m² partition systems), 140 mm hollow blockwork and
+100 mm CLT. Partitions are inside the thermal envelope: they add no heat loss. Their
+plasterboard linings are replaced every 30 years in the life cycle (RICS whole life carbon
+assessment, Table 9, "Internal partitioning and dry lining").
+
 ## Metrics
 
 | Metric        | Definition                                                     |
@@ -649,6 +687,7 @@ The defaults, their sources and their checker are in [`data/lifecycle/`](data/li
 | Façade area   | Σ footprint perimeter × storey height (courtyard walls included) + gable / shed end walls |
 | Roof area     | Flat: exposed horizontal area (top roof + podium terrace). Pitched: sloped roof surface + podium terrace |
 | Window area   | From the building's windows: façade area × window-to-wall ratio (gable walls included), a ratio per orientation, or windows by façade (see [Windows](#windows)) |
+| Partition area | Σ density × floor area × (floor to floor − 0.3 m) by use, or a length per storey (see [Internal partitions](#internal-partitions)) |
 | Façade / windows by orientation | Each wall's area binned by the true bearing it faces: N 315–45°, E 45–135°, S 135–225°, W 225–315° |
 | Wall-to-floor | Façade area ÷ GFA                                              |
 | Plot ratio    | Total GFA ÷ site area                                          |
@@ -676,7 +715,9 @@ the emission factors in `data/energy/`: every Australian state and territory has
 electricity factor, matching falls back from region to country to world, and the Ember import
 works. `test_lifecycle_db.py` checks the whole-life carbon defaults in `data/lifecycle/` against
 IStructE's tables, the replacement rule at its edges, and broken examples.
-`test_carbon_db.py` checks the embodied carbon factor files: each validates, every estimate is
+`test_assembly_db.py` checks the assembly library: every type has examples, the partitions are
+complete with internal surfaces on both faces and come close to NABERS's partition systems, and
+an unknown type fails. `test_carbon_db.py` checks the embodied carbon factor files: each validates, every estimate is
 rated and cited, the kW unit is accepted, and the PV estimates match the arithmetic their
 references state.
 
@@ -696,7 +737,9 @@ carbon, and the PV's embodied carbon: quantities, factor units, missing factors 
 and whole-life carbon: each module against a hand calculation, replacements, the timeline, module
 D kept apart, and the service lives and waste rates of the library assemblies; and windows at each
 level of detail on a rectangle and an L footprint (with the geometry kernel), fitting and
-clamping, orientation with north turned, the podium and gable walls. They also load the
+clamping, orientation with north turned, the podium and gable walls; and internal partitions:
+the area for each use, the overrides, the optional slot that leaves the total complete, the
+surfaces of a partition and the service lives of its linings. They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
 
@@ -715,6 +758,7 @@ src/roofs.js        roof generation (gabled, hipped, skillion, vaulted, cone, do
 src/viewer.js       three.js viewport (Z-up), shared per-storey meshes, picking
 src/main.js         app state, panel tabs, auto-generated parameter UI, reset/save/open, STEP/CSV export
 src/windows.js      windows: one ratio, by orientation or by façade; window areas, fitting, the 3D window panels
+src/partitions.js   internal partitions: default densities by use, overrides, partition area
 src/carbon.js       construction slots of a building and its embodied carbon (area × assembly kgCO2e/m²)
 src/thermal.js      heat loss coefficient and heating / cooling demand by the degree-day method
 src/hvac.js         heating and cooling systems: system database, delivered energy by carrier and end use
@@ -791,8 +835,9 @@ Planned next, roughly in order. Each item has an implementation prompt in
    database, for sites in other countries.
 7. **Better assembly diagrams.** Clearer, more detailed section diagrams in the
    Assemblies window.
-8. **Custom windows and internal partitions.** Windows placed and sized by façade
-   rather than only a window-to-wall ratio; internal walls and their carbon.
+8. **Custom windows and internal partitions.** Done: windows by orientation or by
+   façade, and internal partitions by use (see [Windows](#windows) and
+   [Internal partitions](#internal-partitions)).
 9. **Adaptive reuse features.** Model existing buildings, the parts kept and the
    parts added, and count the carbon saved by keeping structure and envelope.
 10. **Comparative analysis.** Save design options and compare their areas, embodied

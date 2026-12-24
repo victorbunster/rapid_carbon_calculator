@@ -16,6 +16,7 @@ const LAYER_ORDER = {
     roof: "Top (outside) → ceiling",
     floor: "Underside → floor surface",
     window: "Outer pane → inner pane",
+    partition: "One face → the other",
 };
 
 const $ = (id) => document.getElementById(id);
@@ -208,7 +209,7 @@ function layerTable(a, r) {
     const rows = [];
     const surf = (label, v) => h("tr", { class: "as-surface" }, h("td", {}), h("td", {}, label), h("td", {}), h("td", {}), h("td", { class: "num" }, fixed(v, 2)), h("td", {}));
     const sub = (text, ...rest) => h("div", { class: "cf-sub" }, text, ...rest);
-    rows.push(surf(r.type === "floor" ? "Outside surface (Rse, underside)" : "Outside surface (Rse)", r.rse));
+    rows.push(surf(r.type === "floor" ? "Outside surface (Rse, underside)" : r.type === "partition" ? "Surface, first face (Rsi)" : "Outside surface (Rse)", r.rse));
     for (const l of r.layers) {
         const src = a.layers[l.index];
         const f = l.factor;
@@ -235,7 +236,7 @@ function layerTable(a, r) {
             ),
         );
     }
-    rows.push(surf(r.type === "floor" ? "Inside surface (Rsi, floor)" : "Inside surface (Rsi)", r.rsi));
+    rows.push(surf(r.type === "floor" ? "Inside surface (Rsi, floor)" : r.type === "partition" ? "Surface, other face (Rsi)" : "Inside surface (Rsi)", r.rsi));
     if (r.frame)
         rows.push(
             h(

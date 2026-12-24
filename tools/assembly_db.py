@@ -27,8 +27,8 @@ from carbon_db import MASS_UNITS, CarbonDb, read_json, _check  # noqa: E402
 
 DATA = Path(__file__).resolve().parent.parent / "data" / "assemblies"
 
-TYPES = ("wall", "roof", "floor", "window")
-HEAT_FLOW = {"wall": "horizontal", "window": "horizontal", "roof": "up", "floor": "down"}
+TYPES = ("wall", "roof", "floor", "window", "partition")
+HEAT_FLOW = {"wall": "horizontal", "window": "horizontal", "roof": "up", "floor": "down", "partition": "horizontal"}
 # ISO 6946 surface resistances, m²K/W.
 SURFACE_R = {"horizontal": (0.13, 0.04), "up": (0.10, 0.04), "down": (0.17, 0.04)}
 # ISO 6946 Table 8: unventilated air layers, high-emissivity surfaces. mm, up, horizontal, down.
@@ -114,6 +114,8 @@ def calc(a: dict, cdb: CarbonDb, stat: str = "default") -> dict:
         rse = 0.0
         warnings.append("Slab on ground: the U-value covers the construction only. "
                         "Heat loss through the ground (ISO 13370) is not included.")
+    if a["type"] == "partition":  # inside on both faces (ISO 6946)
+        rse = rsi
     surfaces = a.get("surfaces", {})
     rsi = surfaces.get("rsi", rsi)
     rse = surfaces.get("rse", rse)

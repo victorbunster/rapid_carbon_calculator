@@ -30,6 +30,7 @@ import { CARRIERS, DEFAULT_SYSTEMS, deliveredEnergy, END_USES, loadSystemDb, sea
 import { factorsForSite, HEADLINES, headlineRate, loadEnergyDb, normaliseEnergy, operationalCarbon, siteArea, sumOperational } from "./operational.js";
 import { netOfPv, PV_PLANES, pvGeneration, USABLE_FRACTION } from "./pv.js";
 import { itemUnits, PV_ITEMS, pvCarbon, pvPayback } from "./pvCarbon.js";
+import { PARTITION_DENSITY, SLAB_ZONE } from "./partitions.js";
 import { applyWindows, EDGE_MARGIN, facadeEdges, normaliseWindowRow, ORIENTATION_KEYS, seedWindows, WINDOW_MODES } from "./windows.js";
 import { assemblyParts, lifeCycle, loadLifecycleDb, MODULE_D, normaliseLifecycle, OPTIONAL, perKg, STAGES, stageTotal, transportFactor, wasteRule } from "./lifecycle.js";
 import { equatorBearing, optimalTilt } from "./solar.js";
@@ -599,6 +600,52 @@ function applyAllWindows() {
     }
 }
 
+// ---------- UI: internal partitions (Constructions tab) ----------
+
+/** The partition assembly, the quantity (density defaults by use, an override, or a length per storey) and the resulting area. */
+function renderPartitions(b, box) {
+    box.append(slotRow(b, SLOTS.find((s) => s.key === "partition")));
+    const uses = [...new Set([b.towerUse, ...(hasPodium(b) ? [b.podiumUse] : [])])];
+    const num = (key, label, unit, placeholder, title, step) => {
+        const row = document.createElement("div");
+        row.className = "field win-podium";
+        row.title = title;
+        row.innerHTML = `<label>${label}</label>`;
+        const inp = Object.assign(document.createElement("input"), { type: "number", min: 0, step, value: b.partitions[key] ?? "", placeholder });
+        inp.addEventListener("change", () => {
+            b.partitions[key] = inp.value === "" ? null : Math.max(0, Number(inp.value));
+            scheduleRebuild(b);
+        });
+        row.append(inp, Object.assign(document.createElement("span"), { className: "unit", textContent: unit }));
+        return row;
+    };
+    const defaults = uses.map((u) => `${USES[u].label} ${PARTITION_DENSITY[u].value}`).join(", ");
+    box.append(
+        num("density", "Density", "m/m²", "by use", `Metres of partition per m² of floor, for every use of this building. Leave empty for the defaults by use: ${defaults} m/m².`, 0.01),
+        num("length", "Or length per storey", "m", "–", "Total length of partitions on each storey, instead of a density", 1),
+    );
+    const sum = document.createElement("div");
+    sum.className = "win-summary";
+    slotInfo.partitions = sum;
+    box.append(sum);
+    box.insertAdjacentHTML(
+        "beforeend",
+        `<p class="note">Area = density × floor area × height (floor to floor less ${SLAB_ZONE} m of slab and ceiling). Default densities by use (assumptions from typical room sizes, see the README): ${Object.entries(PARTITION_DENSITY)
+            .map(([u, d]) => `${USES[u].label.toLowerCase()} ${d.value}`)
+            .join(", ")} m/m². Partitions are inside the envelope: no heat loss.</p>`,
+    );
+}
+
+/** Partition length and area under the partition settings. */
+function updatePartitionSummary() {
+    const b = selected();
+    const m = b && state.built.get(b.id)?.result.metrics;
+    if (!m?.partitions || !slotInfo.partitions) return;
+    const p = m.partitions;
+    const how = p.source === "length" ? "from the length per storey" : p.source === "density" ? "from this building's density" : "from the defaults by use";
+    slotInfo.partitions.innerHTML = `Partitions ${fmt(p.length)} m · ${fmt(p.area)} m² of wall<br><span>${how}: ${p.rows.map((r) => `${USES[r.use]?.label ?? r.use} ${fmt(r.density, 2)} m/m² × ${fmt(r.height, 2)} m high`).join(" · ")}</span>`;
+}
+
 // ---------- UI: constructions ----------
 
 /** Per-slot info lines of the constructions form, by slot key. */
@@ -642,10 +689,14 @@ function renderConstructions() {
         podiumGroup.insertAdjacentHTML("beforeend", `<p class="note">Left on “same as above”, an element uses the assembly chosen for the storeys above.</p>`);
         form.append(podiumGroup);
     }
+    const partGroup = foldGroup("Internal partitions");
     for (const slot of SLOTS) {
         if (slot.part === "podium" && !podium) continue;
-            (slot.part === "podium" ? podiumGroup : group).append(slotRow(b, slot));
+        if (slot.key === "partition") continue;
+        (slot.part === "podium" ? podiumGroup : group).append(slotRow(b, slot));
     }
+    renderPartitions(b, partGroup);
+    form.append(partGroup);
     const total = document.createElement("div");
     total.className = "slot-total";
     slotInfo.total = total;
@@ -711,6 +762,7 @@ function slotRow(b, slot) {
 /** Areas and carbon under each dropdown; updated in place so a dragged slider keeps working. */
 function updateConstructionNumbers() {
     updateWindowSummary();
+    updatePartitionSummary();
     const b = selected();
     const c = b && carbonOf(b);
     if (!c || !slotInfo.total) return;
@@ -718,10 +770,11 @@ function updateConstructionNumbers() {
         if (!slotInfo[r.slot.key]) continue;
         const { sub, info } = slotInfo[r.slot.key];
         info.disabled = !r.assembly;
-        sub.classList.toggle("missing", r.missing || (r.kg == null && r.area >= 0.01));
+        const optionalUnset = r.slot.optional && !r.id;
+        sub.classList.toggle("missing", r.missing || (r.kg == null && r.area >= 0.01 && !optionalUnset));
         sub.title = r.slot.note;
         if (r.missing) sub.textContent = `${m2(r.area)} · this assembly no longer exists`;
-        else if (r.kg == null) sub.textContent = r.area < 0.01 ? "None in this building" : `${m2(r.area)} · not counted yet`;
+        else if (r.kg == null) sub.textContent = r.area < 0.01 ? "None in this building" : optionalUnset ? `${m2(r.area)} · not set: not counted, the total stays complete` : `${m2(r.area)} · not counted yet`;
         else sub.textContent = `${m2(r.area)} × ${fmt(r.perM2, 1)} kg/m² = ${tonnes(r.kg)} t${r.complete ? "" : "+"}` + (r.U != null ? ` · U ${fmt(r.U, 2)}` : "");
     }
     slotInfo.total.innerHTML = `<b>${tonnes(c.kg)} tCO2e${c.complete ? "" : "+"}</b> · ${fmt(c.perGfa)} kgCO2e/m² GFA`;
@@ -1266,7 +1319,7 @@ function renderCarbon() {
                 const notSet = r.kg == null && r.area >= 0.01;
                 return `<tr${notSet ? ` class="unset"` : ""} title="${esc(r.assembly?.name ?? (r.missing ? "Assembly not found" : "No assembly chosen"))}">
                     <td>${esc(r.slot.label)}</td><td>${fmt(r.area)}</td>
-                    <td>${r.kg == null ? "–" : fmt(r.perM2)}</td><td>${r.kg == null ? "–" : tonnes(r.kg)}${plus(r.complete !== false)}</td></tr>`;
+                    <td>${r.kg == null ? "–" : fmt(r.perM2)}</td><td>${r.kg == null ? (r.slot.optional && !r.id ? "not set" : "–") : tonnes(r.kg)}${plus(r.complete !== false)}</td></tr>`;
             })
             .join("");
         let pvRows = "";
@@ -1326,7 +1379,7 @@ function lifeInputs(b) {
     if (!db || !c || !m) return null;
     const components = [];
     for (const r of c.rows) {
-        if (r.area < 0.01) continue;
+        if (r.area < 0.01 || (r.slot.optional && !r.id)) continue; // unset partitions aren't counted
         const res = r.id ? carbon.calc(r.id)?.result : null;
         if (!res) {
             components.push({ group: r.slot.label, name: r.slot.label, kg: null, mass: null, complete: false });
@@ -2397,7 +2450,7 @@ function freeSpot(b) {
 function metricsCsv() {
     const uses = Object.keys(USES);
     const north = state.project.site.north ?? 0;
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_mode", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...PV_ITEMS.map((i) => `pv_carbon_${snake(i.key)}_kgco2e`), ...PV_ITEMS.map((i) => `pv_factor_${snake(i.key)}`), "pv_carbon_kgco2e", "pv_carbon_complete", "pv_carbon_payback_yr", "carbon_with_pv_kgco2e", "carbon_with_pv_kgco2e_per_m2_gfa", "lc_period_yr", ...STAGES.map((s) => `lc_${s.key.toLowerCase()}_kgco2e`), "lc_total_kgco2e", "lc_total_kgco2e_per_m2_gfa", "lc_d_kgco2e", "lc_crossover_yr", "lc_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`)];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_mode", "window_m2", "partition_m2", "partition_length_m", "partition_quantity", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...PV_ITEMS.map((i) => `pv_carbon_${snake(i.key)}_kgco2e`), ...PV_ITEMS.map((i) => `pv_factor_${snake(i.key)}`), "pv_carbon_kgco2e", "pv_carbon_complete", "pv_carbon_payback_yr", "carbon_with_pv_kgco2e", "carbon_with_pv_kgco2e_per_m2_gfa", "lc_period_yr", ...STAGES.map((s) => `lc_${s.key.toLowerCase()}_kgco2e`), "lc_total_kgco2e", "lc_total_kgco2e_per_m2_gfa", "lc_d_kgco2e", "lc_crossover_yr", "lc_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`)];
     const factors = siteFactors();
     const headline = state.project.energy.headline;
     const factorCols = Object.keys(CARRIERS).map((c) => factors?.[c]?.value ?? "").concat(
@@ -2464,7 +2517,7 @@ function metricsCsv() {
         const opCols = oc
             ? [...Object.keys(CARRIERS).map((c) => r(oc.byCarrier[c]?.kg ?? 0)), r(oc.scope1_2), r(oc.scope3), r(oc.unsplit), r(oc.kg), r(h.gfa ? oc.kg / h.gfa : 0), headline, oc.complete && h.complete]
             : [...Object.keys(CARRIERS).map(() => ""), "", "", "", "", "", headline, ""];
-        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), b.windowMode, r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(m.windowByOrientation?.[k] ?? o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...pvCols, ...pvCarbonCols, ...lcCols, ...opCols, ...factorCols];
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), b.windowMode, r(m.windowArea), r(m.partitionArea ?? 0), r(m.partitions?.length ?? 0), m.partitions?.source ?? "", ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(m.windowByOrientation?.[k] ?? o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...pvCols, ...pvCarbonCols, ...lcCols, ...opCols, ...factorCols];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");

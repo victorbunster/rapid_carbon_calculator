@@ -106,7 +106,7 @@
       "properties": {
         "id": { "$ref": "#/$defs/id", "description": "Stable id. Convention: <source>/<type>/<name>." },
         "name": { "type": "string" },
-        "type": { "enum": ["wall", "roof", "floor", "window"] },
+        "type": { "enum": ["wall", "roof", "floor", "window", "partition"] },
         "description": { "type": "string" },
         "layers": {
           "type": "array",
