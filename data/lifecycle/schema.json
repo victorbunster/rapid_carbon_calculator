@@ -1,0 +1,134 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Whole-life carbon defaults",
+  "description": "Default scenarios for EN 15978 modules A4, A5, B4 and C1–C4. Checked by tools/lifecycle_db.py check.",
+  "type": "object",
+  "required": ["source", "references", "study_period", "transport", "waste", "site_activities", "end_of_life", "service_lives"],
+  "additionalProperties": false,
+  "properties": {
+    "$schema": { "type": "string" },
+    "source": {
+      "type": "object",
+      "required": ["id", "name"],
+      "additionalProperties": false,
+      "properties": { "id": { "type": "string" }, "name": { "type": "string" }, "notes": { "type": "string" } }
+    },
+    "references": {
+      "type": "object",
+      "description": "Short keys used by 'reference' fields, each the full citation.",
+      "additionalProperties": { "type": "string" }
+    },
+    "study_period": {
+      "type": "object",
+      "required": ["default", "reference"],
+      "additionalProperties": false,
+      "properties": {
+        "default": { "type": "integer", "minimum": 1, "description": "Years." },
+        "reference": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    },
+    "transport": {
+      "type": "object",
+      "required": ["reference", "modes", "scenarios", "default_scenario"],
+      "additionalProperties": false,
+      "properties": {
+        "reference": { "type": "string" },
+        "note": { "type": "string" },
+        "modes": {
+          "type": "object",
+          "description": "Transport mode → kgCO2e per kg per km.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["kgco2e_per_kg_km"],
+            "properties": { "kgco2e_per_kg_km": { "type": "number", "minimum": 0 }, "label": { "type": "string" } }
+          }
+        },
+        "scenarios": {
+          "type": "object",
+          "description": "Scenario → km per mode.",
+          "additionalProperties": {
+            "type": "object",
+            "required": ["km"],
+            "properties": { "label": { "type": "string" }, "km": { "type": "object", "additionalProperties": { "type": "number", "minimum": 0 } } }
+          }
+        },
+        "default_scenario": { "type": "string" },
+        "by_type": { "type": "object", "description": "Carbon factor type → scenario.", "additionalProperties": { "type": "string" } }
+      }
+    },
+    "waste": {
+      "type": "object",
+      "required": ["reference", "rules", "default"],
+      "additionalProperties": false,
+      "properties": {
+        "reference": { "type": "string" },
+        "note": { "type": "string" },
+        "rules": { "type": "array", "items": { "$ref": "#/$defs/wasteRule" } },
+        "default": { "$ref": "#/$defs/wasteRule" }
+      }
+    },
+    "site_activities": {
+      "type": "object",
+      "required": ["default_kgco2e_per_m2", "reference"],
+      "additionalProperties": false,
+      "properties": {
+        "default_kgco2e_per_m2": { "type": "number", "minimum": 0 },
+        "reference": { "type": "string" },
+        "note": { "type": "string" }
+      }
+    },
+    "end_of_life": {
+      "type": "object",
+      "required": ["reference", "c1_kgco2e_per_m2", "c2_km", "c34_kgco2e_per_kg"],
+      "additionalProperties": false,
+      "properties": {
+        "reference": { "type": "string" },
+        "c1_kgco2e_per_m2": { "type": "number", "minimum": 0, "description": "C1 demolition, per m² GFA." },
+        "c1_note": { "type": "string" },
+        "c2_km": { "type": "object", "description": "C2 transport away: km per mode.", "additionalProperties": { "type": "number", "minimum": 0 } },
+        "c2_note": { "type": "string" },
+        "c34_kgco2e_per_kg": { "type": "number", "minimum": 0 },
+        "c34_note": { "type": "string" }
+      }
+    },
+    "service_lives": {
+      "type": "object",
+      "required": ["reference", "rules"],
+      "additionalProperties": false,
+      "properties": {
+        "reference": { "type": "string" },
+        "note": { "type": "string" },
+        "rules": { "type": "array", "items": { "$ref": "#/$defs/lifeRule" } }
+      }
+    }
+  },
+  "$defs": {
+    "wasteRule": {
+      "type": "object",
+      "required": ["rate", "row"],
+      "additionalProperties": false,
+      "properties": {
+        "match": { "type": "string", "description": "Regular expression (case-insensitive) on the layer and factor names." },
+        "family": { "type": "string", "description": "Material family, as src/sectionDiagram.js family()." },
+        "type": { "type": "string", "description": "Carbon factor type." },
+        "rate": { "type": "number", "minimum": 0, "maximum": 0.9, "description": "Waste rate WR: share of the material brought to site that is wasted." },
+        "row": { "type": "string", "description": "The source's row, shown in the app." },
+        "reference": { "type": "string", "description": "Default: the waste section's reference." }
+      }
+    },
+    "lifeRule": {
+      "type": "object",
+      "required": ["life", "row"],
+      "additionalProperties": false,
+      "properties": {
+        "assembly": { "enum": ["wall", "roof", "floor", "window"] },
+        "position": { "enum": ["outermost", "innermost"], "description": "The outermost or innermost material layer." },
+        "family": { "type": "array", "items": { "type": "string" } },
+        "exclude": { "type": "string", "description": "Regular expression (case-insensitive) on the layer and factor names; a match skips the rule." },
+        "life": { "type": "integer", "minimum": 1, "description": "Years." },
+        "row": { "type": "string" }
+      }
+    }
+  }
+}

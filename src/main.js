@@ -30,6 +30,7 @@ import { CARRIERS, DEFAULT_SYSTEMS, deliveredEnergy, END_USES, loadSystemDb, sea
 import { factorsForSite, HEADLINES, headlineRate, loadEnergyDb, normaliseEnergy, operationalCarbon, siteArea, sumOperational } from "./operational.js";
 import { netOfPv, PV_PLANES, pvGeneration, USABLE_FRACTION } from "./pv.js";
 import { itemUnits, PV_ITEMS, pvCarbon, pvPayback } from "./pvCarbon.js";
+import { assemblyParts, lifeCycle, loadLifecycleDb, MODULE_D, normaliseLifecycle, OPTIONAL, perKg, STAGES, stageTotal, transportFactor, wasteRule } from "./lifecycle.js";
 import { equatorBearing, optimalTilt } from "./solar.js";
 
 const STORAGE_KEY = "rcc.project.v1";
@@ -94,6 +95,8 @@ function normalise(p) {
         thermal: { ...DEFAULT_THERMAL, ...p.thermal },
         // Headline and emission factor overrides (operational.js); a factor not overridden follows the site's location.
         energy: normaliseEnergy(p.energy),
+        // Whole-life carbon: study period, modules counted, site activities (lifecycle.js).
+        lifecycle: normaliseLifecycle(p.lifecycle),
         buildings: p.buildings.map((b) => newBuilding(b)),
     };
 }
@@ -105,7 +108,7 @@ function persist() {
 // ---------- panel layout: left tabs, folding groups ----------
 
 const UI_KEY = "rcc.ui.v1";
-const RIGHT_TABS = ["area", "embodied", "thermal", "energy"];
+const RIGHT_TABS = ["area", "embodied", "thermal", "energy", "lifecycle"];
 // includePv: the Embodied tab's totals count roof PV (modules, mounting, inverters).
 const defaultUi = () => ({ tab: "massing", rightTab: "area", folds: {}, includePv: true });
 const ui = (() => {
@@ -1081,6 +1084,7 @@ function renderCarbon() {
             ui.includePv = inc.checked;
             saveUi();
             renderCarbon();
+            renderLifecycle();
         };
 
     if (all.length) {
@@ -1141,6 +1145,260 @@ function renderCarbon() {
             e.preventDefault();
             setTab(a.dataset.tabLink);
         });
+}
+
+// ---------- UI: whole-life carbon (right panel, Life cycle tab) ----------
+
+const lifecycleData = { db: null, error: null };
+
+async function loadLifecycle() {
+    try {
+        lifecycleData.db = await loadLifecycleDb();
+    } catch (e) {
+        lifecycleData.error = `Could not load the life cycle defaults: ${e.message}`;
+        setStatus(lifecycleData.error, true);
+    }
+    renderLifecycle();
+}
+
+/**
+ * A building's inputs for lifeCycle(): its parts (each layer of each element over its area,
+ * window frames, and the PV items when PV is included on the Embodied tab), its operational
+ * carbon per year (as on the Energy tab), and its PV export credit per year. Null without metrics.
+ */
+function lifeInputs(b) {
+    const db = lifecycleData.db;
+    const c = carbonOf(b);
+    const m = state.built.get(b.id)?.result?.metrics;
+    if (!db || !c || !m) return null;
+    const components = [];
+    for (const r of c.rows) {
+        if (r.area < 0.01) continue;
+        const res = r.id ? carbon.calc(r.id)?.result : null;
+        if (!res) {
+            components.push({ group: r.slot.label, name: r.slot.label, kg: null, mass: null, complete: false });
+            continue;
+        }
+        for (const p of assemblyParts(r.assembly, res, db, carbon.fdb))
+            components.push({ ...p, group: r.slot.label, kg: p.kg == null ? null : p.kg * r.area, mass: p.mass == null ? null : p.mass * r.area });
+    }
+    const pc = ui.includePv ? pvCarbonOf(b) : null;
+    for (const row of pc?.rows ?? []) {
+        if (!(row.quantity > 1e-9)) continue;
+        const f = row.factor;
+        const w = wasteRule(db, { names: [row.item.label, f?.name], fam: "other", type: f?.type });
+        components.push({
+            group: "Roof PV",
+            name: row.item.label,
+            kg: row.kg,
+            mass: row.kg != null && f?.mass_per_unit != null ? row.quantity * f.mass_per_unit : null,
+            life: row.item.serviceLife,
+            lifeRow: row.item.serviceLifeSource,
+            wasteRate: w.rate,
+            wasteRow: w.row,
+            a4: transportFactor(db, f).perKg,
+            complete: row.complete,
+        });
+    }
+    // Operational carbon and the export credit, as on the Energy tab.
+    const h = heatLossOf(b);
+    const d = deliveredOf(b);
+    const pv = pvOf(b);
+    const net = pv && d ? netOfPv(d, pv.monthly) : d;
+    const factors = siteFactors();
+    const oc = net && factors ? operationalCarbon(net, factors, { headline: state.project.energy.headline }) : null;
+    return {
+        name: b.name,
+        id: b.id,
+        gfa: m.gfa,
+        components,
+        operational: oc ? { kgPerYear: oc.kg, complete: oc.complete && !!h?.complete } : null,
+        exportCredit: net?.pv ? exportCredit(net.pv.exportAnnual) : null,
+    };
+}
+
+/** Whole-life carbon of every building with the project's settings, or null before the data loads. */
+function siteLifeCycle() {
+    if (!lifecycleData.db || !carbon.calc) return null;
+    const buildings = state.project.buildings.map(lifeInputs).filter(Boolean);
+    const lc = state.project.lifecycle;
+    return lifeCycle({ buildings, period: lc.period, modules: lc.modules, siteActivities: lc.siteActivities, db: lifecycleData.db });
+}
+
+const LC_MODULE_LABELS = { A4: "A4 transport", A5: "A5 construction", B4: "B4 replacement", B6: "B6 operational energy", C: "C1–C4 end of life", D: "D PV export credit (apart)" };
+
+function renderLifecycle() {
+    const box = $("lifecycle");
+    if (!box) return;
+    const ids = ["lc-stages", "lc-time", "lc-building", "lc-method"];
+    if (!lifecycleData.db || !carbon.calc) {
+        box.innerHTML = `<p class="empty">${esc(lifecycleData.error ?? carbon.error ?? "Loading…")}</p>`;
+        for (const id of ids) $(id).replaceChildren();
+        return;
+    }
+    const lc = state.project.lifecycle;
+    const r = siteLifeCycle();
+    const plus = (ok) => (ok ? "" : `<span class="as-plus">+</span>`);
+    const kpi = (v, unit, l, title = "") => `<div class="kpi" title="${esc(title)}"><div class="v">${v}${unit ? ` <span class="u">${unit}</span>` : ""}</div><div class="l">${l}</div></div>`;
+    const [tv, tu] = carbonPair(r.total);
+    const upfront = r.stages.A1A3 + r.stages.A4 + r.stages.A5;
+
+    // Settings, KPIs and notes.
+    let html = `<div class="lc-settings">
+        <label title="Reference study period: how many years the building is assessed over">Study period <input type="number" id="lc-period" min="1" max="200" step="1" value="${lc.period}"> years</label>
+        <div class="lc-modules">${OPTIONAL.map((k) => `<label><input type="checkbox" data-lc-module="${k}"${lc.modules[k] ? " checked" : ""}> ${LC_MODULE_LABELS[k]}</label>`).join("")}</div>
+        <label title="Plant, site offices and other site energy, per m² GFA. RICS 2017 gives 1,400 kgCO2e per £100,000 of project value; 0 leaves it out">A5 site activities <input type="number" id="lc-site" min="0" step="any" value="${lc.siteActivities}"> kgCO2e/m² GFA</label>
+    </div>
+    <div class="kpis">
+        ${kpi(tv + plus(r.complete), tu, `Whole life, ${lc.period} years`, "Every stage counted but module D")}
+        ${kpi(fmt(r.perGfa) + plus(r.complete), "", "kgCO2e/m² GFA")}
+        ${kpi(r.total ? fmt(r.upfrontShare * 100) + " %" : "–", "", "Upfront (A1–A5)", `${carbonText(upfront)} before the building is used`)}
+        ${kpi(r.crossover != null ? `Year ${r.crossover}` : lc.modules.B6 ? "Never" : "–", "", "Operational passes embodied", "The first year when the operational carbon so far reaches the embodied carbon so far (A1–A5 and replacements)")}
+    </div>`;
+    if (!r.complete)
+        html += `<p class="note"><span class="as-plus">+</span> incomplete: an element has no assembly or a part has no carbon factor or mass (<a href="#" data-tab-link="constructions">Constructions</a>), or operational carbon is missing (<a href="#" data-right-tab-link="energy">Energy</a> tab).</p>`;
+    if (lc.modules.D && r.stages.D) html += `<p class="note">Module D, apart and not in the total: ${carbonText(-r.stages.D)} of grid carbon the exported PV may avoid over ${lc.period} years.</p>`;
+    if (lc.modules.A5 && !lc.siteActivities) html += `<p class="note">A5 counts site waste only: enter a rate for site activities to add them.</p>`;
+    html += `<p class="note">Grid factors stay at today's values for all ${lc.period} years: the data has no projections yet, so B6 is likely overstated as grids get cleaner.</p>`;
+    box.innerHTML = html;
+    $("lc-period").onchange = (e) => {
+        lc.period = normaliseLifecycle({ ...lc, period: Number(e.target.value) }).period;
+        persist();
+        renderLifecycle();
+    };
+    $("lc-site").onchange = (e) => {
+        lc.siteActivities = normaliseLifecycle({ ...lc, siteActivities: Number(e.target.value) }).siteActivities;
+        persist();
+        renderLifecycle();
+    };
+    for (const cb of box.querySelectorAll("[data-lc-module]"))
+        cb.onchange = () => {
+            lc.modules[cb.dataset.lcModule] = cb.checked;
+            persist();
+            renderLifecycle();
+        };
+
+    if (!r.byBuilding.length) {
+        for (const id of ids.slice(0, 3)) $(id).innerHTML = `<p class="empty">No buildings yet.</p>`;
+    } else {
+        $("lc-stages").innerHTML = stageChart(r) + `<p class="note">tCO2e over ${lc.period} years by EN 15978 module. Hover a segment for its value.</p>`;
+        $("lc-time").innerHTML = timelineChart(r) + `<p class="note">All buildings, cumulative: the upfront carbon at year 0, replacements as steps, operational energy as a slope and the end of life in the last year.</p>`;
+        $("lc-building").innerHTML = lifecycleTable(r);
+    }
+    $("lc-method").innerHTML = lifecycleMethod();
+    bindTabLinks(".for-lifecycle");
+}
+
+/** Horizontal stacked bars by stage: all buildings, then each building; module D hatched, left of zero. */
+function stageChart(r) {
+    const rows = [{ name: "All buildings", stages: r.stages, total: r.total, complete: r.complete }, ...(r.byBuilding.length > 1 ? [...r.byBuilding].sort((a, b) => b.total - a.total) : [])];
+    const W = 260, rowH = 34, top = 4;
+    const maxPos = Math.max(1, ...rows.map((x) => x.total));
+    const maxNeg = Math.max(0, ...rows.map((x) => -x.stages.D));
+    const scale = (W - 2) / (maxPos + maxNeg);
+    const zero = 1 + maxNeg * scale;
+    const H = top + rows.length * rowH;
+    let svg = `<svg class="lc-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Whole-life carbon by stage">
+        <defs><pattern id="lc-hatch" width="4" height="4" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="4" height="4" fill="#fff"/><line x1="0" y1="0" x2="0" y2="4" stroke="#6b7480" stroke-width="1.5"/></pattern></defs>`;
+    rows.forEach((x, i) => {
+        const y = top + i * rowH;
+        svg += `<text x="0" y="${y + 10}" class="lc-name">${esc(x.name)}</text><text x="${W}" y="${y + 10}" text-anchor="end" class="lc-val">${tonnes(x.total)} t${x.complete ? "" : "+"}</text>`;
+        let at = zero;
+        const segs = STAGES.filter((s) => x.stages[s.key] > 1e-6);
+        segs.forEach((s, j) => {
+            const w = x.stages[s.key] * scale;
+            const gap = j < segs.length - 1 && w > 3 ? 1.5 : 0;
+            svg += `<rect x="${at}" y="${y + 15}" width="${Math.max(0.5, w - gap)}" height="10" fill="${s.color}"><title>${esc(`${s.label} ${s.name}: ${carbonText(x.stages[s.key])} (${fmt((x.stages[s.key] / x.total) * 100)} %)`)}</title></rect>`;
+            at += w;
+        });
+        if (x.stages.D < -1e-6) {
+            const w = -x.stages.D * scale;
+            svg += `<rect x="${zero - w}" y="${y + 15}" width="${w - 1}" height="10" fill="url(#lc-hatch)" stroke="#6b7480" stroke-width="0.8"><title>${esc(`D ${MODULE_D.name}: −${carbonText(-x.stages.D)}, not in the total`)}</title></rect>`;
+        }
+    });
+    if (maxNeg) svg += `<line x1="${zero}" x2="${zero}" y1="${top + 12}" y2="${H}" class="lc-zero"/>`;
+    svg += `</svg>`;
+    const used = STAGES.filter((s) => r.stages[s.key] > 1e-6);
+    return (
+        svg +
+        `<div class="th-legend lc-legend">${used.map((s) => `<span title="${esc(s.name)}"><i style="background:${s.color}"></i>${s.label}</span>`).join("")}${r.stages.D < -1e-6 ? `<span title="${esc(MODULE_D.name)}"><i class="lc-hatch"></i>D, apart</span>` : ""}</div>`
+    );
+}
+
+/** Cumulative carbon over the study period, stacked by stage, with the crossover year marked. */
+function timelineChart(r) {
+    const t = r.timeline;
+    const period = r.period;
+    const W = 260, H = 150, left = 34, bottom = 18, top = 8, right = 4;
+    const max = Math.max(1, t.at(-1).total);
+    const k = 1000; // tonnes
+    const step = niceStep(max / k / 4);
+    const ticks = [];
+    for (let v = 0; v <= max / k + 1e-9; v += step) ticks.push(v);
+    const scaleMax = Math.max(max / k, ticks.at(-1));
+    const x = (year) => left + ((W - left - right) * year) / period;
+    const y = (kg) => top + (H - top - bottom) * (1 - kg / k / scaleMax);
+    let svg = `<svg class="lc-chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="Cumulative whole-life carbon over the study period">`;
+    for (const v of ticks) svg += `<line class="axis" x1="${left}" x2="${W - right}" y1="${y(v * k)}" y2="${y(v * k)}"/><text x="${left - 4}" y="${y(v * k) + 3}" text-anchor="end">${fmt(v, step < 1 ? 1 : 0)}</text>`;
+    const xStep = period > 80 ? 20 : period > 30 ? 10 : 5;
+    for (let year = 0; year <= period; year += xStep) svg += `<text x="${x(year)}" y="${H - 5}" text-anchor="middle">${year}</text>`;
+    // Stacked areas: each stage between the sum of the stages below it and that sum plus itself.
+    const base = new Float64Array(t.length);
+    for (const s of STAGES) {
+        if (!(t.at(-1).byStage[s.key] > 1e-6)) continue;
+        const upper = t.map((p, i) => base[i] + p.byStage[s.key]);
+        const pts = t.map((p, i) => `${x(p.year).toFixed(1)},${y(upper[i]).toFixed(1)}`).concat([...t].reverse().map((p) => `${x(p.year).toFixed(1)},${y(base[p.year]).toFixed(1)}`));
+        svg += `<polygon points="${pts.join(" ")}" fill="${s.color}" fill-opacity="0.85"><title>${esc(`${s.label} ${s.name}: ${carbonText(t.at(-1).byStage[s.key])} by year ${period}`)}</title></polygon>`;
+        upper.forEach((v, i) => (base[i] = v));
+    }
+    svg += `<polyline points="${t.map((p) => `${x(p.year).toFixed(1)},${y(p.total).toFixed(1)}`).join(" ")}" fill="none" stroke="#1d2228" stroke-width="1.5"/>`;
+    if (r.crossover != null) svg += `<line class="lc-cross" x1="${x(r.crossover)}" x2="${x(r.crossover)}" y1="${top}" y2="${H - bottom}"/><text x="${x(r.crossover) + 3}" y="${top + 8}" class="lc-name">B6 passes embodied, year ${r.crossover}</text>`;
+    // Hover bands: one per year with that year's values.
+    const bw = (W - left - right) / period;
+    for (const p of t) {
+        const parts = STAGES.filter((s) => p.byStage[s.key] > 1e-6).map((s) => `${s.label} ${tonnes(p.byStage[s.key])}`);
+        svg += `<rect class="lc-hover" x="${x(p.year) - bw / 2}" y="${top}" width="${bw}" height="${H - top - bottom}"><title>${esc(`Year ${p.year}: ${tonnes(p.total)} tCO2e\n${parts.join(" · ")}`)}</title></rect>`;
+    }
+    svg += `</svg>`;
+    const used = STAGES.filter((s) => t.at(-1).byStage[s.key] > 1e-6);
+    return svg + `<div class="th-legend lc-legend">${used.map((s) => `<span title="${esc(s.name)}"><i style="background:${s.color}"></i>${s.label}</span>`).join("")}<span>tCO2e, cumulative</span></div>`;
+}
+
+/** The selected building by element and stage. */
+function lifecycleTable(r) {
+    const sel = selected();
+    const one = sel && r.byBuilding.find((x) => x.id === sel.id);
+    if (!one) return `<p class="empty">Select a building in the list or click one in the view.</p>`;
+    const cols = ["A1A3", "A4", "A5", "B4", "C"];
+    const head = `<tr><th>${esc(sel.name)}, t</th>${cols.map((k) => `<th>${STAGES.find((s) => s.key === k).label}</th>`).join("")}<th>Total</th></tr>`;
+    const cell = (v = 0) => `<td>${Math.abs(v) < 0.05 ? "–" : tonnes(v)}</td>`;
+    const row = (label, s, complete = true, cls = "") => `<tr${cls ? ` class="${cls}"` : ""}><td>${esc(label)}</td>${cols.map((k) => cell(s[k])).join("")}<td>${!complete && stageTotal(s) < 0.05 ? "not set" : tonnes(stageTotal(s)) + (complete ? "" : "+")}</td></tr>`;
+    let html = `<table class="metrics grid carbon-table lc-table">${head}`;
+    for (const [group, g] of one.groups) html += row(group, g.stages, g.complete, g.complete ? "" : "unset");
+    if (one.siteActivities) html += row("Site activities", { A5: one.siteActivities });
+    if (one.c1) html += row("Demolition (C1)", { C: one.c1 });
+    html += `<tr><td>Operational energy (B6)</td><td colspan="5"></td><td>${tonnes(one.stages.B6)}</td></tr>`;
+    html += `<tr class="total"><td>Total</td>${cols.map((k) => cell(one.stages[k])).join("")}<td>${tonnes(one.total)}${one.complete ? "" : "+"}</td></tr></table>`;
+    html += `<p class="note">${fmt(one.perGfa)} kgCO2e/m² GFA over ${r.period} years${one.crossover != null ? ` · operational passes embodied in year ${one.crossover}` : ""}${one.stages.D ? ` · D, apart: −${tonnes(-one.stages.D)} t` : ""}. B4 replaces a part each time it reaches its service life; hover an element on the Constructions tab for its assembly.</p>`;
+    return html;
+}
+
+function lifecycleMethod() {
+    const db = lifecycleData.db;
+    const t = db.transport;
+    const sc = (k) => `${fmt(perKg(db, t.scenarios[k].km), 3)} kgCO2e/kg`;
+    const lives = db.service_lives.rules.map((x) => esc(x.row)).join("; ");
+    return `<ul class="th-method">
+        <li><b>Whole life = A1–A3 + A4 + A5 + B4 + B6 + C1–C4</b> over the study period (EN 15978 modules; default 60 years, RICS 2017 and IStructE 2022). Module D is reported apart and never added.</li>
+        <li><b>A4</b> = mass × transport: ${sc("local")} for in-situ concrete and aggregate (50 km by road), ${sc("national")} for other materials made in the country (300 km), ${sc("global")} for PV (200 km by road, 10,000 km by sea): RICS 2017 Table 7 distances, IStructE 2022 Tables 2.4 and 2.5.</li>
+        <li><b>A5</b> = site waste + site activities. Waste factor 1 ÷ (1 − waste rate) − 1 of each material, each wasted kg costing its A1–A3, A4, C2 and C3–C4 (IStructE 2022, Eq. 2.3). Waste rates from IStructE Table 2.6 (WRAP): plasterboard 22.5 %, brick and block 20 %, timber 10 %, concrete and glass 5 %, metals, precast and prefabricated products 1 %; other materials 5 % (an assumption). Site activities: the rate entered per m² GFA.</li>
+        <li><b>B4</b> = (ceil(period ÷ life) − 1) replacements × (A1–A3 + A4 + A5 waste + C2 + C3–C4) of the part (IStructE 2022, Eq. 2.6): a 30-year part is replaced once in 60 years and twice in 61. Service lives from RICS 2017 Table 9: ${lives}. Structure and other layers last the study period. A layer's own service life (Assemblies window) wins. PV: modules and mounting 30 years, inverters 15.</li>
+        <li><b>B6</b> = the operational carbon of a year on the Energy tab (after self-used PV, with its headline scope) × the study period, at today's factors.</li>
+        <li><b>C1</b> = ${fmt(db.end_of_life.c1_kgco2e_per_m2, 1)} kgCO2e/m² GFA (RICS 2017, of GIA); <b>C2</b> = 50 km by road, ${fmt(perKg(db, db.end_of_life.c2_km), 3)} kgCO2e/kg; <b>C3–C4</b> = ${fmt(db.end_of_life.c34_kgco2e_per_kg, 3)} kgCO2e/kg (IStructE 2022, Eqs. 2.7, 2.8, Table 2.7). Biogenic carbon is left out of both A1–A3 and C3–C4, as the factors' values exclude it.</li>
+        <li><b>D</b> = the PV export credit of a year × the study period: grid carbon the export may avoid, beyond the building's life cycle.</li>
+        <li>The PV counts when it does on the Embodied tab (Include PV). Parts with no mass (a factor without density or mass per unit) leave A4, A5, B4 and C incomplete (+).</li>
+        <li>Not included: B1–B3, B5, B7, the carbon of HVAC equipment, and future grid decarbonisation. UK default scenarios are used for every site until local ones are added in data/lifecycle/.</li>
+    </ul>`;
 }
 
 // ---------- UI: thermal demand (right panel, Thermal tab) ----------
@@ -1427,6 +1685,7 @@ function renderEnergy() {
     renderSiteGrid();
     renderSiteSolar();
     bindTabLinks(".for-energy");
+    renderLifecycle(); // whole-life carbon follows the embodied and operational results
     updateSystemNumbers();
 }
 
@@ -1985,7 +2244,7 @@ function freeSpot(b) {
 function metricsCsv() {
     const uses = Object.keys(USES);
     const north = state.project.site.north ?? 0;
-    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...PV_ITEMS.map((i) => `pv_carbon_${snake(i.key)}_kgco2e`), ...PV_ITEMS.map((i) => `pv_factor_${snake(i.key)}`), "pv_carbon_kgco2e", "pv_carbon_complete", "pv_carbon_payback_yr", "carbon_with_pv_kgco2e", "carbon_with_pv_kgco2e_per_m2_gfa", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`)];
+    const head = ["name", "footprint", "roof", "floors", "eave_height_m", "ridge_height_m", "footprint_m2", "gfa_m2", "volume_m3", "roof_volume_m3", "facade_m2", "wwr_pct", "window_m2", ...ORIENTATIONS.map((o) => `facade_${o}_m2`), ...ORIENTATIONS.map((o) => `window_${o}_m2`), "roof_m2", ...uses.map((u) => `gfa_${u}_m2`), ...SLOTS.map((s) => `assembly_${s.key}`), ...SLOTS.map((s) => `carbon_${s.key}_kgco2e`), "carbon_kgco2e", "carbon_kgco2e_per_m2_gfa", "carbon_complete", "ach_per_h", "heat_loss_fabric_w_per_k", "heat_loss_ventilation_w_per_k", "heat_loss_w_per_k", "heating_kwh_per_yr", "cooling_kwh_per_yr", "thermal_complete", "heating_system", "cooling_system", "heating_seasonal_efficiency", "cooling_seasonal_efficiency", ...Object.keys(END_USES).map((u) => `delivered_${u}_kwh_per_yr`), ...Object.keys(CARRIERS).map((c) => `delivered_${c}_kwh_per_yr`), "delivered_total_kwh_per_yr", "energy_complete", "pv_enabled", "pv_panel_m2", "pv_kwp", "pv_inverter_kw", "pv_generation_kwh_per_yr", "pv_specific_yield_kwh_per_kwp", "pv_self_use_kwh_per_yr", "pv_export_kwh_per_yr", "pv_export_credit_kgco2e_per_yr", "electricity_import_kwh_per_yr", ...PV_ITEMS.map((i) => `pv_carbon_${snake(i.key)}_kgco2e`), ...PV_ITEMS.map((i) => `pv_factor_${snake(i.key)}`), "pv_carbon_kgco2e", "pv_carbon_complete", "pv_carbon_payback_yr", "carbon_with_pv_kgco2e", "carbon_with_pv_kgco2e_per_m2_gfa", "lc_period_yr", ...STAGES.map((s) => `lc_${s.key.toLowerCase()}_kgco2e`), "lc_total_kgco2e", "lc_total_kgco2e_per_m2_gfa", "lc_d_kgco2e", "lc_crossover_yr", "lc_complete", ...Object.keys(CARRIERS).map((c) => `op_carbon_${c}_kgco2e_per_yr`), "op_carbon_scope1_2_kgco2e_per_yr", "op_carbon_scope3_kgco2e_per_yr", "op_carbon_unsplit_kgco2e_per_yr", "op_carbon_kgco2e_per_yr", "op_carbon_kgco2e_per_m2_gfa", "op_carbon_headline", "op_carbon_complete", ...Object.keys(CARRIERS).map((c) => `factor_${c}_kgco2e_per_kwh`), ...Object.keys(CARRIERS).map((c) => `factor_${c}_source`)];
     const factors = siteFactors();
     const headline = state.project.energy.headline;
     const factorCols = Object.keys(CARRIERS).map((c) => factors?.[c]?.value ?? "").concat(
@@ -1995,6 +2254,7 @@ function metricsCsv() {
         }),
     );
     const climate = siteClimate();
+    const lc = siteLifeCycle();
     const rows = state.project.buildings.map((b) => {
         const m = state.built.get(b.id)?.result.metrics;
         if (!m) return [b.name, b.footprint];
@@ -2042,11 +2302,16 @@ function metricsCsv() {
         const pvCarbonCols = pc
             ? [...pc.rows.map((x) => (x.kg == null ? "" : r(x.kg))), ...pc.rows.map((x) => x.factorId), r(pc.kg), pc.complete, payback != null ? r(payback) : "", c ? r(c.kg + pc.kg) : "", c && m.gfa ? r((c.kg + pc.kg) / m.gfa) : ""]
             : [...PV_ITEMS.map(() => ""), ...PV_ITEMS.map(() => ""), "", "", "", c ? r(c.kg) : "", c ? r(c.perGfa) : ""];
+        // Whole-life carbon by stage, with the Life cycle tab's settings.
+        const lb = lc?.byBuilding.find((x) => x.id === b.id);
+        const lcCols = lb
+            ? [lc.period, ...STAGES.map((s) => r(lb.stages[s.key])), r(lb.total), r(lb.perGfa), r(lb.stages.D), lb.crossover ?? "", lb.complete]
+            : [lc?.period ?? "", ...STAGES.map(() => ""), "", "", "", "", ""];
         const oc = net && factors ? operationalCarbon(net, factors, { headline }) : null;
         const opCols = oc
             ? [...Object.keys(CARRIERS).map((c) => r(oc.byCarrier[c]?.kg ?? 0)), r(oc.scope1_2), r(oc.scope3), r(oc.unsplit), r(oc.kg), r(h.gfa ? oc.kg / h.gfa : 0), headline, oc.complete && h.complete]
             : [...Object.keys(CARRIERS).map(() => ""), "", "", "", "", "", headline, ""];
-        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...pvCols, ...pvCarbonCols, ...opCols, ...factorCols];
+        return [b.name, b.footprint, m.roofType, m.floors, r(m.height), r(m.ridgeHeight), r(m.footprintArea), r(m.gfa), r(m.volume), r(m.roofVolume), r(m.facadeArea), r(m.wwr * 100), r(m.windowArea), ...ORIENTATIONS.map((k) => r(o[k])), ...ORIENTATIONS.map((k) => r(o[k] * m.wwr)), r(m.roofArea), ...uses.map((u) => r(m.gfaByUse[u] ?? 0)), ...SLOTS.map((s) => b.assemblies[s.key] ?? ""), ...carbonCols, ...thermalCols, ...energyCols, ...pvCols, ...pvCarbonCols, ...lcCols, ...opCols, ...factorCols];
     });
     const esc = (v) => (/[",\n]/.test(String(v)) ? `"${String(v).replaceAll('"', '""')}"` : v);
     return [head, ...rows].map((r) => r.map(esc).join(",")).join("\n");
@@ -2068,6 +2333,7 @@ async function main() {
     loadCarbon(); // in the background, next to the kernel
     loadHvac();
     loadEnergyFactors();
+    loadLifecycle();
     try {
         const t0 = performance.now();
         await initKernel();

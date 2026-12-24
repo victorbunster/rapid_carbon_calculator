@@ -59,6 +59,7 @@ Layer fields (thickness in mm):
 | `bridge` | Framing that takes part of the layer: `material`, `fraction` (0–1 of the area), optional `conductivity`. |
 | `items` | Things that count for carbon only, e.g. reinforcement: `{ "material", "quantity", "unit" }` per m². |
 | `quantity`, `unit` | Amount per m² of assembly, replacing the amount worked out from thickness. |
+| `service_life` | Years before the layer (with its framing and items) is replaced, a whole number. Overrides the RICS 2017 rule of the Life cycle tab (see [`data/lifecycle/`](../lifecycle/README.md)); leave it out to use the rule. |
 
 Assembly fields:
 

@@ -81,7 +81,7 @@ Only `id`, `name`, `declared_unit` and `gwp.per_unit.default` are required.
 | `declared_unit` | `kg`, `t`, `m`, `m2`, `m3`, `kW` or `unit`. `gwp.per_unit` is per one of these. `kW` is rated power: kW AC for inverters, kWp for PV modules. |
 | `gwp.per_unit` / `gwp.per_kg` | kgCO2e. `default` is the value calculations use. `average`, `min` and `max` are optional context. |
 | `carbon_storage` | Biogenic carbon stored in the product, in kgCO2e, as a positive number. It is reported separately and is **not** subtracted from `gwp`. |
-| `mass_per_unit` | kg per declared unit (density, or mass per m²). It lets a quantity in kg or t use a per-m³ or per-m² factor. |
+| `mass_per_unit` | kg per declared unit (density, or mass per m²). It lets a quantity in kg or t use a per-m³ or per-m² factor, and gives the mass the Life cycle tab uses for transport, waste and end of life (the PV estimates carry it per m² or per kW). |
 | `data_quality.rating` | NABERS `Tier 1`–`Tier 4` / `Untiered`, or e.g. `EPD`. |
 | `stages` | Life-cycle modules if they differ from the source's (NABERS: `A1-A3`). |
 | `density` | kg/m³. Optional. Leave it out for factors declared per m³, where `mass_per_unit` is the density. |

@@ -412,7 +412,8 @@ button.link:hover { text-decoration: underline; background: none; }
 .panel.right:not([data-tab="area"]) .for-area,
 .panel.right:not([data-tab="embodied"]) .for-embodied,
 .panel.right:not([data-tab="thermal"]) .for-thermal,
-.panel.right:not([data-tab="energy"]) .for-energy { display: none; }
+.panel.right:not([data-tab="energy"]) .for-energy,
+.panel.right:not([data-tab="lifecycle"]) .for-lifecycle { display: none; }
 
 /* Right panel, Thermal and Energy tabs: heating and cooling in the climate chart's colours
    (categorical slots 1 and 2), fans and pumps in slot 3. */
@@ -650,3 +651,21 @@ table.op-factors td a { white-space: nowrap; }
 .op-actions { display: flex; flex-wrap: wrap; gap: 6px; }
 .op-credit a { color: inherit; }
 #op-carbon table.energy-table { margin-top: 8px; }
+
+/* Life cycle tab: settings, the stage bars and the cumulative chart. Stage colours: lifecycle.js STAGES. */
+.lc-settings { display: grid; gap: 6px; margin-bottom: 8px; color: var(--muted); font-size: 12px; }
+.lc-settings input[type="number"] { width: 64px; }
+.lc-modules { display: grid; grid-template-columns: 1fr 1fr; gap: 2px 8px; }
+.lc-modules label { display: flex; align-items: center; gap: 4px; }
+.lc-chart { display: block; width: 100%; height: auto; font-size: 9px; }
+.lc-chart text { fill: var(--muted); }
+.lc-chart .lc-name { fill: var(--text); font-size: 10px; }
+.lc-chart .lc-val { fill: var(--text); font-size: 10px; font-variant-numeric: tabular-nums; }
+.lc-chart .axis { stroke: var(--line); }
+.lc-chart .lc-zero { stroke: var(--muted); stroke-width: 0.8; }
+.lc-chart .lc-cross { stroke: var(--text); stroke-width: 1; stroke-dasharray: 3 2; }
+.lc-chart .lc-hover { fill: transparent; }
+.lc-chart .lc-hover:hover { fill: rgba(29, 34, 40, 0.06); }
+.lc-legend { flex-wrap: wrap; }
+.lc-legend i.lc-hatch { background: repeating-linear-gradient(45deg, #fff 0 1.5px, #6b7480 1.5px 3px); outline: 0.8px solid #6b7480; }
+table.lc-table td + td, table.lc-table th + th { padding-left: 6px; }

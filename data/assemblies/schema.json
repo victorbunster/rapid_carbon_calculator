@@ -77,6 +77,7 @@
         "unit": { "$ref": "#/$defs/unit" },
         "bridge": { "$ref": "#/$defs/bridge" },
         "items": { "type": "array", "items": { "$ref": "#/$defs/item" } },
+        "service_life": { "type": "integer", "minimum": 1, "description": "Years before the layer (with its framing and items) is replaced, for whole-life carbon (B4). Default: from data/lifecycle/defaults.json (RICS 2017 Table 9), or the study period." },
         "note": { "type": "string" }
       }
     },

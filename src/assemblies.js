@@ -348,6 +348,7 @@ export function validateAssembly(a) {
         if (l.emissivity != null && !(Array.isArray(l.emissivity) && l.emissivity.length === 2 && l.emissivity.every((x) => isNum(x) && x > 0 && x <= 1)))
             e.push(`${n}: emissivity must be two numbers between 0 and 1.`);
         if (l.material != null && !ID_PATTERN.test(l.material)) e.push(`${n}: material must be a factor id.`);
+        if (l.service_life != null && !(Number.isInteger(l.service_life) && l.service_life >= 1)) e.push(`${n}: service life must be a whole number of years ≥ 1.`);
         if (l.bridge) {
             const b = l.bridge;
             if (!isNum(b.fraction) || b.fraction <= 0 || b.fraction > 1) e.push(`${n}: framing fraction must be between 0 and 1.`);

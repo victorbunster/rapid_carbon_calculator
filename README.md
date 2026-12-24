@@ -63,6 +63,10 @@ else works offline.
   in the building comes off its grid electricity; exported PV and the grid carbon it may avoid
   are shown apart. The panels, mounting and inverters add their embodied carbon to the
   building's, with an indicative carbon payback.
+- **Whole-life carbon.** Embodied and operational carbon over a 60-year study period by EN 15978
+  stage: A1–A3, transport (A4), construction (A5), replacements (B4), operational energy (B6) and
+  end of life (C1–C4), with the PV export credit (D) shown apart. Each stage can be turned off;
+  charts show it by stage and over time.
 - **Exports.** Project JSON, a STEP file of every solid, and a metrics CSV.
 - **Reset.** One click starts the project again from scratch.
 
@@ -132,7 +136,7 @@ then location and climate), **Massing** (the selected building's shape),
 and cooling systems, see [Delivered energy](#delivered-energy)). The building list stays
 at the top of the Massing, Constructions and Systems tabs.
 
-The right panel has four tabs for the results:
+The right panel has five tabs for the results:
 
 | Tab          | Shows                                                                                   |
 |--------------|-----------------------------------------------------------------------------------------|
@@ -140,6 +144,7 @@ The right panel has four tabs for the results:
 | **Embodied** | embodied carbon (A1–A3) of the site, a bar per building, and the selected building's carbon per element, with roof PV (see [Embodied carbon of roof PV](#embodied-carbon-of-roof-pv)) |
 | **Thermal**  | heating and cooling demand, the heat loss coefficient and monthly demand (see [Thermal demand](#thermal-demand)) |
 | **Energy**   | delivered energy by end use and energy carrier, roof PV generation, self-use and export, operational carbon and the emission factors used, the selected building's systems, and delivered energy, PV and carbon per month (see [Delivered energy](#delivered-energy), [Roof PV](#roof-pv) and [Operational carbon](#operational-carbon)) |
+| **Life cycle** | whole-life carbon over the study period by stage, cumulative over time, and the selected building by element and stage (see [Whole-life carbon](#whole-life-carbon)) |
 
 Parameter groups and the right panel's sections fold away: click their heading. The
 app remembers the tabs and which groups are open.
@@ -316,8 +321,9 @@ your browser's `localStorage`.
   per element, façade and window area per orientation, the heating and cooling
   systems, delivered energy by end use and by carrier, roof PV (kWp, generation, self-use,
   export and its credit, embodied carbon per item with the factor used, and its payback), the
-  embodied carbon with PV, and operational carbon by carrier and by scope with the emission
-  factors used.
+  embodied carbon with PV, whole-life carbon by stage (`lc_*`: the study period, each stage,
+  the total per m² GFA, module D apart and the crossover year), and operational carbon by carrier
+  and by scope with the emission factors used.
 
 ## Carbon factors
 
@@ -568,9 +574,43 @@ factors** list of the PV group on the **Systems** tab. A module factor can be pe
 - **Carbon payback ≈ embodied carbon ÷ (yearly generation × the site's grid factor)**, shown
   on the Systems tab. It is indicative: the grid gets cleaner over time, and replacements are not
   counted. For a 38 kWp flat roof in Melbourne it is under a year.
-- The service lives are stored with the items for replacements (stage B4) in a later step.
-  The flat-roof mounting leaves out its 1.92 kg/m² of recycled HDPE, which NABERS has no factor
+- The service lives set the PV's replacements on the **Life cycle** tab (stage B4). The
+  flat-roof mounting leaves out its 1.92 kg/m² of recycled HDPE, which NABERS has no factor
   for, and ballast.
+
+## Whole-life carbon
+
+The **Life cycle** tab adds up each building's carbon over a study period (60 years by
+default, as RICS 2017 and IStructE 2022 recommend) by EN 15978 module. The settings are saved
+with the project; Reset restores the defaults.
+
+| Module | How it is counted | Source |
+|--------|-------------------|--------|
+| A1–A3 product | the Embodied tab's carbon, part by part (each layer, its framing and items, window frames, PV items) | NABERS factors and the estimates |
+| A4 transport | mass × transport factor: 0.005 kgCO2e/kg for in-situ concrete and aggregate (50 km by road), 0.032 for other materials made in the country (300 km), 0.183 for PV (200 km by road + 10,000 km by sea) | RICS 2017 Table 7 distances; IStructE 2022 Tables 2.4, 2.5 |
+| A5 construction | site waste: waste factor 1 ÷ (1 − rate) − 1 × (A1–A3 + A4 + C2 + C3–C4) of the part; plus site activities, kgCO2e/m² GFA, 0 unless entered | IStructE 2022 Eq. 2.3, Table 2.6 (WRAP waste rates) |
+| B4 replacement | (ceil(period ÷ service life) − 1) × (A1–A3 + A4 + A5 waste + C2 + C3–C4) of the part | IStructE 2022 Eq. 2.6; lives from RICS 2017 Table 9 |
+| B6 operational energy | the Energy tab's operational carbon of a year (after self-used PV, with its headline scope) × the period, at today's factors | step 2 |
+| C1–C4 end of life | C1 3.4 kgCO2e/m² GFA; C2 50 km by road (0.005 kgCO2e/kg); C3–C4 0.013 kgCO2e/kg | IStructE 2022 Eqs. 2.7, 2.8, Table 2.7 |
+| D (apart) | the PV export credit of a year × the period; never added to the total | step 3 |
+
+- **Waste rates** (IStructE Table 2.6): plasterboard 22.5 %, brick and block 20 %, timber 10 %,
+  concrete and glass 5 %, metals, precast and engineered timber panels 1 %; other materials 5 %
+  (an assumption).
+- **Service lives** (RICS 2017 Table 9) by element and layer position: roof coverings 30 years,
+  ceiling boards 20, outer wall cladding and internal wall linings 30, floor finishes 10, windows
+  30; PV modules and mounting 30, inverters 15. Structure, insulation and other layers last the
+  study period. Set a layer's own **Service life** in the Assemblies window to override the rule.
+- **Charts:** a stacked bar by stage for all buildings and each building, with D hatched left of
+  zero; the cumulative carbon over time, stacked by stage, with the year operational carbon
+  passes embodied carbon (A1–A5 + replacements to date). Hover for values. A table gives the
+  selected building by element and stage.
+- **Limits:** the grid factors stay at today's values (the data has no projections, so B6 is
+  likely overstated); B1–B3, B5, B7 and HVAC equipment are not counted; UK default transport
+  distances are used for every site. Biogenic carbon is left out of A1–A3 and C3–C4 alike. A
+  part whose factor has no density or mass per unit leaves A4, A5, B4 and C incomplete (+).
+
+The defaults, their sources and their checker are in [`data/lifecycle/`](data/lifecycle/README.md).
 
 ## Metrics
 
@@ -609,7 +649,8 @@ committed map layers.
 examples, and checks that the app's default systems exist. `test_energy_db.py` does the same for
 the emission factors in `data/energy/`: every Australian state and territory has its own
 electricity factor, matching falls back from region to country to world, and the Ember import
-works.
+works. `test_lifecycle_db.py` checks the whole-life carbon defaults in `data/lifecycle/` against
+IStructE's tables, the replacement rule at its edges, and broken examples.
 `test_carbon_db.py` checks the embodied carbon factor files: each validates, every estimate is
 rated and cited, the kW unit is accepted, and the PV estimates match the arithmetic their
 references state.
@@ -626,7 +667,9 @@ delivered energy from the heating and cooling systems and operational carbon (ag
 calculations) with the committed system and emission factor data, and roof PV: solar geometry
 against Duffie and Beckman's tables, irradiation on tilted planes against PVWatts for three
 cities, roof planes from a hand-built mesh, the PV balance and its effect on operational
-carbon, and the PV's embodied carbon: quantities, factor units, missing factors and the payback. They also load the
+carbon, and the PV's embodied carbon: quantities, factor units, missing factors and the payback;
+and whole-life carbon: each module against a hand calculation, replacements, the timeline, module
+D kept apart, and the service lives and waste rates of the library assemblies. They also load the
 map with the real data, and run the app in a frame to set the site from a search. The page
 title ends in PASS or FAIL. The app test restores your saved project afterwards.
 
@@ -651,6 +694,7 @@ src/operational.js  emission factors for the site and operational carbon by carr
 src/solar.js        solar geometry and monthly irradiation on tilted planes from horizontal irradiation
 src/pv.js           roof PV: panels per roof plane, monthly generation, self-use and export
 src/pvCarbon.js     embodied carbon of roof PV: modules, mounting and inverters, and the carbon payback
+src/lifecycle.js    whole-life carbon: EN 15978 modules A–C (and D apart), service lives, waste, the timeline
 src/factors.js      loads and queries the embodied carbon factor database
 src/factorPanel.js  carbon factor library dialog: browse, add, override, import/export
 src/assemblies.js   assembly database and calculation: kgCO2e/m², U-value (ISO 6946, ISO 10077-1, EN 673)
@@ -665,7 +709,8 @@ data/carbon/        factor database as JSON: NABERS 2026.3 (generated), estimate
 data/assemblies/    assemblies as JSON: example library + custom.json, linked to the factors; see its README
 data/hvac/          heating and cooling systems with seasonal efficiencies (EU ecodesign minimums) + custom.json; see its README
 data/energy/        emission factors of energy carriers: NGA (Australia), Ember (electricity), UK (fuels) + custom.json; see its README
-tools/              import_nabers.py (workbook → JSON), carbon_db.py, assembly_db.py, hvac_db.py and energy_db.py (Python loaders and `check` validators),
+data/lifecycle/     whole-life carbon defaults: study period, transport, waste rates, end of life, service lives; see its README
+tools/              import_nabers.py (workbook → JSON), carbon_db.py, assembly_db.py, hvac_db.py, energy_db.py and lifecycle_db.py (Python loaders and `check` validators),
                     serve.py (app server + location/climate API), geodata.py (download and build data/geo/),
                     locations.py (place search), climate.py (climate interface), build_site.py (static site for Pages)
 data/geo/           place search index and its static copy (both built), Natural Earth map layers and glyphs; see its README
@@ -712,8 +757,8 @@ Planned next, roughly in order. Each item has an implementation prompt in
    [Roof PV](#roof-pv).
 4. **Embodied carbon of PV panels.** Done: see
    [Embodied carbon of roof PV](#embodied-carbon-of-roof-pv).
-5. **Life cycle carbon visualisations.** Embodied and operational carbon over the
-   building's life, by stage (A1–A3 and beyond) and over time.
+5. **Life cycle carbon visualisations.** Done: see
+   [Whole-life carbon](#whole-life-carbon).
 6. **Global embodied carbon data.** Carbon factors beyond the Australian NABERS
    database, for sites in other countries.
 7. **Better assembly diagrams.** Clearer, more detailed section diagrams in the
@@ -761,3 +806,7 @@ Data in `data/carbon/`:
 - **Density and thermal conductivity:** cited from the National Construction
   Code 2025, © Commonwealth of Australia and the States and Territories,
   published by the Australian Building Codes Board, licensed CC BY-ND 4.0.
+
+Data in `data/lifecycle/`: scenario values cited from RICS, Whole life carbon assessment for the
+built environment (1st edition, 2017), and IStructE, How to calculate embodied carbon (2nd
+edition, 2022), each with its table or equation.

@@ -1,0 +1,88 @@
+{
+  "$schema": "./schema.json",
+  "source": {
+    "id": "lifecycle-defaults",
+    "name": "Default whole-life carbon scenarios (EN 15978 modules A4, A5, B4, C1–C4)",
+    "notes": "Defaults for when the project has no specific data. Each value names its source in 'references'. The transport, waste and end-of-life scenarios are the UK defaults of RICS (2017) as turned into per-kg factors by IStructE (2022); they are used here for every site until a local source replaces them. Values marked 'assumption' have no published source."
+  },
+  "references": {
+    "rics2017": "RICS professional statement, Whole life carbon assessment for the built environment, 1st edition (November 2017, effective 1 May 2018).",
+    "istructe2022": "The Institution of Structural Engineers, How to calculate embodied carbon, 2nd edition (version 1.0, March 2022).",
+    "assumption": "No published value found; the app's own assumption, stated in the note."
+  },
+  "study_period": {
+    "default": 60,
+    "reference": "istructe2022",
+    "note": "Section 2.2.5.1: the default reference study period for buildings is 60 years (from RICS 2017, 3.2.3)."
+  },
+  "transport": {
+    "reference": "istructe2022",
+    "note": "A4 = mass × distance × factor per mode. Factors: Table 2.4 (UK BEIS 2021, HGV average laden; container ship average). Distances: RICS 2017 Table 7, as in IStructE Table 2.5 (local 0.005, national 0.032, European 0.161, global 0.183 kgCO2e/kg).",
+    "modes": {
+      "road": { "kgco2e_per_kg_km": 0.00010749, "label": "Road, HGV average laden" },
+      "sea": { "kgco2e_per_kg_km": 0.00001614, "label": "Sea, container ship" }
+    },
+    "scenarios": {
+      "local": { "label": "Locally manufactured (e.g. concrete, aggregate)", "km": { "road": 50 } },
+      "national": { "label": "Nationally manufactured (e.g. plasterboard, blockwork, insulation)", "km": { "road": 300 } },
+      "european": { "label": "Manufactured in another country by road", "km": { "road": 1500 } },
+      "global": { "label": "Globally manufactured (e.g. from East Asia)", "km": { "road": 200, "sea": 10000 } }
+    },
+    "default_scenario": "national",
+    "by_type": {
+      "Concrete in-situ": "local",
+      "Concrete shotcrete": "local",
+      "Aggregate": "local",
+      "Solar PV": "global"
+    }
+  },
+  "waste": {
+    "reference": "istructe2022",
+    "note": "A5 site waste: waste factor WF = 1 ÷ (1 − WR) − 1 of the installed quantity, each wasted kg costing its A1–A3 + A4 + C2 + C3–C4 (Eqs. 2.3 and 2.4). Waste rates WR: Table 2.6 (WRAP Net Waste Tool baseline rates). The first rule whose 'match' (regular expression on the layer and factor names), 'family' or 'type' fits is used.",
+    "rules": [
+      { "match": "plasterboard|gypsum", "rate": 0.225, "row": "Plasterboard (for boarding)" },
+      { "match": "precast|hollow core", "rate": 0.01, "row": "Concrete precast (beams and frames)" },
+      { "match": "\\bclt\\b|cross.laminated|glulam|\\bglt\\b|\\blvl\\b", "rate": 0.01, "row": "Timber frames (beams, columns, braces): prefabricated" },
+      { "match": "reinforc|rebar", "rate": 0.05, "row": "Steel reinforcement" },
+      { "match": "stone", "rate": 0.1, "row": "Stone" },
+      { "family": "block", "rate": 0.2, "row": "Concrete blocks" },
+      { "family": "masonry", "rate": 0.2, "row": "Brick" },
+      { "family": "concrete", "rate": 0.05, "row": "Concrete in situ, mortar, screed" },
+      { "family": "timber", "rate": 0.1, "row": "Timber floors (joists, board)" },
+      { "family": "metal", "rate": 0.01, "row": "Steel frame, aluminium frames" },
+      { "family": "glass", "rate": 0.05, "row": "Glass" },
+      { "type": "Solar PV", "rate": 0.01, "row": "Prefabricated products: at most WF 0.010 (section 2.2.4.1)" }
+    ],
+    "default": {
+      "rate": 0.05,
+      "reference": "assumption",
+      "row": "Other materials (insulation, membranes, finishes, boards): 5 %, the most common rate in Table 2.6"
+    }
+  },
+  "site_activities": {
+    "default_kgco2e_per_m2": 0,
+    "reference": "rics2017",
+    "note": "A5 site activities (plant, site offices). RICS 2017 3.5.2.2 gives 1,400 kgCO2e per £100,000 of project value (2015 prices) for the whole building; the app has no cost, so the rate per m² GFA is entered by the user and is 0 (not counted) by default."
+  },
+  "end_of_life": {
+    "reference": "istructe2022",
+    "c1_kgco2e_per_m2": 3.4,
+    "c1_note": "C1 demolition: 3.4 kgCO2e per m² of gross internal area (Eq. 2.7, from RICS 2017); applied here per m² GFA.",
+    "c2_km": { "road": 50 },
+    "c2_note": "C2 transport away: 50 km by road (Table 2.7, from RICS 2017), 0.005 kgCO2e/kg.",
+    "c34_kgco2e_per_kg": 0.013,
+    "c34_note": "C3–C4 waste processing and disposal where no EPD data: 0.013 kgCO2e/kg (Eq. 2.8). Biogenic carbon is left out of both A1–A3 (the factors' gwp excludes it) and C3–C4, so timber's stored carbon is reported apart."
+  },
+  "service_lives": {
+    "reference": "rics2017",
+    "note": "Table 9, Indicative component lifespans (from BCIS Life expectancy of building components, CIBSE Guide M). Structure and other layers last the study period (IStructE 2022, 2.2.5.1.1). The first rule that fits a layer is used: 'assembly' is the assembly type; 'position' the outermost or innermost material layer (floors list their layers from the bottom up, so a floor's finish is innermost); 'family' the material family (src/sectionDiagram.js family()); 'exclude' a regular expression on the layer and factor names. A layer's own service_life overrides these.",
+    "rules": [
+      { "assembly": "window", "life": 30, "row": "Windows and external doors: 30 years" },
+      { "assembly": "roof", "position": "outermost", "exclude": "slab|\\bclt\\b|structur", "life": 30, "row": "Roof coverings: 30 years" },
+      { "assembly": "roof", "position": "innermost", "family": ["board"], "life": 20, "row": "Ceiling finishes, substrate: 20 years" },
+      { "assembly": "wall", "position": "outermost", "family": ["timber", "board", "metal"], "life": 30, "row": "Opaque modular cladding, e.g. rain screens, timber panels: 30 years" },
+      { "assembly": "wall", "position": "innermost", "family": ["board"], "life": 30, "row": "Internal partitioning and dry lining: 30 years" },
+      { "assembly": "floor", "position": "innermost", "family": ["finish", "timber"], "exclude": "\\bclt\\b|joist", "life": 10, "row": "Floor finishes, finish layers: 10 years" }
+    ]
+  }
+}

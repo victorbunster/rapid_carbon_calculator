@@ -492,6 +492,7 @@ function layerCard(d, l, i) {
                 lbl("Label", textField(l, "name", { placeholder: "Material name" })),
                 lbl("R-value m²K/W", numField(l, "r_value", { placeholder: "from λ", title: "Declared R of the product, e.g. 2.5 for an R2.5 batt. Replaces thickness ÷ λ." })),
                 lbl("λ W/m·K", numField(l, "conductivity", { placeholder: lambdaHint(l.material) })),
+                lbl("Service life yrs", numField(l, "service_life", { min: 1, step: 1, placeholder: "default", title: "Years before this layer is replaced, for whole-life carbon (B4). Empty: the RICS default for its element and position, or the study period." })),
             ),
         );
     } else if (kind === "air") {
